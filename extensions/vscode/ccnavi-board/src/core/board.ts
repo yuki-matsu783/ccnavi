@@ -50,7 +50,7 @@ export const FOLDED_FIRST: readonly ProposalState[] = ["done", "cancelled"];
 export type Action =
   | { readonly kind: "approve" }
   /**
-   * レビュー完了。子のカードのバッジ（`status`）が「レビュー待ち」のときだけ付く。
+   * レビュー完了。子のフェーズが`review_confirm.ok`のときだけ付く（バッジの言葉は見ない）。
    * 押すと残った指摘を読み、0件なら「レビュー済みにする」、1件以上なら対応方針の画面になる
    */
   | { readonly kind: "review"; readonly parent: string; readonly phase: number; readonly mrUrl: string };
@@ -119,8 +119,6 @@ export interface Card {
   readonly reviewWaiting: boolean;
   /** 子なら自分のフェーズをレビュー完了にできるか（JSONの`review_confirm.ok`）、親ならfalse。［レビュー完了］を出すかはこれだけで決める */
   readonly canConfirmReview: boolean;
-  /** 子で完了にできないとき、その理由（JSONの`review_confirm.reason`）。できるとき・親は空 */
-  readonly confirmReviewReason: string;
   readonly pendingApproval: boolean;
   /** 親だけ。承認済みの親に改版の提案が出ているか（承認待ちで、承認済みチケットも在る） */
   readonly revision: boolean;
@@ -324,7 +322,6 @@ function toCard(
     gateClosed,
     reviewWaiting,
     canConfirmReview: reviewConfirm?.ok ?? false,
-    confirmReviewReason: reviewConfirm !== undefined && !reviewConfirm.ok ? reviewConfirm.reason : "",
     pendingApproval,
     revision: isParent && pendingApproval && t.copy.status !== "none",
     phaseLabel: !isParent && ownPhase ? ownPhase.label : "",
@@ -358,8 +355,9 @@ function isClosedColumn(column: string): boolean {
 
 /**
  * 状態のバッジと、ユーザ待ちの操作を付ける。操作はバッジと別の規則で決める。
- * 承認は`pendingApproval`だけを条件にする（バッジが「要確認」でも出す）。レビュー完了は、実行ファイルが「このフェーズは
- * レビュー完了にできる」と答えた（`review_confirm.ok`）子だけ。バッジの言葉は見ない（バッジが「要確認」でも出す）。
+ * 承認は`pendingApproval`だけを条件にする。バッジが「要確認」でも出す。
+ * レビュー完了は、実行ファイルが「このフェーズはレビュー完了にできる」と答えた子（`review_confirm.ok`）だけに出す。
+ * バッジの言葉は見ない。バッジが「要確認」でも出す。
  * クローズした子と承認待ちの子には出さない。親には付けない（親のフェーズ行にはレビューの操作を置かない）
  */
 function withStatus(base: Omit<Card, "status" | "hold" | "actions">): Card {
@@ -408,7 +406,6 @@ function toArchivedCard(a: ArchivedTicketJson): Card {
     gateClosed: false,
     reviewWaiting: false,
     canConfirmReview: false,
-    confirmReviewReason: "",
     pendingApproval: false,
     revision: false,
     phaseLabel: "",

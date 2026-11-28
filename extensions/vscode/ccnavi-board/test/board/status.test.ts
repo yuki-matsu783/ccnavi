@@ -328,5 +328,4 @@ test("CB-T1310 ［レビュー完了］は、実行ファイルの review_confir
   assert.deepEqual(cards.get("c1")!.actions, [{ kind: "review", parent: "i0001", phase: 1, mrUrl: "https://example.com/o/r/pull/12" }]);
   assert.equal(label(cards.get("c2")), "レビュー待ち");
   assert.deepEqual(cards.get("c2")!.actions, []);
-  assert.equal(cards.get("c2")!.confirmReviewReason, "親のワークツリーの外にしか無い");
 });

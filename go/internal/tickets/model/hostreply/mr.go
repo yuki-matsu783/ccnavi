@@ -48,10 +48,10 @@ func MergedMR(kind, pid string, all []any) (any, error) {
 	return nil, nil
 }
 
-// IsFork は、MR（ホストの応答 1 本）がフォークから出たもの（このプロジェクト・リポジトリの MR でないもの）か。
-// GitLab は source_project_id が pid と違うこと。pid が空なら、応答の target_project_id と比べる（どちらかが無ければ
-// 偽）。GitHub は head のリポジトリ（head.repo.full_name）が base のリポジトリ（base.repo.full_name）と違うこと
-// （大文字小文字は区別しない。どちらかが読めなければ偽）。
+// IsFork は、MR（ホストの応答 1 本）がフォークから出たものかを返す。フォークから出た MR は、このプロジェクト・リポジトリの MR ではない。
+// GitLab は source_project_id が pid と違うかで決める。pid が空なら、応答の target_project_id と比べる。どちらかが無ければ偽。
+// GitHub は head のリポジトリ（head.repo.full_name）が base のリポジトリ（base.repo.full_name）と違うかで決める。
+// 大文字小文字は区別しない。どちらかが読めなければ偽。
 func IsFork(kind, pid string, mr any) (bool, error) {
 	if kind == "github" {
 		head, err := Path(mr, "head", "repo", "full_name")
@@ -83,7 +83,7 @@ func IsFork(kind, pid string, mr any) (bool, error) {
 // GitHubMerged は、GitHub の PR の merged_at から、マージ済みかを決める（ホストの `merged` の欄は見ない）。
 func GitHubMerged(mergedAt any) bool { return Truthy(mergedAt) }
 
-// IsMerged は、MR 1 本（ホストの応答）がマージ済みかを決める 1 か所。マージ済みで、かつフォークから出たものでないとき真。
+// IsMerged は、MR 1 本（ホストの応答）がマージ済みかを決める。ここが唯一の判定である。マージ済みで、かつフォークから出たものでないとき真。
 // GitLab は state が merged、GitHub は GitHubMerged。pid は IsFork に渡す。
 func IsMerged(kind, pid string, mr any) (bool, error) {
 	var merged bool

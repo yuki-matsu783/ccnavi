@@ -128,7 +128,7 @@ export function StatusMark({ status }: { readonly status: Status }): JSX.Element
 }
 
 /**
- * カードの主な操作。あれば1つだけ出す（主ボタン）。承認待ちなら「承認」、そうでなくバッジが「レビュー待ち」の子なら「レビュー完了」。
+ * カードの主な操作。あれば1つだけ出す（主ボタン）。承認待ちなら「承認」、そうでなくフェーズが`review_confirm.ok`の子なら「レビュー完了」。
  * 承認は`pendingApproval`だけを条件にする（バッジが「要確認」でも出す）。「MRを開く」と案内の文は右のパネルの「ユーザ待ち」に出す
  */
 function Primary({ card, extra }: { readonly card: Card; readonly extra?: ReactNode }): JSX.Element | null {

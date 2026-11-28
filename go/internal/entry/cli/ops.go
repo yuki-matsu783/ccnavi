@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strings"
 
 	"ccnavi/internal/entry/status"
 	"ccnavi/internal/infra/config"
@@ -363,12 +362,12 @@ func issueID(stdout, stderr io.Writer, root string, a opts, words []string) int 
 	if len(words) == 5 {
 		project = words[4]
 	}
-	ident, shortened, err := ids.IssueIdentifier(number, a.Str("title"), a.Str("slug"), project, words[3])
+	ident, slug, shortened, err := ids.IssueIdentifier(number, a.Str("title"), a.Str("slug"), project, words[3])
 	if err != nil {
 		return finish(stderr, root, config.ExitError, err)
 	}
 	fmt.Fprintf(stdout, "id %s\n", ident)
-	fmt.Fprintf(stdout, "slug %s\n", strings.TrimPrefix(ident, fmt.Sprintf("%s-%d-", words[3], number)))
+	fmt.Fprintf(stdout, "slug %s\n", slug)
 	if shortened {
 		// タイトルが長くて slug を短くした。ccnavi-start.sh は短い --slug を付けさせる。
 		fmt.Fprintln(stdout, "long yes")

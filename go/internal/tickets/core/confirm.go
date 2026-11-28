@@ -282,11 +282,11 @@ func CheckConfirm(stdout, stderr io.Writer, conf *config.Settings, root, cwd str
 	return 0
 }
 
-// Confirmability はフェーズを review confirm でレビュー済みにできるかの、状態だけで決まる答え（ボードの
+// Confirmability は、フェーズを review confirm でレビュー済みにできるかを、状態だけで答える（ボードの
 // `review_confirm`）。ok が偽のとき、Code は断る種別（`CORE_CONFIRM_*`）、Reason は理由（ユーザ向けの文）。
-// 見るのは、親が作業中か・親子のチケットが決まるか（どちらも `CORE_CONFIRM_NO_PARENT`。closing.FamilyStopText）・stateRefusal。依頼のあとに見るものが
-// 動いたか・手で動かした移動が共有済みか（git）と、MR の指摘が残っているか（ホスト）は、ボードの答えを重くしないために
-// 見ない。それらは操作の側（confirmGate・confirm）が断る。
+// 見るのは、親が作業中か、親子のチケットが決まるか（どちらも `CORE_CONFIRM_NO_PARENT`。closing.FamilyStopText）、
+// stateRefusal の 3 つ。依頼のあとに見るものが動いたか、手で動かした移動が共有済みか（git）、MR の指摘が残っているか
+// （ホスト）は見ない。ボードの答えを重くしないためで、それらは操作の側（confirmGate・confirm）が断る。
 type Confirmability struct {
 	OK     bool
 	Code   string

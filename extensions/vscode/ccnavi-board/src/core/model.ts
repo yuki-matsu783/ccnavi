@@ -110,8 +110,8 @@ export interface FlowDraftJson {
 }
 
 /**
- * フェーズをレビュー完了（`review confirm`）にできるかの、実行ファイルの答え。チケットと記録だけで決まる分
- * （git・ホストに聞く条件は含まない）。サイドパネルとカードは、これを読んで操作を出し分ける
+ * フェーズをレビュー完了（`review confirm`）にできるかの、実行ファイルの答え。チケットと記録だけで決まる分だけを
+ * 含む。git・ホストに聞く条件は含まない。サイドパネルとカードは、これを読んで操作を出し分ける
  */
 export interface ReviewConfirmJson {
   readonly ok: boolean;

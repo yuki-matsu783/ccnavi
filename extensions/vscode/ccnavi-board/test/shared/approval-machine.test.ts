@@ -347,8 +347,8 @@ const GUARDS: readonly Guard[] = [
     },
   },
   {
-    what: "残った指摘を読むのは、ユーザのレビュー待ちのフェーズだけ",
-    find: "if (chip.reviewWaiting !== true) {",
+    what: "残った指摘を読むのは、レビュー完了にできるフェーズ（review_confirm.ok）だけ",
+    find: "if (chip.reviewConfirm.ok !== true) {",
     into: "if (false) {",
     check(step) {
       const after = step(CLOSED, {
@@ -356,7 +356,7 @@ const GUARDS: readonly Guard[] = [
         parent: "i0001",
         phase: 1,
         tree: TREE,
-        chip: chipOf({ reviewWaiting: false }),
+        chip: chipOf({ reviewConfirm: { ok: false, code: "CORE_CONFIRM_NOT_REQUESTED", reason: "依頼の記録がありません" } }),
       });
       assert.equal(after.state.overlay, undefined);
       assert.deepEqual(kinds(after.effects), ["warn", "refresh"]);
@@ -848,11 +848,14 @@ test("CB-T177 ［レビュー完了］は残った指摘を読む。待ちでな
   assert.deepEqual(noTree.effects, [
     { kind: "warn", text: "親i0001のワークツリーかフェーズ1がないので、レビューの指摘を読み込めません" },
   ]);
-  // ユーザのレビュー待ちでなければ、ボタンの前提が無い。言って読み直す
-  const notWaiting = approvalStep(CLOSED, { ...input, chip: chipOf({ reviewWaiting: false }) } as ApprovalInput);
+  // レビュー完了にできなければ、ボタンの前提が無い。言って読み直す
+  const notWaiting = approvalStep(CLOSED, {
+    ...input,
+    chip: chipOf({ reviewConfirm: { ok: false, code: "CORE_CONFIRM_NOT_REQUESTED", reason: "依頼の記録がありません" } }),
+  } as ApprovalInput);
   assert.equal(notWaiting.state.overlay, undefined);
   assert.deepEqual(notWaiting.effects, [
-    { kind: "warn", text: "親i0001のフェーズ1設計は、レビュー待ちではありません。チケット管理画面を更新しました。" },
+    { kind: "warn", text: "親i0001のフェーズ1設計は、レビュー完了にできません（依頼の記録がありません）。チケット管理画面を更新しました。" },
     { kind: "refresh" },
   ]);
 });
