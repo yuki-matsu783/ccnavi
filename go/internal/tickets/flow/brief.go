@@ -9,8 +9,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/ticket"
@@ -70,7 +71,7 @@ func describe(mark string) string {
 		return "無い"
 	}
 	if strings.HasPrefix(mark, markSHA256) {
-		return pyfmt.Head(mark, len(markSHA256)+shownDigest)
+		return textutil.Head(mark, len(markSHA256)+shownDigest)
 	}
 	_, rest, _ := strings.Cut(mark, ":")
 	if shown := Clean(rest); shown != "" {
@@ -91,8 +92,8 @@ func ChangedNotice(conf *config.Settings, root string, child *ticket.Ticket) str
 		return ""
 	}
 	before := ""
-	if v := record.Value("fingerprint"); pyfmt.Truthy(v) {
-		before = pyfmt.Str(v)
+	if v := record.Value("fingerprint"); untyped.Present(v) {
+		before = untyped.Text(v)
 	}
 	file, base, _ := Resolve(conf, root, child)
 	now := fingerprint(file, base)

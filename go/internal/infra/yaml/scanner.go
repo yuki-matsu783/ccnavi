@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 文字の組。PyYAML の走査器がそのまま使う並び（"\x00" は文書の終わりの印）。
@@ -139,7 +139,7 @@ func (s *scanner) fail(context string, contextMark *Mark, problem string) error 
 	return markedError(scannerError, context, contextMark, problem, markPtr(s.mark()))
 }
 
-func repr(r rune) string { return pyfmt.Quote(string(r)) }
+func repr(r rune) string { return untyped.Quote(string(r)) }
 
 // checkToken は次の字句がどれかの種類か。字句が無ければ偽。
 func (s *scanner) checkToken(kinds ...tokenKind) (bool, error) {

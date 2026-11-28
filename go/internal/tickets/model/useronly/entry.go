@@ -5,7 +5,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fault"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 // EntryError は `user` の入口の使い方の誤り（操作が無い・知らない操作・印の誤り）。文はそのまま利用者に見せる。
@@ -36,7 +37,7 @@ func asciiLower(word string) string {
 }
 
 // loose は互換の読み（NFKC と casefold）。ASCII でない綴りが入口の語に化けるかを見るためだけに使う。
-func loose(word string) string { return pyfmt.Casefold(pyfmt.NFKC(word)) }
+func loose(word string) string { return textutil.Casefold(textutil.NFKC(word)) }
 
 func isASCII(s string) bool {
 	for i := 0; i < len(s); i++ {
@@ -121,7 +122,7 @@ func Rewrite(argv []string) ([]string, *Verb, error) {
 	// `user` でなければ読み替えない。ただし互換の読み（`uſer` など）で `user` になる綴りは、すり抜けを防ぐため断る。
 	if asciiLower(argv[at]) != userWord {
 		if !isASCII(argv[at]) && loose(argv[at]) == userWord {
-			return nil, nil, entryError("user の入口は ASCII の綴りで打つ（" + pyfmt.Repr(argv[at]) + " は受け付けない）")
+			return nil, nil, entryError("user の入口は ASCII の綴りで打つ（" + untyped.Show(argv[at]) + " は受け付けない）")
 		}
 		return argv, nil, nil
 	}
@@ -130,7 +131,7 @@ func Rewrite(argv []string) ([]string, *Verb, error) {
 		words = append(words, asciiLower(w))
 	}
 	if len(words) > 0 && !isASCII(words[0]) {
-		return nil, nil, entryError("user の操作は ASCII の綴りで打つ（" + pyfmt.Repr(words[0]) + " は受け付けない）")
+		return nil, nil, entryError("user の操作は ASCII の綴りで打つ（" + untyped.Show(words[0]) + " は受け付けない）")
 	}
 	// 表の操作（1〜2 語）と先頭から比べ、当たったら内部の形に置き換える。
 	for i := range verbs {

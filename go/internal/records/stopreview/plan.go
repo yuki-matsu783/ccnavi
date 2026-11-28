@@ -4,9 +4,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"slices"
+	"strings"
 )
 
 // HookMark は登録した agent hook の prompt の先頭行（scripts/ccnavi-stop-review.sh と同じ）。
@@ -90,7 +91,7 @@ type Plan struct {
 // Setting は CCNAVI_STOP_REVIEW に全体のモードを掛けた実効値。既定と未知の値は dry-run。
 // 既定が dry-run で、読めない値を言わないので、enable に倒す selfguard.Resolve・config.ResolveMode とは分ける。
 func Setting(mode config.Mode, declared string) config.Mode {
-	value := config.Mode(pyfmt.Lower(ospath.Strip(declared)))
+	value := config.Mode(strings.ToLower(ospath.Strip(declared)))
 	if value != config.Disable && value != config.DryRun && value != config.Enable {
 		value = config.DryRun
 	}
@@ -203,18 +204,18 @@ func list(items []string) []any {
 
 func parsePlan(obj *pyjson.Object) Plan {
 	p := Plan{
-		IsCandidate:     pyfmt.Truthy(obj.Value("is_candidate")),
+		IsCandidate:     untyped.Present(obj.Value("is_candidate")),
 		Reason:          Reason(obj.String("reason")),
 		Final:           Final(obj.String("final")),
 		Targets:         strs(obj.Value("targets")),
 		NoR2:            strs(obj.Value("no_r2")),
 		MaterialVersion: obj.String("material_version"),
 		Refs:            strs(obj.Value("refs")),
-		Tainted:         pyfmt.Truthy(obj.Value("tainted")),
+		Tainted:         untyped.Present(obj.Value("tainted")),
 		Effective:       config.Mode(obj.String("effective")),
-		Rejudge:         pyfmt.Truthy(obj.Value("rejudge")),
+		Rejudge:         untyped.Present(obj.Value("rejudge")),
 		Original:        obj.String("original"),
-		ExistingNudge:   pyfmt.Truthy(obj.Value("existing_nudge")),
+		ExistingNudge:   untyped.Present(obj.Value("existing_nudge")),
 		key:             obj.String("key"),
 		AttemptID:       obj.String("attempt_id"),
 	}
@@ -231,8 +232,8 @@ func parsePlan(obj *pyjson.Object) Plan {
 	for _, item := range items {
 		if x, ok := item.(*pyjson.Object); ok {
 			p.Submitted = append(p.Submitted, Submitted{
-				Ident: x.String("ident"), Approved: pyfmt.Truthy(x.Value("approved")),
-				InProgress: pyfmt.Truthy(x.Value("in_progress")),
+				Ident: x.String("ident"), Approved: untyped.Present(x.Value("approved")),
+				InProgress: untyped.Present(x.Value("in_progress")),
 			})
 		}
 	}

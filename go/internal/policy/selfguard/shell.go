@@ -10,7 +10,6 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/platformtag"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/tree"
 )
@@ -392,7 +391,7 @@ func movedHolders(root, projectHome string, commonFiles []string) []holder {
 	// 2. ranked の各パスを、段階ごとの組にする。ccnavi ディレクトリの下は、行き先がそこなら名前を問わずに止まる
 	//（場所の表記）ので、組は作らず、いちばん上の名前だけ top に足す。
 	homes := []string{}
-	for _, h := range []string{pyfmt.Lower(homeName(projectHome)), config.DefaultProjectHome} {
+	for _, h := range []string{strings.ToLower(homeName(projectHome)), config.DefaultProjectHome} {
 		if h != "" && !slices.Contains(homes, h) {
 			homes = append(homes, h)
 		}
@@ -408,7 +407,7 @@ func movedHolders(root, projectHome string, commonFiles []string) []holder {
 			continue
 		}
 		top = append(top, regexp.QuoteMeta(parts[0]))
-		joined := pyfmt.Lower(strings.Join(parts, "/"))
+		joined := strings.ToLower(strings.Join(parts, "/"))
 		if slices.ContainsFunc(homes, func(h string) bool { return strings.HasPrefix(joined, h+"/") }) {
 			continue
 		}

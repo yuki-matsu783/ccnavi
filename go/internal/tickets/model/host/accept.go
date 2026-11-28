@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 投稿に付ける目印。機構自身の投稿を、確認のときに除くため。
@@ -108,7 +108,7 @@ type AcceptPlan struct {
 // ReadAcceptPlan は書いた計画。読めなければ nil（計画の段階を通っていない）。
 func ReadAcceptPlan(path string) *AcceptPlan {
 	data, ok := fsio.ReadObject(path)
-	if !ok || data.Len() == 0 || !pyfmt.EqualsInt(data.Value("version"), acceptPlanVersion) {
+	if !ok || data.Len() == 0 || !untyped.IsInt(data.Value("version"), acceptPlanVersion) {
 		return nil
 	}
 	plan := &AcceptPlan{Digest: text(data.Value("digest")), Op: text(data.Value("op"))}

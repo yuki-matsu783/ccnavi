@@ -3,8 +3,8 @@ package tally
 import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // コマンドが失敗や拒否で止まっても、エージェントは資料を引かずに試行錯誤を重ねることがある。
@@ -83,7 +83,7 @@ func Reset(stateDir, session, agent string, n int) {
 		return
 	}
 	path := streakPath(stateDir, session, agent)
-	if data, ok := fsio.ReadObject(path); ok && pyfmt.Truthy(data.Value(keyCount)) {
+	if data, ok := fsio.ReadObject(path); ok && untyped.Present(data.Value(keyCount)) {
 		fsio.WriteJSON(path, pyjson.NewObject(keyFirst, true))
 	}
 }

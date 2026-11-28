@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/wiki"
@@ -105,7 +105,7 @@ func (e *Entry) Matches(rel string) bool {
 		return false
 	}
 	if e.Glob != "" && !strings.ContainsAny(e.Glob, wildcards) {
-		here, there := pyfmt.Lower(rel), pyfmt.Lower(e.Glob)
+		here, there := strings.ToLower(rel), strings.ToLower(e.Glob)
 		return here == there || strings.HasPrefix(here, there+"/")
 	}
 	return e.Compiled.MatchString(rel)
@@ -288,7 +288,7 @@ func (t *Ticket) MaintenanceProblem() string {
 		return "親に `" + MaintenanceKey + ":` の印がある。印は統合の子だけが持つ"
 	}
 	if s, ok := t.maintenance.(string); !ok || s != MaintenanceConsolidate {
-		return "`" + MaintenanceKey + ": " + pyfmt.Str(t.maintenance) + "` は知らない値" +
+		return "`" + MaintenanceKey + ": " + untyped.Text(t.maintenance) + "` は知らない値" +
 			"（読めるのは `" + MaintenanceConsolidate + "` だけ）"
 	}
 	if t.Phase != ConsolidatePhase {

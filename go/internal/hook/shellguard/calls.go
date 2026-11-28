@@ -6,7 +6,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
 )
 
@@ -16,7 +15,7 @@ import (
 var scriptName = regexp.MustCompile(`(?i)^ccnavi-[A-Za-z0-9-]+\.sh$`)
 
 // gitScript はラッパーの名前を比べる形（小文字）。
-var gitScript = pyfmt.Lower(config.GitWrapper)
+var gitScript = strings.ToLower(config.GitWrapper)
 
 // chdirShort は実行役のうち、後ろのコマンドを別のディレクトリで走らせる短いオプションの字（長い形はどちらも `--chdir`）。
 var chdirShort = map[string]rune{"env": 'C', "sudo": 'D'}
@@ -82,10 +81,10 @@ func baseName(word string) string { return ospath.Basename(strings.ReplaceAll(wo
 
 func isScript(word string) bool { return scriptName.MatchString(baseName(word)) }
 
-func isGitScript(word string) bool { return pyfmt.Lower(baseName(word)) == gitScript }
+func isGitScript(word string) bool { return strings.ToLower(baseName(word)) == gitScript }
 
 // mentionsGitScript は文字列のどこかにラッパーの名前があるか（読む前の粗い絞り込み）。
-func mentionsGitScript(text string) bool { return strings.Contains(pyfmt.Lower(text), gitScript) }
+func mentionsGitScript(text string) bool { return strings.Contains(strings.ToLower(text), gitScript) }
 
 // stripHeads はコマンドの位置より前に来る語（予約語と関数の定義の頭）を除く。
 //

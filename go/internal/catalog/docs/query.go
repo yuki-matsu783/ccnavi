@@ -10,8 +10,9 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/catalog/docindex"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/wiki"
 )
 
@@ -114,14 +115,14 @@ func validWhen(value string) bool {
 func usageProblems(q Query) []string {
 	var found []string
 	if !slices.Contains(sorts, q.sort()) {
-		found = append(found, "--sort は "+joined(sorts)+" のどれか（"+pyfmt.Repr(string(q.Sort))+" は指定できない）")
+		found = append(found, "--sort は "+joined(sorts)+" のどれか（"+untyped.Show(string(q.Sort))+" は指定できない）")
 	}
 	if !slices.Contains(formats, q.format()) {
-		found = append(found, "--format は "+joined(formats)+" のどれか（"+pyfmt.Repr(string(q.Format))+" は指定できない）")
+		found = append(found, "--format は "+joined(formats)+" のどれか（"+untyped.Show(string(q.Format))+" は指定できない）")
 	}
 	for _, f := range []struct{ flag, value string }{{"--since", q.Since}, {"--until", q.Until}} {
 		if f.value != "" && !validWhen(f.value) {
-			found = append(found, f.flag+" には日時を YYYY-MM-DD[THH[:MM[:SS]]] の形で書く（"+pyfmt.Repr(f.value)+" は読めない）")
+			found = append(found, f.flag+" には日時を YYYY-MM-DD[THH[:MM[:SS]]] の形で書く（"+untyped.Show(f.value)+" は読めない）")
 		}
 	}
 	return found
@@ -154,7 +155,7 @@ func text(v any) string {
 	case *big.Int:
 		return x.String()
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 func str(r docindex.Row, key string) string { return text(r.Front().Value(key)) }
@@ -189,7 +190,7 @@ func scalars(v any) []string {
 }
 
 // fold は比べる形。NFC にそろえて小文字にする。
-func fold(s string) string { return pyfmt.Lower(pyfmt.NFC(s)) }
+func fold(s string) string { return strings.ToLower(textutil.NFC(s)) }
 
 func searchable(r docindex.Row) string {
 	parts := append([]string{r.ConceptID(), r.Mtime()}, scalars(r.Front())...)
@@ -264,7 +265,7 @@ func search(rows []docindex.Row, q Query) ([]docindex.Row, int) {
 	}
 	keys := make([]keyed, len(hits))
 	for i, r := range hits {
-		id := pyfmt.NFC(r.ConceptID())
+		id := textutil.NFC(r.ConceptID())
 		k := keyed{id: id, row: r}
 		switch q.sort() {
 		case sortMtime:

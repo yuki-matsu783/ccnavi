@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/lifecycle/retire"
 	"ccnavi/internal/tickets/model/ids"
@@ -34,7 +34,7 @@ type formCheck struct {
 func formsOK(stderr io.Writer, verb, kind string, checks ...formCheck) bool {
 	for _, c := range checks {
 		if !c.ok(c.value) || strings.Contains(c.value, "..") {
-			fmt.Fprintf(stderr, "ccnavi: %s の%s %s は有効な%sではありません。\n", verb, c.name, pyfmt.Repr(c.value), kind)
+			fmt.Fprintf(stderr, "ccnavi: %s の%s %s は有効な%sではありません。\n", verb, c.name, untyped.Show(c.value), kind)
 			return false
 		}
 	}
@@ -70,13 +70,13 @@ func Tidy(stdout, stderr io.Writer, root string, conf *config.Settings, cwd, fam
 	// 親の識別子から作る名前と一致するものだけを扱う。
 	checkedRef := git.Run(root, []string{"check-ref-format", "--branch", branchName}, git.Options{Timeout: git.MergeTimeout})
 	if branchName == "" || strings.HasPrefix(branchName, "-") || !checkedRef.OK() {
-		fmt.Fprintf(stderr, "ccnavi: sync tidy のブランチ %s はブランチ名の形ではない\n", pyfmt.Repr(branchName))
+		fmt.Fprintf(stderr, "ccnavi: sync tidy のブランチ %s はブランチ名の形ではない\n", untyped.Show(branchName))
 		return config.ExitError
 	}
 	if made := ids.BranchToID(branchName); made != family {
 		// 親のブランチだけを消す。別のブランチを渡して消させない。
 		fmt.Fprintf(stderr, "ccnavi: sync tidy のブランチ %s は親 %s のブランチではない（ブランチから作る識別子は %s）\n",
-			pyfmt.Repr(branchName), family, pyfmt.Repr(made))
+			untyped.Show(branchName), family, untyped.Show(made))
 		return config.ExitError
 	}
 	// sh はワークスペースを self と呼ぶが、内部ではプロジェクト名を空で表す。

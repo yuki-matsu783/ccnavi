@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // Map は YAML のマップ。Python の dict と同じく入れた順を保ち、キーは Python の等しさで比べる
@@ -136,16 +136,16 @@ func (m *Map) Get(key string) any {
 // ほかは Python の str() と同じ文字列（数は 10 進、真偽は True、日付は 2026-01-02）。
 func (m *Map) Text(key string) string {
 	v := m.Get(key)
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // Or は Python の m.get(key) or fallback。偽の値（無い・null・false・0・空）なら fallback を、ほかは値をそのまま返す
 // （Text と違い str() にしない）。
 func (m *Map) Or(key string, fallback any) any {
-	if v := m.Get(key); pyfmt.Truthy(v) {
+	if v := m.Get(key); untyped.Present(v) {
 		return v
 	}
 	return fallback
@@ -195,14 +195,14 @@ func Strings(v any) ([]string, bool) {
 // Set は !!set の値（Python の set）。並びは入れた順（Python の set の並びは決まらない）。
 type Set []any
 
-// PyRepr は Python の repr(set)。
-func (s Set) PyRepr() string {
+// Show は Python の repr(set)。
+func (s Set) Show() string {
 	if len(s) == 0 {
 		return "set()"
 	}
 	parts := make([]string, len(s))
 	for i, v := range s {
-		parts[i] = pyfmt.Repr(v)
+		parts[i] = untyped.Show(v)
 	}
 	return "{" + strings.Join(parts, ", ") + "}"
 }
@@ -213,11 +213,11 @@ func (s Set) Len() int { return len(s) }
 // Tuple は !!omap・!!pairs の 1 件（Python の (キー, 値) の組）。列の要素として入る。
 type Tuple []any
 
-// PyRepr は Python の repr(tuple)。
-func (t Tuple) PyRepr() string {
+// Show は Python の repr(tuple)。
+func (t Tuple) Show() string {
 	parts := make([]string, len(t))
 	for i, v := range t {
-		parts[i] = pyfmt.Repr(v)
+		parts[i] = untyped.Show(v)
 	}
 	if len(t) == 1 {
 		return "(" + parts[0] + ",)"
@@ -236,11 +236,11 @@ type Date struct {
 // ISOFormat は Python の date.isoformat()。
 func (d Date) ISOFormat() string { return fmt.Sprintf("%04d-%02d-%02d", d.year, d.month, d.day) }
 
-// PyStr は Python の str(date)。
-func (d Date) PyStr() string { return d.ISOFormat() }
+// Text は Python の str(date)。
+func (d Date) Text() string { return d.ISOFormat() }
 
-// PyRepr は Python の repr(date)。
-func (d Date) PyRepr() string {
+// Show は Python の repr(date)。
+func (d Date) Show() string {
 	return fmt.Sprintf("datetime.date(%d, %d, %d)", d.year, d.month, d.day)
 }
 
@@ -255,8 +255,8 @@ type DateTime struct {
 // ISOFormat は Python の datetime.isoformat()（区切りは T）。
 func (t DateTime) ISOFormat() string { return t.format("T") }
 
-// PyStr は Python の str(datetime)（区切りは空白）。
-func (t DateTime) PyStr() string { return t.format(" ") }
+// Text は Python の str(datetime)（区切りは空白）。
+func (t DateTime) Text() string { return t.format(" ") }
 
 func (t DateTime) format(sep string) string {
 	out := t.Date.ISOFormat() + sep + fmt.Sprintf("%02d:%02d:%02d", t.hour, t.minute, t.second)
@@ -273,8 +273,8 @@ func (t DateTime) format(sep string) string {
 	return out
 }
 
-// PyRepr は Python の repr(datetime)。
-func (t DateTime) PyRepr() string {
+// Show は Python の repr(datetime)。
+func (t DateTime) Show() string {
 	fields := []int{t.year, t.month, t.day, t.hour, t.minute, t.second, t.microsecond}
 	switch {
 	case t.microsecond != 0:

@@ -12,8 +12,9 @@ import (
 	"ccnavi/internal/entry/version"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/ids"
@@ -119,8 +120,8 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	for _, e := range batchOf(first) {
 		id, _ := e.Value("ticket").(string)
 		owner := id
-		if p := e.Value("parent"); pyfmt.Truthy(p) {
-			owner = pyfmt.Str(p)
+		if p := e.Value("parent"); untyped.Present(p) {
+			owner = untyped.Text(p)
 		}
 		if owner == ident {
 			mine = append(mine, id)
@@ -265,8 +266,8 @@ func stamp(req *pyjson.Object) (string, error) {
 func actor(req *pyjson.Object) core.Actor {
 	account := ""
 	if a, ok := req.Value("actor").(*pyjson.Object); ok {
-		if v := a.Value("account"); pyfmt.Truthy(v) {
-			account = pyfmt.Str(v)
+		if v := a.Value("account"); untyped.Present(v) {
+			account = untyped.Text(v)
 		}
 	}
 	return core.Actor{Account: account, Via: via.Chrome}
@@ -696,7 +697,7 @@ func opCompat(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 // closedMatch は識別子が統合先の done/ でクローズ済みか（大文字小文字を区別しない）。
 func closedMatch(s *snapshot, folded string) bool {
 	for _, id := range s.closed() {
-		if pyfmt.Casefold(id) == folded {
+		if textutil.Casefold(id) == folded {
 			return true
 		}
 	}
@@ -725,7 +726,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		return nil, refused("taken はブランチ名のリスト")
 	}
 	title := ""
-	if v := req.Value("title"); pyfmt.Truthy(v) {
+	if v := req.Value("title"); untyped.Present(v) {
 		t, ok := v.(string)
 		if !ok || utf8.RuneCountInString(t) > maxTitle {
 			return nil, refused("title は issue のタイトル（1000 文字まで）")
@@ -733,10 +734,10 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		title = t
 	}
 	prefix := ids.DefaultIssuePrefix
-	if v := req.Value("prefix"); pyfmt.Truthy(v) {
+	if v := req.Value("prefix"); untyped.Present(v) {
 		p, ok := v.(string)
 		if !ok || !config.IsBranchPrefix(p) {
-			return nil, refusedf("prefix は先頭の語（英小文字と数字）: %s", pyfmt.Repr(v))
+			return nil, refusedf("prefix は先頭の語（英小文字と数字）: %s", untyped.Show(v))
 		}
 		prefix = p
 	}
@@ -747,7 +748,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		return nil, refused(err.Error())
 	}
 	integ := s.integration
-	folded := pyfmt.Casefold(ident)
+	folded := textutil.Casefold(ident)
 	t := &ticket.Ticket{ID: ident, Issue: number, Project: s.project}
 	problems := list(t.BranchNameProblems(integ, append([]string{prefix}, config.DefaultBranchPrefixes()...)))
 	if closedMatch(s, folded) {
@@ -755,7 +756,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	}
 	var same []string
 	for _, n := range append(slices.Clone(s.order), taken...) {
-		if n != integ && pyfmt.Casefold(n) == folded && !slices.Contains(same, n) {
+		if n != integ && textutil.Casefold(n) == folded && !slices.Contains(same, n) {
 			same = append(same, n)
 		}
 	}
@@ -769,7 +770,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		}
 		var hits []string
 		for _, f := range s.ticketsIn(s.branch(name), nil) {
-			if (pyfmt.Casefold(f.t.ID) == folded || pyfmt.Casefold(familyOf(f.t.ID)) == folded) && !slices.Contains(hits, f.t.ID) {
+			if (textutil.Casefold(f.t.ID) == folded || textutil.Casefold(familyOf(f.t.ID)) == folded) && !slices.Contains(hits, f.t.ID) {
 				hits = append(hits, f.t.ID)
 			}
 		}
@@ -816,10 +817,10 @@ func opAdopt(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	if why := ids.AdoptionIDProblem(name); why != "" {
 		problems = append(problems, "識別子 "+ident+" は指定できません（"+why+"）")
 	}
-	folded := pyfmt.Casefold(ident)
+	folded := textutil.Casefold(ident)
 	var clash []string
 	for _, n := range names {
-		if n != name && pyfmt.Casefold(ids.BranchToID(n)) == folded && !slices.Contains(clash, n) {
+		if n != name && textutil.Casefold(ids.BranchToID(n)) == folded && !slices.Contains(clash, n) {
 			clash = append(clash, n)
 		}
 	}

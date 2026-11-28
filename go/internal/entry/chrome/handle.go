@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // schema は要求と答えの形の版。拡張の CCNAVI_SCHEMA と揃える。
@@ -81,13 +81,13 @@ func answer(request, root string) (body *pyjson.Object, err error) {
 		return nil, refused("要求を JSON として読めません")
 	}
 	req, ok := value.(*pyjson.Object)
-	if !ok || !pyfmt.EqualsInt(req.Value("schema"), schema) {
+	if !ok || !untyped.IsInt(req.Value("schema"), schema) {
 		return nil, refusedf("要求の形式の版が一致しません（拡張と ccnavi の組み立てがずれています。期待する版は %d です）", schema)
 	}
 	op, _ := req.Value("op").(string)
 	h, ok := ops[op]
 	if !ok {
-		return nil, refusedf("未対応の操作です：%s", pyfmt.Repr(req.Value("op")))
+		return nil, refusedf("未対応の操作です：%s", untyped.Show(req.Value("op")))
 	}
 	return h(req, root)
 }
@@ -105,7 +105,7 @@ func integer(v any) (int, bool) {
 	case bool, float64, nil, string:
 		return 0, false
 	}
-	return pyfmt.IntOf(v)
+	return untyped.Int(v)
 }
 
 // stringList は文字列のリスト。リストでない（nil を含む）・文字列でない要素があれば ok が偽。
@@ -127,7 +127,7 @@ func stringList(v any) ([]string, bool) {
 
 // orEmpty は値が空（nil・false・空文字・0）なら空のリスト、そうでなければ文字列のリストとして読む。
 func orEmpty(v any) ([]string, bool) {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return []string{}, true
 	}
 	return stringList(v)

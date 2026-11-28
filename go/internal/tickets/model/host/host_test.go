@@ -186,7 +186,7 @@ func TestLoadResultErrors(t *testing.T) {
 	if got := ResultOf(pyjson.NewObject("error", "boom")).Error; got != "boom" {
 		t.Errorf("error の欄: %q", got)
 	}
-	r := ResultOf(pyjson.NewObject("host", "gitlab", "mr", pyjson.NewObject("number", "7", "draft", "yes")))
+	r := ResultOf(pyjson.NewObject("host", "gitlab", "mr", pyjson.NewObject("number", 7, "draft", "yes")))
 	if r.MR == nil || r.MR.Number != 7 || r.MR.Draft != nil {
 		t.Errorf("mr: %+v", r.MR)
 	}

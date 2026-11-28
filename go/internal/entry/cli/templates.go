@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -193,7 +193,7 @@ func layerNames(conf *config.Settings, root string) []string {
 }
 
 func unknownLayer(layer string, known []string) string {
-	return "設定 " + pyfmt.Repr(layer) + " はありません（" + strings.Join(known, " / ") + "）"
+	return "設定 " + untyped.Show(layer) + " はありません（" + strings.Join(known, " / ") + "）"
 }
 
 // label は深刻度の欄（幅をそろえる）。
@@ -210,8 +210,8 @@ func label(severity string) string {
 }
 
 // JSON の答えの欄を読む小さな道具（答えは templates の JSON をそのまま描く）。
-func jstr(o *pyjson.Object, key string) string { return pyfmt.Str(o.Value(key)) }
-func jtrue(o *pyjson.Object, key string) bool  { return pyfmt.Truthy(o.Value(key)) }
+func jstr(o *pyjson.Object, key string) string { return untyped.Text(o.Value(key)) }
+func jtrue(o *pyjson.Object, key string) bool  { return untyped.Present(o.Value(key)) }
 func jobj(o *pyjson.Object, key string) *pyjson.Object {
 	v, _ := o.Value(key).(*pyjson.Object)
 	return v
@@ -329,7 +329,7 @@ func showTemplate(stdout, stderr io.Writer, conf *config.Settings, root string, 
 	entry := scanned.Find(layer, name)
 	if entry == nil {
 		return failAnswer(stdout, stderr, asJSON, templates.JSONVersion,
-			"テンプレート "+pyfmt.Repr(name)+" はありません（共通 + "+layer+"）")
+			"テンプレート "+untyped.Show(name)+" はありません（共通 + "+layer+"）")
 	}
 	if entry.Layer == config.LayerCommon {
 		entry = templates.Recheck(entry, templates.TypesFor(conf, root, layer), &scanned.Catalog)
@@ -369,7 +369,7 @@ func showTemplate(stdout, stderr io.Writer, conf *config.Settings, root string, 
 			if after, _ := item.Value("after").([]any); len(after) > 0 {
 				nums := make([]string, len(after))
 				for i, n := range after {
-					nums[i] = pyfmt.Str(n)
+					nums[i] = untyped.Text(n)
 				}
 				extra = append(extra, "after "+strings.Join(nums, ", "))
 			}

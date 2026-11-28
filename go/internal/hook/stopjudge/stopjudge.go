@@ -11,9 +11,9 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/records/redact"
 	"ccnavi/internal/records/stopreview"
@@ -292,7 +292,7 @@ func markTaint(state, session, command string, now time.Time) {
 	if len(calls) > taintKeep-1 {
 		calls = calls[len(calls)-(taintKeep-1):]
 	}
-	entry := pyjson.NewObject("t", fsio.UnixSeconds(now), "command", pyfmt.Head(redact.Redact(command), taintCommandLimit))
+	entry := pyjson.NewObject("t", fsio.UnixSeconds(now), "command", textutil.Head(redact.Redact(command), taintCommandLimit))
 	fsio.WriteJSON(path, pyjson.NewObject("calls", append(append([]any(nil), calls...), entry)))
 }
 

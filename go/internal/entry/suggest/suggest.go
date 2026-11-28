@@ -14,8 +14,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rulelint"
@@ -118,8 +118,8 @@ func expectation(tool, subject, why string) *pyjson.Object {
 
 // textOf は記録の欄を文字列で返す。欄が無い・空なら空。
 func textOf(rec *pyjson.Object, key string) string {
-	if v := rec.Value(key); pyfmt.Truthy(v) {
-		return pyfmt.Str(v)
+	if v := rec.Value(key); untyped.Present(v) {
+		return untyped.Text(v)
 	}
 	return ""
 }
@@ -128,7 +128,7 @@ func textOf(rec *pyjson.Object, key string) string {
 func usable(rec *pyjson.Object) bool {
 	subject, ok := rec.Value("subject").(string)
 	return rec.Value("event") == string(hookio.PreToolUse) && ok && subject != "" && !cut.MatchString(subject) &&
-		!pyfmt.Truthy(rec.Value("degraded"))
+		!untyped.Present(rec.Value("degraded"))
 }
 
 // group は同じ形で渡った呼び出しのまとまり。subjects は多い順（同数は先に来た順）。
@@ -214,7 +214,7 @@ func repeatedDenies(records []*pyjson.Object, n int) []repeated {
 	spelled := map[key]string{}
 	tools := map[string]string{}
 	for _, rec := range records {
-		if !usable(rec) || rec.Value("decision") != string(audit.Deny) || !pyfmt.Truthy(rec.Value("enforced")) {
+		if !usable(rec) || rec.Value("decision") != string(audit.Deny) || !untyped.Present(rec.Value("enforced")) {
 			continue
 		}
 		ids, _ := rec.Value("rules").([]any)
@@ -368,7 +368,7 @@ func ruleCandidates(conf *config.Settings, root string, records []*pyjson.Object
 		list, _ := base.Get(string(name)).([]any)
 		for _, r := range list {
 			if m, ok := r.(*yaml.Map); ok {
-				taken[pyfmt.Str(m.Get("id"))] = true
+				taken[untyped.Text(m.Get("id"))] = true
 			}
 		}
 	}

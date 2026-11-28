@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"strings"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // errUnrepresentable は書き出せない型の値（PyYAML の RepresenterError）。
@@ -150,7 +150,7 @@ func (r *representer) represent(data any) (*dnode, error) {
 	case Date:
 		return r.scalar(tagTimestamp, x.ISOFormat(), styleNone), nil
 	case DateTime:
-		return r.scalar(tagTimestamp, x.PyStr(), styleNone), nil
+		return r.scalar(tagTimestamp, x.Text(), styleNone), nil
 	case []any:
 		return r.sequence(remember(&dnode{kind: sequenceNode, tag: tagSeq}), x)
 	case Tuple:
@@ -223,7 +223,7 @@ func floatText(f float64) string {
 	case math.IsInf(f, -1):
 		return "-.inf"
 	}
-	value := strings.ToLower(pyfmt.Float(f))
+	value := strings.ToLower(untyped.Float(f))
 	if !strings.Contains(value, ".") && strings.Contains(value, "e") {
 		value = strings.Replace(value, "e", ".0e", 1)
 	}

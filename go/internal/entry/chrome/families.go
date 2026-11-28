@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -254,7 +254,7 @@ func (s *snapshot) unreadable(c *closure) string {
 			what  string
 		}{{b.binary, "バイナリ"}, {b.links, "シンボリックリンク"}} {
 			for _, p := range kind.paths {
-				found = append(found, prefix+":"+pyfmt.Str(p)+"（"+kind.what+"）")
+				found = append(found, prefix+":"+untyped.Text(p)+"（"+kind.what+"）")
 			}
 		}
 	}
@@ -285,11 +285,11 @@ func uniqueNames(names []string) []string {
 // validFamilyName は仮のツリーに組めるブランチか（識別子の形と、ブランチ名として使えるか）。
 func validFamilyName(name, ident string) error {
 	if !ids.IsValidID(ident) {
-		return refusedf("親子のチケットの識別子が識別子の形ではありません：%s", pyfmt.Repr(ident))
+		return refusedf("親子のチケットの識別子が識別子の形ではありません：%s", untyped.Show(ident))
 	}
 	if name != ident {
 		if why := ids.BranchProblem(name); why != "" {
-			return refusedf("親のブランチ名に指定できません：%s（%s）", pyfmt.Repr(name), why)
+			return refusedf("親のブランチ名に指定できません：%s（%s）", untyped.Show(name), why)
 		}
 	}
 	return nil

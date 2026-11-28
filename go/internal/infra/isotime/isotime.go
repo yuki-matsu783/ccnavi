@@ -1,25 +1,29 @@
-package pyfmt
+// Package isotime は ISO 8601 の日時の文字列を、比べるための UTC の時刻にして読む。
+package isotime
 
 import (
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"ccnavi/internal/infra/textutil"
 )
 
-// FromISOFormat は Python の datetime.fromisoformat の主な綴り。日付は YYYY-MM-DD か YYYYMMDD、
+// Parse は ISO 8601 の主な綴りを読む。日付は YYYY-MM-DD か YYYYMMDD、
 // 続けて任意の 1 字の区切りと、時刻 HH[:MM[:SS[.f…]]]（区切りなしも可）、時差 Z・±HH[:MM[:SS[.f…]]]。
 // zoned は時差が書かれていたか。
-func FromISOFormat(s string) (when time.Time, zoned, ok bool) {
+func Parse(s string) (when time.Time, zoned, ok bool) {
 	var year, month, day int
 	var rest string
 	switch {
 	case len(s) >= 10 && s[4] == '-' && s[7] == '-':
 		year, month, day = atoi(s[0:4]), atoi(s[5:7]), atoi(s[8:10])
-		if !IsASCIIDigits(s[0:4]) || !IsASCIIDigits(s[5:7]) || !IsASCIIDigits(s[8:10]) {
+		if !textutil.IsASCIIDigits(s[0:4]) || !textutil.IsASCIIDigits(s[5:7]) || !textutil.IsASCIIDigits(s[8:10]) {
 			return time.Time{}, false, false
 		}
 		rest = s[10:]
-	case len(s) >= 8 && IsASCIIDigits(s[0:8]):
+	case len(s) >= 8 && textutil.IsASCIIDigits(s[0:8]):
 		year, month, day = atoi(s[0:4]), atoi(s[4:6]), atoi(s[6:8])
 		rest = s[8:]
 	default:
@@ -80,14 +84,14 @@ func parseTime(s string) (time.Duration, bool) {
 			parts = append(parts, whole[i:min(i+2, len(whole))])
 		}
 	}
-	if len(parts) == 0 || len(parts) > 3 || (hasFrac && (len(parts) != 3 || frac == "" || !IsASCIIDigits(frac))) {
+	if len(parts) == 0 || len(parts) > 3 || (hasFrac && (len(parts) != 3 || frac == "" || !textutil.IsASCIIDigits(frac))) {
 		return 0, false
 	}
 	limits := []int{23, 59, 59}
 	var d time.Duration
 	units := []time.Duration{time.Hour, time.Minute, time.Second}
 	for i, p := range parts {
-		if len(p) != 2 || !IsASCIIDigits(p) || atoi(p) > limits[i] {
+		if len(p) != 2 || !textutil.IsASCIIDigits(p) || atoi(p) > limits[i] {
 			return 0, false
 		}
 		d += time.Duration(atoi(p)) * units[i]
@@ -106,22 +110,8 @@ func validDate(year, month, day int) bool {
 	return time.Date(year, time.Month(month), day, 0, 0, 0, 0, time.UTC).Day() == day
 }
 
-// IsASCIIDigits は ASCII の数字だけの並びか（Python の s.isascii() and s.isdigit()）。空なら偽。fromisoformat は
-// ASCII の外の数字（全角など）を読まない。
-func IsASCIIDigits(s string) bool {
-	if s == "" {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // atoi は IsASCIIDigits で確かめた並びの値。
 func atoi(s string) int {
-	n, _ := ParseInt(s)
+	n, _ := strconv.Atoi(s)
 	return n
 }

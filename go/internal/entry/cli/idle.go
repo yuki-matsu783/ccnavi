@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"time"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/handoff"
 )
 
@@ -97,8 +98,8 @@ func notForIdle(payload hookio.Input) string {
 func idleCheck(stdout io.Writer, conf *config.Settings, rest []string, limit int) {
 	// 待ち秒は ASCII の数字だけを受ける。負の値は読めなかった印。
 	seconds := -1
-	if len(rest) == 3 && pyfmt.IsASCIIDigits(rest[2]) {
-		if n, err := pyfmt.ParseInt(rest[2]); err == nil {
+	if len(rest) == 3 && textutil.IsASCIIDigits(rest[2]) {
+		if n, err := strconv.Atoi(rest[2]); err == nil {
 			seconds = n
 		}
 	}

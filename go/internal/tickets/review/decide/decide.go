@@ -11,10 +11,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/reply"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -212,8 +212,8 @@ func decision(stderr io.Writer, conf *config.Settings, root, cwd string, number 
 		return nil
 	}
 	poster := ""
-	if v := gated.requested.Value("poster"); pyfmt.Truthy(v) {
-		poster = pyfmt.Str(v)
+	if v := gated.requested.Value("poster"); untyped.Present(v) {
+		poster = untyped.Text(v)
 	}
 	ledger := request.LedgerOf(conf, root, gated.parent)
 	var unresolved []host.Thread
@@ -529,8 +529,8 @@ func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *pyjs
 		))
 	}
 	head := ""
-	if v := d.Phase.Marks[marks.Requested].Value("head"); pyfmt.Truthy(v) {
-		head = pyfmt.Str(v)
+	if v := d.Phase.Marks[marks.Requested].Value("head"); untyped.Present(v) {
+		head = untyped.Text(v)
 	}
 	// 3. 記録を開始し、同じ親・フェーズの触られていない古い記録は捨てる。
 	op, err := oplog.Begin(conf.State, oplog.KindDecide, oplog.Options{

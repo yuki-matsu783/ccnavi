@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/env"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/redact"
 )
 
@@ -78,7 +78,7 @@ func classify(url string) class {
 		return class{}
 	}
 	raw, port, path := m[remote.SubexpIndex("host")], m[remote.SubexpIndex("port")], m[remote.SubexpIndex("path")]
-	host := pyfmt.Lower(raw)
+	host := strings.ToLower(raw)
 	switch {
 	case host == githubHost:
 		return class{kind: GitHub, host: host, connect: host, api: githubAPI, graphQL: githubAPI + graphQLSuffix, path: path}
@@ -89,7 +89,7 @@ func classify(url string) class {
 		return class{kind: GitHub, host: host, connect: host, api: api, graphQL: api + graphQLSuffix, path: path}
 	}
 	scheme := "https"
-	if strings.EqualFold(pyfmt.Head(url, len(httpPrefix)), httpPrefix) {
+	if strings.EqualFold(textutil.Head(url, len(httpPrefix)), httpPrefix) {
 		scheme = "http"
 	}
 	authority := raw

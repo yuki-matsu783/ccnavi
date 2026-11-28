@@ -14,9 +14,10 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -115,7 +116,7 @@ func (s *changeSet) drop(path string) {
 
 // count は git の numstat の数。バイナリは `-` で 0 と数える。
 func count(text string) int {
-	n, err := pyfmt.ParseInt(text)
+	n, err := strconv.Atoi(text)
 	if err != nil {
 		return 0
 	}
@@ -181,7 +182,7 @@ func Measure(worktree, base, head string) (*Diff, string) {
 			i = len(parts)
 			continue
 		}
-		kind := pyfmt.Head(status, 1)
+		kind := textutil.Head(status, 1)
 		if c := changes.get(path); c != nil {
 			c.status = kind
 		} else {
@@ -325,10 +326,10 @@ func Evaluate(d *Definition, diff *Diff, root, worktree string, env map[string]s
 				score.Pending = append(score.Pending, f)
 				continue
 			}
-			if pyfmt.Truthy(verdict.Value("hit")) {
+			if untyped.Present(verdict.Value("hit")) {
 				reason := ""
-				if v := verdict.Value("reason"); pyfmt.Truthy(v) {
-					reason = ospath.Strip(pyfmt.Str(v))
+				if v := verdict.Value("reason"); untyped.Present(v) {
+					reason = ospath.Strip(untyped.Text(v))
 				}
 				hit(f.Points, f.Message+"（判定: "+reason+"）")
 			}
@@ -381,8 +382,8 @@ func runScript(root, rel, worktree string, env map[string]string) (points int, n
 	if obj, isObject := data.(*pyjson.Object); isObject {
 		if n, ok := nonNegative(obj.Value("points")); ok {
 			message := ""
-			if v := obj.Value("message"); pyfmt.Truthy(v) {
-				message = pyfmt.Str(v)
+			if v := obj.Value("message"); untyped.Present(v) {
+				message = untyped.Text(v)
 			}
 			return n, message, true
 		}
@@ -391,7 +392,7 @@ func runScript(root, rel, worktree string, env map[string]string) (points int, n
 	if n, ok := nonNegative(data); ok {
 		return n, "", true
 	}
-	return 0, rel + " の出力を点として読めない: " + pyfmt.Head(text, shownOutput), false
+	return 0, rel + " の出力を点として読めない: " + textutil.Head(text, shownOutput), false
 }
 
 // startFailure は起動できなかった理由を、例外名の形（FileNotFoundError など）で返す。点の判定に付ける理由の文に使う。
@@ -410,8 +411,8 @@ func JudgePrompt(child, parent string, diff *Diff, pending []*Factor, worktree, 
 	lines := []string{
 		"# " + child + " のリスク判定（定性）",
 		"",
-		"親: " + parent + "。ワークツリー: " + worktree + "。差分: `" + pyfmt.Head(diff.Base, git.ShortSHA) + ".." +
-			pyfmt.Head(diff.Head, git.ShortSHA) + "`（" + diff.Summary() + "）。",
+		"親: " + parent + "。ワークツリー: " + worktree + "。差分: `" + textutil.Head(diff.Base, git.ShortSHA) + ".." +
+			textutil.Head(diff.Head, git.ShortSHA) + "`（" + diff.Summary() + "）。",
 		"",
 		"次の問いに、差分を読んで yes / no で答え、根拠を 1〜3 行で書いてください。",
 		"判断するのはこの文書を渡されたサブエージェント。記録するのは親で、",

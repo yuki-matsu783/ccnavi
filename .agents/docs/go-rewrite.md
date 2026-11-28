@@ -95,7 +95,7 @@ Python の実装と答えを突き合わせていたテストは、Python を外
 
 | 箇所 | 合わせ方 |
 |---|---|
-| `str.casefold()`・`unicodedata.normalize` | パスは `pathcase.Fold`、パスでない語は `pyfmt.Casefold`（区切りを変えない）。NFKC・NFC は `pyfmt.NFKC`・`pyfmt.NFC`。`golang.org/x/text` を直に使わない |
+| `str.casefold()`・`unicodedata.normalize` | パスは `pathcase.Fold`、パスでない語は `textutil.Casefold`（区切りを変えない）。NFKC・NFC は `textutil.NFKC`・`textutil.NFC`。`golang.org/x/text` を直に使わない |
 | `os.path.normcase` | Windows だけ `/` を `\` にして小文字にする。Linux・macOS は何もしない |
 | 正規表現 | Go の `regexp`（RE2）を使う。先読み・後読み・後方参照・アトミックグループ・所有的な繰り返しは書けない。前後の字の条件は、式に前後の 1 字を読む形で書くか、`infra/lookaround` で当たりの前後を Go で見る。glob の翻訳は `infra/pathmatch` |
 | 正規表現の `\s`・`\w`・`\d`・`\b`・`$` | RE2 では ASCII だけ、`$` は文字列の終わりだけ（末尾の改行の手前には当たらない）。Python の re は Unicode で、`$` は末尾の改行の手前にも当たる。文字列の終わりと末尾の改行を読む保護の式は `\n?\z`（`selfguard` の `eol`）で書く |

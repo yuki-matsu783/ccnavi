@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 )
 
 // 置き場の名前。後始末（prune）が同じ名前で読むので、変えるときは揃えて直す。
@@ -110,6 +110,6 @@ func strs(v any) []string {
 
 // clip は先頭から limit 文字（符号位置）で切る。切ったら true。
 func clip(text string, limit int) (string, bool) {
-	head := pyfmt.Head(text, limit)
+	head := textutil.Head(text, limit)
 	return head, len(head) < len(text)
 }

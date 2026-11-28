@@ -14,7 +14,7 @@ import (
 	"ccnavi/internal/hook/turngate"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/selfguard"
@@ -47,7 +47,7 @@ func atStart(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, 
 		}
 	}
 	// 基準を取った時の注記（読めなかったツリーなど）を消さないよう、足す。
-	record.Detail = pyfmt.JoinNonEmpty("; ", record.Detail, pruneAtStart(stderr, conf, root, in.SessionID))
+	record.Detail = textutil.JoinNonEmpty("; ", record.Detail, pruneAtStart(stderr, conf, root, in.SessionID))
 	record.Decision, record.Enforced = audit.Allow, true
 	blocks := appendSome(nil, guarded)
 	// 上位に却下されて効かない承認済みチケットの要求。索引より先に組み、索引に期限の残りを渡す。
@@ -75,7 +75,7 @@ func atStart(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, 
 		// 読めない設定の deny は黙って効かなくなる。判定のたびには言わないので、開始のたびに言う。
 		if broken := ruleload.Unreadable(conf, root); len(broken) > 0 {
 			said := texts.Say(root, "NOTICE_LAYER_UNREADABLE", texts.Values{"layers": strings.Join(broken, "、")}, nil)
-			rejects = pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, rejects, said)
+			rejects = textutil.JoinNonEmpty(textutil.ParagraphBreak, rejects, said)
 		}
 	}
 	blocks = appendSome(blocks, rejects, pending, direct)
@@ -92,8 +92,8 @@ func atStart(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, 
 	if len(blocks) == 0 && learning == "" {
 		return config.ExitOK, nil
 	}
-	return config.ExitOK, hookio.WriteContext(stdout, hookio.SessionStart, strings.Join(blocks, pyfmt.ParagraphBreak),
-		pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, rejects, pending, learning))
+	return config.ExitOK, hookio.WriteContext(stdout, hookio.SessionStart, strings.Join(blocks, textutil.ParagraphBreak),
+		textutil.JoinNonEmpty(textutil.ParagraphBreak, rejects, pending, learning))
 }
 
 // appendSome は空でない文だけを足す。

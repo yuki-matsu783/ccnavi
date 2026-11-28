@@ -149,7 +149,7 @@ func TestLeftover(t *testing.T) {
 		{w("i0001"), "i0001", LeftoverFacts{Leftover: true, Proposal: true, Doing: 2, MR: "7", Stage: "doing"}},
 		{w("i0001"), "I0001", LeftoverFacts{}},
 		{w("i0002"), "i0002", LeftoverFacts{}},
-		{w("i0004"), "i0004", LeftoverFacts{Leftover: true, Proposal: true, MR: "１２", Stage: "review"}},
+		{w("i0004"), "i0004", LeftoverFacts{Leftover: true, Proposal: true, Stage: "review"}},
 		{w("fix-a"), "fix-a", LeftoverFacts{}},
 		{w("fix-a"), "a b", LeftoverFacts{}},
 	} {

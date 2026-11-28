@@ -24,7 +24,7 @@ func TestThresholds(t *testing.T) {
 		deny, streak int
 	}{
 		{"", 3, 3}, {"x", 3, 3}, {"2.5", 3, 3}, {"-1", 3, 3},
-		{"0", 3, 0}, {"1", 3, 1}, {" 5 ", 5, 5}, {"1_0", 10, 10},
+		{"0", 3, 0}, {"1", 3, 1}, {" 5 ", 5, 5}, {"1_0", 3, 3},
 	} {
 		if got := DenyThreshold(c.written); got != c.deny {
 			t.Errorf("DenyThreshold(%q) = %d, want %d", c.written, got, c.deny)

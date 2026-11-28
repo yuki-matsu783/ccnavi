@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 評価の集計。採用を判断する材料を、基準ごとの単位（R1・R3 は Stop の機会、R2・R4 は提案の版）で偏りなく出す。
@@ -141,7 +141,7 @@ func summarize(state, logDir string) summary {
 	// 再判定の試行は元の試行の修正率にだけ使う。Stop の機会を二重に数えない。
 	var attempts []*pyjson.Object
 	for _, a := range records(state, AttemptPrefix) {
-		if !pyfmt.Truthy(a.Value(keyOriginal)) {
+		if !untyped.Present(a.Value(keyOriginal)) {
 			attempts = append(attempts, a)
 		}
 	}
@@ -152,7 +152,7 @@ func summarize(state, logDir string) summary {
 	var f fix
 	for _, a := range attempts {
 		final, judge, st := a.Value(keyFinal), a.Value(keyJudge), stateOf(a)
-		sent := pyfmt.Truthy(a.Value(keySentAt))
+		sent := untyped.Present(a.Value(keySentAt))
 		switch {
 		case sent:
 			c.flawed++ // 差し戻した試行は、期限で閉じても最終分類（不備検出）で数える
@@ -181,7 +181,7 @@ func summarize(state, logDir string) summary {
 		if a.Value(keyAccepted) == false {
 			c.rejected++
 		}
-		if pyfmt.Truthy(a.Value(keyTainted)) {
+		if untyped.Present(a.Value(keyTainted)) {
 			c.tainted++
 		}
 		if sent {

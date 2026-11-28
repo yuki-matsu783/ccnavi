@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 期待値は Python 3.13 の json.dumps が出した文字列。
@@ -102,8 +102,8 @@ func TestLoadsValues(t *testing.T) {
 	if got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
-	if pyfmt.Repr(v) != `{'z': '😀é', 'a': [1.0, 2, 0, 100.0, 12345678901234567890, nan, -inf], 'n': None}` {
-		t.Errorf("repr %s", pyfmt.Repr(v))
+	if untyped.Show(v) != `{'z': '😀é', 'a': [1.0, 2, 0, 100.0, 12345678901234567890, nan, -inf], 'n': None}` {
+		t.Errorf("repr %s", untyped.Show(v))
 	}
 }
 

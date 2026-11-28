@@ -11,9 +11,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -129,7 +130,7 @@ func clean(value any, limit int) string {
 		}
 		return r
 	}, text)
-	return pyfmt.Head(ospath.Strip(text), limit)
+	return textutil.Head(ospath.Strip(text), limit)
 }
 
 // namesNumber はブランチ名が番号を含むか。ccnavi の命名 `<先頭の語>-<番号>-<slug>` に合う名前は 2 つ目の番号だけで
@@ -137,7 +138,7 @@ func clean(value any, limit int) string {
 // `claude/tender-volta-qmy99q` の乱数や `i152` を候補にしない。手元のブランチと、GitHub の PR の元ブランチ
 // （relatedPulls）が同じ規則で選ばれる。
 func namesNumber(name string, number int, prefixes []string) bool {
-	if ident, ok := ids.IdentifierNumber(pyfmt.Casefold(name), prefixes); ok {
+	if ident, ok := ids.IdentifierNumber(textutil.Casefold(name), prefixes); ok {
 		return ident == number
 	}
 	want := strconv.Itoa(number)
@@ -484,11 +485,11 @@ func numberText(s string) bool {
 // Report は `ccnavi branches <issue|mr> <番号> [<渡し方> <引数>...]`（ホストの結果の渡し方は Source）。0 は出した、1 は引数か場所の誤り。
 func Report(stdout, stderr io.Writer, conf *config.Settings, root, cwd, kind, number string, from Source, asJSON bool) int {
 	if Kind(kind) != issue && Kind(kind) != mr {
-		fmt.Fprintf(stderr, "ccnavi: branches の種類は issue か mr（%s は違う）\n", pyfmt.Repr(kind))
+		fmt.Fprintf(stderr, "ccnavi: branches の種類は issue か mr（%s は違う）\n", untyped.Show(kind))
 		return 1
 	}
 	if !numberText(number) {
-		fmt.Fprintf(stderr, "ccnavi: branches の番号 %s は正の整数ではない\n", pyfmt.Repr(number))
+		fmt.Fprintf(stderr, "ccnavi: branches の番号 %s は正の整数ではない\n", untyped.Show(number))
 		return 1
 	}
 	n, _ := strconv.Atoi(number)

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/texts"
 )
@@ -46,7 +45,7 @@ func degradedSubAfter(after string) string {
 func degradedSubs(subject string) []string {
 	var out []string
 	for _, name := range degradedName.FindAllStringIndex(subject, -1) {
-		out = append(out, pyfmt.Lower(degradedSubAfter(subject[name[1]:])))
+		out = append(out, strings.ToLower(degradedSubAfter(subject[name[1]:])))
 	}
 	return out
 }
@@ -81,7 +80,7 @@ func CheckParentTreeGit(conf *config.Settings, root, cwd, subject string, degrad
 		if strings.ContainsAny(first, openSub) {
 			return first, unknownParent
 		}
-		if !slices.Contains(parentWrites, pyfmt.Lower(first)) {
+		if !slices.Contains(parentWrites, strings.ToLower(first)) {
 			continue
 		}
 		where, known := "", false

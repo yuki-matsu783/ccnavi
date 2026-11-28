@@ -10,7 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fault"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -59,7 +60,7 @@ func IDProblem(text string) string {
 	if text == "" {
 		return "識別子がありません。"
 	}
-	if pyfmt.NFC(text) != text {
+	if textutil.NFC(text) != text {
 		return "識別子が NFC でない（macOS で濁点が分かれた NFD の表記など）。" +
 			"見た目が同じでも別の名前になるので NFC で書く"
 	}
@@ -175,7 +176,7 @@ func NextSerial(names []string, prefixes []string, skipChildren bool) int {
 func issueSlug(title string, room int) string {
 	// 1. 全角英数を半角（NFKC）にし、英大文字を小文字にそろえる。
 	var b strings.Builder
-	for _, c := range pyfmt.NFKC(title) {
+	for _, c := range textutil.NFKC(title) {
 		if c < utf8.RuneSelf && 'A' <= c && c <= 'Z' {
 			c += 'a' - 'A'
 		}
@@ -220,10 +221,10 @@ func IssueIdentifier(number int, title, project, prefix string) (string, bool, e
 		return fail(fmt.Sprintf("issue の番号は正の整数: %d", number))
 	}
 	if project != "" && !IsValidName(project) {
-		return fail("プロジェクト名が識別子の形でない: " + pyfmt.Repr(project))
+		return fail("プロジェクト名が識別子の形でない: " + untyped.Show(project))
 	}
 	if !config.IsBranchPrefix(prefix) {
-		return fail("先頭の語が形に合わない: " + pyfmt.Repr(prefix))
+		return fail("先頭の語が形に合わない: " + untyped.Show(prefix))
 	}
 	head := fmt.Sprintf("%s-%d-", prefix, number)
 	if project != "" {
@@ -300,7 +301,7 @@ func BranchProblem(name string) string {
 		return "ブランチ名が空"
 	}
 	// 見た目が同じ別の綴り（NFC でない表記）を許すと、同じブランチが 2 つに割れるので断る。
-	if pyfmt.NFC(name) != name {
+	if textutil.NFC(name) != name {
 		return "ブランチ名が NFC でない（見た目が同じでも別の名前になるので NFC で書く）"
 	}
 	if n := runes(name); n > maxBranchLength {
@@ -321,7 +322,7 @@ func BranchProblem(name string) string {
 		}
 	}
 	// 以降は大文字小文字を区別せず比べる（区別しないファイルシステムでぶつかるため）。
-	folded := pyfmt.Casefold(name)
+	folded := textutil.Casefold(name)
 	parts := strings.Split(folded, "/")
 	if slices.Contains(refPrefixes, parts[0]) {
 		return "先頭の階層 `" + strings.Split(name, "/")[0] + "` は git の ref の名前" +
@@ -348,7 +349,7 @@ func BranchProblem(name string) string {
 // 実行ファイルを起こさない sh（ccnavi-common.sh の ccnavi_is_protected）は写しを持ち、tests/fixtures/ident-cases.json の
 // 同じ表で一致を確かめる。
 func Protected(name string) bool {
-	folded := pyfmt.Casefold(name)
+	folded := textutil.Casefold(name)
 	return slices.Contains(config.ReservedBranchIDs(), folded) ||
 		strings.HasPrefix(folded, "release/") || strings.HasPrefix(folded, "release-")
 }
@@ -374,4 +375,4 @@ func IsIntegration(name, integration string) bool {
 }
 
 // SameID は大文字小文字だけが違う識別子を同じと読む（区別しないファイルシステムではぶつかるため）。
-func SameID(a, b string) bool { return pyfmt.Casefold(a) == pyfmt.Casefold(b) }
+func SameID(a, b string) bool { return textutil.Casefold(a) == textutil.Casefold(b) }

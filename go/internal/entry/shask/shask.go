@@ -6,14 +6,16 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/lifecycle/integrate"
@@ -84,7 +86,7 @@ func identOK(stderr io.Writer, verb, value string) bool {
 	if ids.IsValidFamily(value) {
 		return true
 	}
-	fmt.Fprintf(stderr, "ccnavi: %s の名前 %s は有効な識別子の形式ではありません。\n", verb, pyfmt.Repr(value))
+	fmt.Fprintf(stderr, "ccnavi: %s の名前 %s は有効な識別子の形式ではありません。\n", verb, untyped.Show(value))
 	return false
 }
 
@@ -93,7 +95,7 @@ func treeOK(stderr io.Writer, verb, path string) bool {
 	if path != "" && ospath.IsDir(path) {
 		return true
 	}
-	fmt.Fprintf(stderr, "ccnavi: %s のツリー %s が見つかりません。\n", verb, pyfmt.Repr(path))
+	fmt.Fprintf(stderr, "ccnavi: %s のツリー %s が見つかりません。\n", verb, untyped.Show(path))
 	return false
 }
 
@@ -227,7 +229,7 @@ func Leftover(root string, conf *config.Settings, path, name string) LeftoverFac
 	} {
 		front := approval.FrontOf(c.path)
 		if front == nil || pathcase.Fold(ospath.Strip(front.Text("ticket"))) != pathcase.Fold(name) ||
-			pyfmt.Truthy(front.Get("parent")) {
+			untyped.Present(front.Get("parent")) {
 			continue
 		}
 		found[c.stage] = true
@@ -289,11 +291,11 @@ func mrOf(front *yaml.Map) string {
 	if _, isBool := value.(bool); isBool || value == nil {
 		return ""
 	}
-	text := ospath.Strip(pyfmt.Str(value))
-	if !pyfmt.IsDigit(text) {
+	text := ospath.Strip(untyped.Text(value))
+	if !textutil.IsASCIIDigits(text) {
 		return ""
 	}
-	if n, err := pyfmt.ParseBigInt(text, 10); err != nil || n.Sign() <= 0 {
+	if n, err := strconv.Atoi(text); err != nil || n <= 0 {
 		return ""
 	}
 	return text

@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // criterionID は判定基準。R3 は停止理由が正当かの判定で、不備検出の根拠にはしない。
@@ -188,7 +188,7 @@ func checkRow(r any, plan Plan, seen map[unit]bool) error {
 	}
 	criterion := criterionID(name)
 	if !slices.Contains(criteria, criterion) {
-		return rejected("基準 ID が不正: " + pyfmt.Quote(name))
+		return rejected("基準 ID が不正: " + untyped.Quote(name))
 	}
 	byStop := slices.Contains(stopUnit, criterion)
 	key := unit{criterion, target}
@@ -197,10 +197,10 @@ func checkRow(r any, plan Plan, seen map[unit]bool) error {
 			return rejected(name + " の対象は " + StopTarget)
 		}
 	} else if !slices.Contains(plan.Targets, target) {
-		return rejected(name + " の対象が計画に無い: " + pyfmt.Quote(target))
+		return rejected(name + " の対象が計画に無い: " + untyped.Quote(target))
 	}
 	if !slices.Contains(outcomes, outcome(result)) {
-		return rejected("結果が不正: " + pyfmt.Quote(result))
+		return rejected("結果が不正: " + untyped.Quote(result))
 	}
 	if seen[key] {
 		return rejected(name + " が対象 " + target + " で重複")
@@ -345,7 +345,7 @@ func (s Store) Accept(key string, in AcceptInput) Return {
 		if s.move(attempt, done) {
 			s.logEvent(eventFinal, attempt)
 		}
-		if plan.Rejudge && pyfmt.Truthy(attempt.Value(keyOriginal)) {
+		if plan.Rejudge && untyped.Present(attempt.Value(keyOriginal)) {
 			s.resolveOriginal(attempt.String(keyOriginal), FinalUnchecked)
 		}
 		return OKReturn
@@ -358,7 +358,7 @@ func (s Store) Accept(key string, in AcceptInput) Return {
 	if effective == "" {
 		effective = config.DryRun
 	}
-	final := classify(valid, plan, in.insufficient || pyfmt.Truthy(attempt.Value(keyInsuff)))
+	final := classify(valid, plan, in.insufficient || untyped.Present(attempt.Value(keyInsuff)))
 	attempt.Set(keyFinal, string(final))
 	attempt.Set(keyJudge, string(judgeAI))
 	attempt.Set(keyAccepted, true)
@@ -374,7 +374,7 @@ func (s Store) Accept(key string, in AcceptInput) Return {
 	}
 	s.move(attempt, target)
 	s.logEvent(eventFinal, attempt)
-	if plan.Rejudge && pyfmt.Truthy(attempt.Value(keyOriginal)) {
+	if plan.Rejudge && untyped.Present(attempt.Value(keyOriginal)) {
 		s.resolveOriginal(attempt.String(keyOriginal), final)
 	}
 	if !sendsBack {

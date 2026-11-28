@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -128,7 +128,7 @@ func entryIn(text, path, id string) *Entry {
 		v, _ = parsedFiles.LoadOrStore(key, body)
 	}
 	for k, raw := range v.(*yaml.Map).All() {
-		if pyfmt.Str(k) == id {
+		if untyped.Text(k) == id {
 			entry, _ := checkEntry(id, raw, path)
 			return entry
 		}
@@ -193,7 +193,7 @@ func (e *Entry) pick(name string, variants Variants) (string, error) {
 	c := variants[name]
 	text, ok := v.byKey[c]
 	if !ok {
-		return "", failf("%s: `%s` の場合 %s を選べない（%s）", e.id, name, pyfmt.Repr(c), strings.Join(v.cases, " "))
+		return "", failf("%s: `%s` の場合 %s を選べない（%s）", e.id, name, untyped.Show(c), strings.Join(v.cases, " "))
 	}
 	return text, nil
 }

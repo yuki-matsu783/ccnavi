@@ -10,8 +10,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 // Kind はサブエージェントの終わり方。
@@ -154,7 +155,7 @@ func read(file, session string) *Outcome {
 	final := true
 	// final の欄が無い記録は確定済みとして読む。
 	if v, has := data.Get(keyFinal); has {
-		final = pyfmt.Truthy(v)
+		final = untyped.Present(v)
 	}
 	return &Outcome{
 		agentID:  str(data.Value(keyAgentID)),
@@ -163,8 +164,8 @@ func read(file, session string) *Outcome {
 		bounces:  bounces,
 		paths:    paths,
 		Final:    final,
-		Notified: pyfmt.Truthy(data.Value(keyNotified)),
-		nudged:   pyfmt.Truthy(data.Value(keyNudged)),
+		Notified: untyped.Present(data.Value(keyNotified)),
+		nudged:   untyped.Present(data.Value(keyNudged)),
 		id:       str(data.Value(keyID)),
 		at:       at,
 		file:     file,
@@ -179,27 +180,27 @@ func isText(v any, text string) bool {
 
 // str は v を文字列にする。空とみなす値（nil・空文字・0・false など）は空文字にする。
 func str(v any) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // intOf は v を整数にする。空とみなす値は 0。整数にできなければ false。
 func intOf(v any) (int, bool) {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return 0, true
 	}
-	return pyfmt.IntOf(v)
+	return untyped.Int(v)
 }
 
 // floatOf は v を小数にする。空とみなす値は 0。小数にできなければ false。
 func floatOf(v any) (float64, bool) {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return 0, true
 	}
 	if s, ok := v.(string); ok {
-		f, err := pyfmt.ParseFloat(s)
+		f, err := strconv.ParseFloat(s, 64)
 		return f, err == nil
 	}
 	return pyjson.Number(v, pyjson.BoolsAsNumbers)
@@ -207,14 +208,14 @@ func floatOf(v any) (float64, bool) {
 
 // strs は v の要素を文字列に直して並べる。空とみなす値は空の並び。文字列は 1 字ずつ、マップはキーを並べる。
 func strs(v any) ([]string, bool) {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return []string{}, true
 	}
 	var out []string
 	switch x := v.(type) {
 	case []any:
 		for _, p := range x {
-			out = append(out, pyfmt.Str(p))
+			out = append(out, untyped.Text(p))
 		}
 	case string:
 		for _, r := range x {
@@ -319,7 +320,7 @@ func Notices(stateDir, session string) (string, []*Outcome) {
 			said = append(said, hookio.Head+noticeCode+": "+line(o))
 		}
 	}
-	return strings.Join(said, pyfmt.ParagraphBreak), todo
+	return strings.Join(said, textutil.ParagraphBreak), todo
 }
 
 // Confirm は書き終えた知らせに「通知済み」の印を付ける。付けられなければ理由（次の機会に出し直すだけ）。

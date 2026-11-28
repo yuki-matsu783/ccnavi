@@ -11,9 +11,9 @@ import (
 	"ccnavi/internal/hook/reasons"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/builtin"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
@@ -86,7 +86,7 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 		}
 	}
 	// 空行で区切るのは、1 件ずつが閉じた文であることを見た目でも保つため。
-	reason := strings.Join(parts, pyfmt.ParagraphBreak)
+	reason := strings.Join(parts, textutil.ParagraphBreak)
 	decision := audit.Ask
 	if verdict == rules.Deny {
 		decision = audit.Deny
@@ -98,7 +98,7 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 	// dry-run は通すのが基本だが、ゲートなど dry-run でも止める種類（holds）は強制する。止めた回には、dry-run でも止めたと文に添える。
 	holds := config.HoldsInDryRun(o.kind)
 	if j.mode == config.DryRun && holds {
-		reason += pyfmt.ParagraphBreak + dryRunHoldsNote
+		reason += textutil.ParagraphBreak + dryRunHoldsNote
 	}
 	if j.mode == config.DryRun && !holds {
 		record.Decision, record.Enforced = decision, false
@@ -108,10 +108,10 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 		}
 		text := config.DryRunWould(would+" this call:\n") + reason
 		if streak != "" {
-			text += pyfmt.ParagraphBreak + streak
+			text += textutil.ParagraphBreak + streak
 		}
 		if o.context != "" {
-			text += pyfmt.ParagraphBreak + o.context
+			text += textutil.ParagraphBreak + o.context
 		}
 		return config.ExitOK, writePass(j.stdout, text, o.updated)
 	}
@@ -120,10 +120,10 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 	record.Decision, record.Enforced = decision, true
 	if verdict == rules.Deny {
 		if n := tally.CountDeny(j.conf.State, record); n >= tally.DenyThreshold(j.conf.DenyRepeat) {
-			reason += pyfmt.ParagraphBreak + tally.DenyNote(tally.RuleOf(record), n)
+			reason += textutil.ParagraphBreak + tally.DenyNote(tally.RuleOf(record), n)
 		}
 		if streak != "" {
-			reason += pyfmt.ParagraphBreak + streak
+			reason += textutil.ParagraphBreak + streak
 		}
 	}
 	answer := hookio.Ask

@@ -19,8 +19,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/layer"
@@ -361,9 +361,9 @@ func Parse(text, where string, homes []string) (*Definition, []rules.Problem) {
 	if !ok {
 		return nil, []rules.Problem{problem(rules.Error, where, "最上位がマップではない")}
 	}
-	if v := top.Get("version"); !pyfmt.EqualsInt(v, Version) {
+	if v := top.Get("version"); !untyped.IsInt(v, Version) {
 		return nil, []rules.Problem{problem(rules.Error, where,
-			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", pyfmt.Repr(v), Version))}
+			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", untyped.Show(v), Version))}
 	}
 	var problems []rules.Problem
 	// 2. levels（段階の閾値）を読む。書かれたキーだけ記録し、未対応の名前は警告する。
@@ -387,7 +387,7 @@ func Parse(text, where string, homes []string) (*Definition, []rules.Problem) {
 		}
 		var unknown []string
 		for k := range written.All() {
-			name := pyfmt.Str(k)
+			name := untyped.Text(k)
 			if _, isString := k.(string); isString && (contains(levelNames, name) || name == Low.key()) {
 				continue
 			}

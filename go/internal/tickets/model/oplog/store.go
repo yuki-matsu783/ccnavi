@@ -4,13 +4,14 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strconv"
 	"time"
 
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 )
 
 const (
@@ -222,8 +223,8 @@ func AppliedSet(state, id, key string, value any) error {
 func MarkSent(state string, kind Kind, parent, mr, key, stageID, url string) (string, error) {
 	id := IDFor(string(kind), parent, "0", mr, key)
 	number := 0
-	if pyfmt.IsDigit(mr) {
-		number, _ = pyfmt.ParseInt(mr)
+	if textutil.IsASCIIDigits(mr) {
+		number, _ = strconv.Atoi(mr)
 	}
 	if _, err := Begin(state, kind, Options{
 		Parent: parent, MR: number, Stages: []StageSpec{{stageID, StageComment}}, ID: id,

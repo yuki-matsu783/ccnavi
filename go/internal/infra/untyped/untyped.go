@@ -1,4 +1,7 @@
-package pyfmt
+// Package untyped は、YAML や JSON から読んだ型の無い値（nil・bool・int・*big.Int・float64・string・[]byte・[]any・順序つきの map）を
+// 文に埋める形にして、書かれているかを見る。設定は読み込むところで型付きの struct に写し、ここは型を決めきれない欄
+// （記録の欄・フロントマターの値・エラー文に引く書かれた値）にだけ使う。型を決められる所では型で読む。
+package untyped
 
 import (
 	"fmt"
@@ -16,36 +19,36 @@ type Items interface {
 	All() iter.Seq2[any, any]
 }
 
-// reprer は repr() の形を自分で持つ値（日付・組・集合など）。
-type reprer interface {
-	PyRepr() string
+// shower は Show の形を自分で持つ値（日付・組・集合など）。
+type shower interface {
+	Show() string
 }
 
-// stringer は str() が repr() と違う値（日付など）。
-type stringer interface {
-	PyStr() string
+// texter は Text が Show と違う値（日付など）。
+type texter interface {
+	Text() string
 }
 
-// Repr は Python の repr(v)。
-func Repr(v any) string {
+// Show は値をエラー文などに示す形にする。文字列は ' で囲み、nil は None、真偽は True・False、列は [..]、map は {..}。
+func Show(v any) string {
 	var b strings.Builder
-	writeRepr(&b, v)
+	writeShow(&b, v)
 	return b.String()
 }
 
-// Str は Python の str(v)。文字列はそのまま、ほかは repr と同じ（日付などは PyStr）。
-func Str(v any) string {
+// Text は値を文に埋める形にする。文字列はそのまま、ほかは Show と同じ（日付などは Text）。
+func Text(v any) string {
 	switch x := v.(type) {
 	case string:
 		return x
-	case stringer:
-		return x.PyStr()
+	case texter:
+		return x.Text()
 	}
-	return Repr(v)
+	return Show(v)
 }
 
-// Truthy は Python の bool(v)。None・False・0・0.0・空の文字列・空の列・空の map が偽。
-func Truthy(v any) bool {
+// Present は欄に値が書かれているか。nil・false・0・空の文字列・空の列・空の map は書かれていないとみなす。
+func Present(v any) bool {
 	switch x := v.(type) {
 	case nil:
 		return false
@@ -75,7 +78,36 @@ func Truthy(v any) bool {
 	return true
 }
 
-func writeRepr(b *strings.Builder, v any) {
+// Flag は真偽の欄が true か。bool 以外（文字列・数・null）は偽。
+func Flag(v any) bool {
+	b, _ := v.(bool)
+	return b
+}
+
+// Int は整数の欄の値。int・int に収まる *big.Int・整数の値の float64 だけを読み、文字列・真偽・小数は読まない。
+func Int(v any) (int, bool) {
+	switch x := v.(type) {
+	case int:
+		return x, true
+	case *big.Int:
+		if x.IsInt64() && x.Int64() >= math.MinInt && x.Int64() <= math.MaxInt {
+			return int(x.Int64()), true
+		}
+	case float64:
+		if x == math.Trunc(x) && x >= math.MinInt && x < math.MaxInt {
+			return int(x), true
+		}
+	}
+	return 0, false
+}
+
+// IsInt は整数の欄が n か。Int で読めない値は等しくない。
+func IsInt(v any, n int) bool {
+	got, ok := Int(v)
+	return ok && got == n
+}
+
+func writeShow(b *strings.Builder, v any) {
 	switch x := v.(type) {
 	case nil:
 		b.WriteString("None")
@@ -112,11 +144,11 @@ func writeRepr(b *strings.Builder, v any) {
 			if i > 0 {
 				b.WriteString(", ")
 			}
-			writeRepr(b, item)
+			writeShow(b, item)
 		}
 		b.WriteByte(']')
-	case reprer:
-		b.WriteString(x.PyRepr())
+	case shower:
+		b.WriteString(x.Show())
 	case Items:
 		b.WriteByte('{')
 		i := 0
@@ -124,9 +156,9 @@ func writeRepr(b *strings.Builder, v any) {
 			if i > 0 {
 				b.WriteString(", ")
 			}
-			writeRepr(b, k)
+			writeShow(b, k)
 			b.WriteString(": ")
-			writeRepr(b, item)
+			writeShow(b, item)
 			i++
 		}
 		b.WriteByte('}')
@@ -135,7 +167,7 @@ func writeRepr(b *strings.Builder, v any) {
 	}
 }
 
-// Float は Python の repr(float)。指数は 1e-4 未満か 1e16 以上で使い、整数の値には ".0" を付ける。
+// Float は小数を示す。指数は 1e-4 未満か 1e16 以上で使い、整数の値には ".0" を付ける。
 func Float(f float64) string {
 	switch {
 	case math.IsNaN(f):
@@ -158,14 +190,6 @@ func Float(f float64) string {
 	return fixed
 }
 
-// FormatG は Python の format(f, "g")（有効数字 6 桁。指数が -4 未満か 6 以上なら指数表記。末尾の 0 と "." は除く）。
-func FormatG(f float64) string {
-	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return Float(f)
-	}
-	return strconv.FormatFloat(f, 'g', 6, 64)
-}
-
 func abs(n int) int {
 	if n < 0 {
 		return -n
@@ -173,7 +197,7 @@ func abs(n int) int {
 	return n
 }
 
-// Quote は Python の repr(str)。引用符は ' を使い、中に ' があって " が無ければ " を使う。
+// Quote は文字列を引用符で囲んで示す。引用符は ' を使い、中に ' があって " が無ければ " を使う。
 func Quote(s string) string {
 	quote := '\''
 	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
@@ -210,7 +234,7 @@ func Quote(s string) string {
 	return b.String()
 }
 
-// bytes は Python の repr(bytes)。
+// bytes はバイト列を b'..' の形で示す。
 func bytes(data []byte) string {
 	quote := byte('\'')
 	if strings.IndexByte(string(data), '\'') >= 0 && strings.IndexByte(string(data), '"') < 0 {
@@ -238,16 +262,4 @@ func bytes(data []byte) string {
 	}
 	b.WriteByte(quote)
 	return b.String()
-}
-
-// Head は Python の s[:n]（符号位置で数える）。n が長さ以上なら s のまま。
-func Head(s string, n int) string {
-	i := 0
-	for k := range s {
-		if i == n {
-			return s[:k]
-		}
-		i++
-	}
-	return s
 }

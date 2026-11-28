@@ -4,8 +4,8 @@ import (
 	"math"
 	"math/big"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -31,7 +31,7 @@ func ToJSON(v any) any {
 	case yaml.Tuple:
 		return ToJSON([]any(x))
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // jsonKey は json.dumps がキーに書く文字列（真偽は true・false、None は null、小数の無限と NaN は
@@ -55,7 +55,7 @@ func jsonKey(k any) string {
 			return "-Infinity"
 		}
 	}
-	return pyfmt.Str(k)
+	return untyped.Text(k)
 }
 
 // FromJSON は上の層が JSON の形（*pyjson.Object と []any）で組んだ値を、yaml.Dump に渡せる形（*yaml.Map）にする。

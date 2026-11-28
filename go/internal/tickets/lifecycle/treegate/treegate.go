@@ -6,7 +6,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/sync/mirror"
@@ -128,7 +128,7 @@ func DiffPaths(treeRoot, ref string) ([]string, string) {
 	done := git.Run(treeRoot, []string{"diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", ref + "..HEAD"},
 		git.Options{Timeout: git.MergeTimeout, RawPaths: true})
 	if !done.OK() {
-		return nil, pyfmt.Head(ref, git.ShortSHA) + " からの差分を読めない"
+		return nil, textutil.Head(ref, git.ShortSHA) + " からの差分を読めない"
 	}
 	paths := []string{}
 	for _, p := range strings.Split(done.Out, "\x00") {

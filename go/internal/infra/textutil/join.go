@@ -1,4 +1,4 @@
-package pyfmt
+package textutil
 
 import (
 	"slices"
@@ -29,7 +29,7 @@ func NonEmpty(items []string, repeats Repeats) []string {
 	return out
 }
 
-// JoinNonEmpty は空でない文字列を sep でつなぐ（sep.join(p for p in parts if p)）。
+// JoinNonEmpty は空でない文字列を sep でつなぐ。
 func JoinNonEmpty(sep string, parts ...string) string {
 	return strings.Join(NonEmpty(parts, KeepRepeats), sep)
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,7 +12,6 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/model/place"
@@ -225,7 +225,7 @@ func shared(root string, parent *ticket.Ticket, hand []*ticket.Ticket) (time.Tim
 		if len(fields) != 2 {
 			return time.Time{}, unsharedNote
 		}
-		stamp, err := pyfmt.ParseFloat(fields[0])
+		stamp, err := strconv.ParseFloat(fields[0], 64)
 		if err != nil {
 			return time.Time{}, noLogNote
 		}

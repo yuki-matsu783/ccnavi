@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/audit"
 )
 
@@ -153,8 +153,8 @@ func DenyReport(stateDir, session string, n int) string {
 
 // orText は v を文字にする。空の値のときは fallback。
 func orText(v any, fallback string) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return fallback
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }

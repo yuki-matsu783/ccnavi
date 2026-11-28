@@ -7,7 +7,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/policy/rules"
 )
@@ -27,7 +26,7 @@ const slugLimit = 40
 
 // slug は候補の id に使える形（小文字の英数字をハイフンでつないだもの）にする。空になったら "x"。
 func slug(text string) string {
-	s := strings.Trim(notSlug.ReplaceAllString(pyfmt.Lower(text), "-"), "-")
+	s := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(text), "-"), "-")
 	if len(s) > slugLimit {
 		s = s[:slugLimit]
 	}

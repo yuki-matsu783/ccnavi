@@ -15,7 +15,7 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // program は起こす git の名前（PATH から探す）。
@@ -291,7 +291,7 @@ func timedOut(args []string, timeout time.Duration) error {
 	for _, a := range args {
 		command = append(command, a)
 	}
-	text := fmt.Sprintf("Command '%s' timed out after %s seconds", pyfmt.Repr(command), pyfmt.Float(timeout.Seconds()))
+	text := fmt.Sprintf("Command '%s' timed out after %s seconds", untyped.Show(command), untyped.Float(timeout.Seconds()))
 	return failure{text: text, kind: errTimeout}
 }
 

@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/integrate"
 	"ccnavi/internal/tickets/lifecycle/start"
 	"ccnavi/internal/tickets/proposal/templates"
@@ -21,7 +21,7 @@ import (
 // 1 行 1 項目で答える。応答を読めないときは何も出さずに 1。
 func runStart(stdout, stderr io.Writer, root string, conf *config.Settings, args []string) int {
 	usage := func() int {
-		fmt.Fprintf(stderr, "ccnavi: start の引数が読めない（%s）\n", pyfmt.Repr(args))
+		fmt.Fprintf(stderr, "ccnavi: start の引数が読めない（%s）\n", untyped.Show(args))
 		return config.ExitError
 	}
 	if len(args) == 0 {

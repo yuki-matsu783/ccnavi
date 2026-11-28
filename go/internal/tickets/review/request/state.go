@@ -10,9 +10,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -166,13 +167,13 @@ func MatchingProblems(result *host.Result, requested *pyjson.Object) []string {
 	if result == nil || result.MR == nil {
 		return []string{msgNoMR}
 	}
-	if !pyfmt.Truthy(requested.Value("host")) || !pyfmt.Truthy(requested.Value("mr")) {
+	if !untyped.Present(requested.Value("host")) || !untyped.Present(requested.Value("mr")) {
 		return []string{msgNoMarkTarget}
 	}
 	if markHost, ok := requested.Value("host").(string); !ok || markHost != string(result.Host) {
-		return []string{fmt.Sprintf(msgOtherHost, pyfmt.Str(requested.Value("host")), result.Host)}
+		return []string{fmt.Sprintf(msgOtherHost, untyped.Text(requested.Value("host")), result.Host)}
 	}
-	if mr := pyfmt.Str(requested.Value("mr")); mr != strconv.Itoa(result.MR.Number) {
+	if mr := untyped.Text(requested.Value("mr")); mr != strconv.Itoa(result.MR.Number) {
 		return []string{fmt.Sprintf(msgOtherMR, mr, result.MR.Number)}
 	}
 	return nil
@@ -182,7 +183,7 @@ func MatchingProblems(result *host.Result, requested *pyjson.Object) []string {
 func ChangesRequested(result host.Result) []host.Review {
 	var out []host.Review
 	for _, r := range host.Effective(result.Reviews) {
-		if pyfmt.Upper(r.State) == host.ChangesRequested {
+		if strings.ToUpper(r.State) == host.ChangesRequested {
 			out = append(out, r)
 		}
 	}
@@ -251,10 +252,10 @@ func poster(conf *config.Settings, root string, parent *ticket.Ticket, number in
 // markText は記録の欄を文字列で読む。値が無い・偽（空・0 など）なら空。
 func markText(mark *pyjson.Object, key string) string {
 	v := mark.Value(key)
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // Mark はフェーズのマーカーを置く。置けなければ言って偽。
@@ -383,7 +384,7 @@ func ThreadLabel(t host.Thread) string {
 	}
 	first := ""
 	if body := ospath.Strip(t.Body); body != "" {
-		first = pyfmt.Head(ospath.Splitlines(body)[0], firstLineChars)
+		first = textutil.Head(ospath.Splitlines(body)[0], firstLineChars)
 	}
 	var parts []string
 	for _, part := range []string{t.URL, where, first} {

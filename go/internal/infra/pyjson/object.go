@@ -75,7 +75,7 @@ func (o *Object) Keys() []string {
 	return append([]string(nil), o.keys...)
 }
 
-// All は入れた順に (キー, 値) を並べる反復子を返す。pyfmt.Items を満たす。
+// All は入れた順に (キー, 値) を並べる反復子を返す。untyped.Items を満たす。
 func (o *Object) All() iter.Seq2[any, any] {
 	return func(yield func(any, any) bool) {
 		if o == nil {

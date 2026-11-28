@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"ccnavi/internal/catalog/docindex"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -23,7 +24,7 @@ var guidedKeyword = regexp.MustCompile("--keyword[ =]+([^\\s`'\"<>|)）、。]+)
 // notMeantToMatch は当たらない例として書いている語（frontmatter.md の「keywordsの注意」）。
 var notMeantToMatch = map[[2]string]bool{{"frontmatter.md", "ログ"}: true}
 
-func keywordFold(s string) string { return pyfmt.Casefold(pyfmt.NFC(s)) }
+func keywordFold(s string) string { return textutil.Casefold(textutil.NFC(s)) }
 
 type shippedDocs struct {
 	dir   string
@@ -61,11 +62,11 @@ func arrOf(v any) []string {
 	case []any:
 		out := make([]string, len(x))
 		for i, item := range x {
-			out[i] = pyfmt.Str(item)
+			out[i] = untyped.Text(item)
 		}
 		return out
 	}
-	return []string{pyfmt.Str(v)}
+	return []string{untyped.Text(v)}
 }
 
 func TestEveryGuidedKeywordMatchesADoc(t *testing.T) {

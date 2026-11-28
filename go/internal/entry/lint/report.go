@@ -9,7 +9,6 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
@@ -204,7 +203,7 @@ func saidLines(text, where string) []rules.Problem {
 }
 
 // declared は書かれた切り替えの値を、判定と同じく前後の空白を落とし小文字にして読む。
-func declared(value string) string { return pyfmt.Lower(ospath.Strip(value)) }
+func declared(value string) string { return strings.ToLower(ospath.Strip(value)) }
 
 // modeIn は value が choices のどれかの名前か。
 func modeIn(value string, choices []config.Mode) bool {

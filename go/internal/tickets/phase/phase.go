@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/config/risk"
@@ -69,7 +69,7 @@ func (p *Phase) Risk() *pyjson.Object {
 
 // points は記録の点。読めない値と無い値は 0。
 func points(record *pyjson.Object) int {
-	n, _ := pyfmt.IntOf(record.Value("points"))
+	n, _ := untyped.Int(record.Value("points"))
 	return n
 }
 
@@ -80,8 +80,8 @@ func (p *Phase) RiskEscalates() bool {
 		return false
 	}
 	level := ""
-	if v := record.Value("level"); pyfmt.Truthy(v) {
-		level = pyfmt.Str(v)
+	if v := record.Value("level"); untyped.Present(v) {
+		level = untyped.Text(v)
 	}
 	return risk.Escalates(risk.Level(level))
 }
@@ -105,8 +105,8 @@ func (p *Phase) RiskBody() string {
 		for _, h := range list {
 			if hit, ok := h.(*pyjson.Object); ok {
 				detail := ""
-				if v := hit.Value("detail"); pyfmt.Truthy(v) {
-					detail = pyfmt.Str(v)
+				if v := hit.Value("detail"); untyped.Present(v) {
+					detail = untyped.Text(v)
 				}
 				hits = append(hits, detail)
 			}
@@ -122,9 +122,9 @@ func (p *Phase) RiskBody() string {
 // orDefault は record の key の値を文字列にする。key が無ければ fallback を使う。
 func orDefault(record *pyjson.Object, key string, fallback any) string {
 	if v, ok := record.Get(key); ok {
-		return pyfmt.Str(v)
+		return untyped.Text(v)
 	}
-	return pyfmt.Str(fallback)
+	return untyped.Text(fallback)
 }
 
 // Planned は親の計画のステップか。

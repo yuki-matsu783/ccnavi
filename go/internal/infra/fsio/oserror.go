@@ -8,7 +8,7 @@ import (
 	"strings"
 	"syscall"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // OS の違いを埋めた errno の番号。Windows でも CRT の番号を使うので、どの機械でも同じ値になる。
@@ -63,14 +63,14 @@ var noFilenameOps = map[string]bool{"write": true, "read": true, "close": true, 
 func ErrorText(err error) string {
 	var link *os.LinkError
 	if errors.As(err, &link) {
-		return errnoText(link.Err) + ": " + pyfmt.Quote(link.Old) + " -> " + pyfmt.Quote(link.New)
+		return errnoText(link.Err) + ": " + untyped.Quote(link.Old) + " -> " + untyped.Quote(link.New)
 	}
 	var path *fs.PathError
 	if errors.As(err, &path) {
 		if noFilenameOps[path.Op] {
 			return errnoText(path.Err)
 		}
-		return errnoText(path.Err) + ": " + pyfmt.Quote(path.Path)
+		return errnoText(path.Err) + ": " + untyped.Quote(path.Path)
 	}
 	return errnoText(err)
 }

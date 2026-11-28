@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/integrate"
 	"ccnavi/internal/tickets/model/archive"
 	"ccnavi/internal/tickets/model/ids"
@@ -51,10 +51,10 @@ func relSlashed(root, path string) string {
 
 // frontText は frontmatter の欄を文字列で読む。値が無い・偽（空・0 など）なら空、それ以外は文字列にして前後の空白を除く。
 func frontText(value any) string {
-	if !pyfmt.Truthy(value) {
+	if !untyped.Present(value) {
 		return ""
 	}
-	return ospath.Strip(pyfmt.Str(value))
+	return ospath.Strip(untyped.Text(value))
 }
 
 // BaseBound は直接作業の取り込み先のブランチ（mainRoot のチェックアウトの branch）がチケットに結び付くか

@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // Kind はホストの種類。Result.Host は sh の分類で、見本の "fixture" のようにこの 2 つ以外も来る。
@@ -100,8 +100,8 @@ func ResultOf(data any) Result {
 		return Result{Error: msgNotMap}
 	}
 	// sh がホストから取れなかったときは error だけの JSON を渡す。その文をそのまま持ち帰る。
-	if e := top.Value("error"); pyfmt.Truthy(e) {
-		return Result{Error: pyfmt.Str(e)}
+	if e := top.Value("error"); untyped.Present(e) {
+		return Result{Error: untyped.Text(e)}
 	}
 	// 先頭の欄（ホスト・URL・作成時刻・作者）を読む。欄の型が違っても落とさず、文字列に整える。
 	r := Result{
@@ -111,19 +111,19 @@ func ResultOf(data any) Result {
 		Author:    text(top.Value("author")),
 	}
 	// MR の番号が 0 や無しなら、MR は無いものとして nil にする。
-	if mr, ok := top.Value("mr").(*pyjson.Object); ok && pyfmt.Truthy(mr.Value("number")) {
-		number, _ := pyfmt.IntOf(mr.Value("number"))
+	if mr, ok := top.Value("mr").(*pyjson.Object); ok && untyped.Present(mr.Value("number")) {
+		number, _ := untyped.Int(mr.Value("number"))
 		r.MR = &MergeRequest{Number: number, URL: text(mr.Value("url")), Draft: boolean(mr.Value("draft"))}
 	}
 	// レビューのスレッドと、レビューの判定を順に読む。
 	for _, t := range objects(top.Value("threads")) {
 		line := 0
-		if v := t.Value("line"); pyfmt.Truthy(v) {
-			line, _ = pyfmt.IntOf(v)
+		if v := t.Value("line"); untyped.Present(v) {
+			line, _ = untyped.Int(v)
 		}
 		r.Threads = append(r.Threads, Thread{
 			ID:                text(t.Value("id")),
-			Resolved:          pyfmt.Truthy(t.Value("resolved")),
+			Resolved:          untyped.Present(t.Value("resolved")),
 			URL:               text(t.Value("url")),
 			Path:              text(t.Value("path")),
 			Line:              line,
@@ -147,10 +147,10 @@ func ResultOf(data any) Result {
 
 // text は値を文字列にする。偽の値（nil・空・0 など）は空文字列。
 func text(v any) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // boolean は JSON の真偽だけを受ける（"true"・1 などは nil）。

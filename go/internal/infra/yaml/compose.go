@@ -1,6 +1,8 @@
 package yaml
 
-import "ccnavi/internal/infra/pyfmt"
+import (
+	"ccnavi/internal/infra/untyped"
+)
 
 type nodeKind int
 
@@ -97,7 +99,7 @@ func (c *composer) composeNode(depth int) (*node, error) {
 		}
 		n, ok := c.anchors[ev.anchor]
 		if !ok {
-			return nil, markedError(composerError, "", nil, "found undefined alias "+pyfmt.Quote(ev.anchor), markPtr(ev.start))
+			return nil, markedError(composerError, "", nil, "found undefined alias "+untyped.Quote(ev.anchor), markPtr(ev.start))
 		}
 		return n, nil
 	}
@@ -105,7 +107,7 @@ func (c *composer) composeNode(depth int) (*node, error) {
 	//    登録は中身を組む前に行う（自分を指す別名を、あとで深さの上限で断るため）。
 	if ev.anchor != "" {
 		if first, dup := c.anchors[ev.anchor]; dup {
-			return nil, markedError(composerError, "found duplicate anchor "+pyfmt.Quote(ev.anchor)+"; first occurrence",
+			return nil, markedError(composerError, "found duplicate anchor "+untyped.Quote(ev.anchor)+"; first occurrence",
 				markPtr(first.start), "second occurrence", markPtr(ev.start))
 		}
 	}

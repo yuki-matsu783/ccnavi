@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/texts"
 )
 
@@ -158,7 +158,7 @@ func onlyReaders(text string) bool {
 		if len(words) == 0 {
 			continue
 		}
-		name := strings.TrimSuffix(pyfmt.Lower(lastPart(words[0])), ".exe")
+		name := strings.TrimSuffix(strings.ToLower(lastPart(words[0])), ".exe")
 		if !readers[name] {
 			return false
 		}
@@ -274,7 +274,7 @@ func HumanMessage(root string, kind HumanKind, found string) string {
 	}
 	// 見つけた語から文の変種（承認・取り込み・via）を選ぶ。
 	// 取り込みの形は、承認と残った指摘の対応方針の文に当たらない。
-	lowered := pyfmt.Casefold(found)
+	lowered := textutil.Casefold(found)
 	why := "approval"
 	switch {
 	case strings.Contains(lowered, "mirror"):

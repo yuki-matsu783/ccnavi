@@ -6,8 +6,8 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/place"
 )
 
@@ -168,7 +168,7 @@ func AddLedger(approvedDir, parent string, add []*pyjson.Object) string {
 	stamp := fsio.Stamp()
 	for _, e := range add {
 		at := e.Value(atKey)
-		if !pyfmt.Truthy(at) {
+		if !untyped.Present(at) {
 			at = stamp
 		}
 		merged = append(merged, e.With(atKey, at))
@@ -178,7 +178,7 @@ func AddLedger(approvedDir, parent string, add []*pyjson.Object) string {
 
 // ledgerKey は台帳の項目の key を文字列にする。key が無ければ "None"。
 func ledgerKey(e *pyjson.Object) string {
-	return pyfmt.Str(e.Value("key"))
+	return untyped.Text(e.Value("key"))
 }
 
 // WriteTicket は承認済みチケットを書き直す。途中で中断されても前か新しい中身のどちらかを残す（Durable）。

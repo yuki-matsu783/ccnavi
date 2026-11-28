@@ -11,8 +11,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -37,7 +37,7 @@ const (
 // 結ぶ。HEAD が動けば判定は使えず、クローズするときに取り直しになる。
 func RecordRisk(stdout, stderr io.Writer, conf *config.Settings, root, id, factorID, answer, reason string) int {
 	// 1. 入力の検査。判定は yes か no、根拠は必須、対象は子（判定は子の差分に付く）、項目は定性（judge）のもの。
-	answer = pyfmt.Lower(ospath.Strip(answer))
+	answer = strings.ToLower(ospath.Strip(answer))
 	if answer != answerYes && answer != answerNo {
 		io.WriteString(stderr, "ccnavi: 判定は yes か no\n")
 		return 1
@@ -102,7 +102,7 @@ func RecordRisk(stdout, stderr io.Writer, conf *config.Settings, root, id, facto
 	if answer == answerYes {
 		points = "+" + strconv.Itoa(factor.Points)
 	}
-	fmt.Fprintf(stdout, "OK: %s の %s を %s と記録した（%s、HEAD %s）\n", id, factorID, answer, points, pyfmt.Head(head, git.ShortSHA))
+	fmt.Fprintf(stdout, "OK: %s の %s を %s と記録した（%s、HEAD %s）\n", id, factorID, answer, points, textutil.Head(head, git.ShortSHA))
 	io.WriteString(stdout, texts.Say(root, textRecordRisk, texts.Values{"ticket": id}, nil)+"\n")
 	return 0
 }

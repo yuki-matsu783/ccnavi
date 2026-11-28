@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 )
@@ -352,7 +352,7 @@ func SessionText(conf *config.Settings, root string, docs bool, denyIDs map[stri
 	}
 	text := render(raw, flags, valuesFor(conf, root))
 	if len([]rune(text)) > maxChars {
-		text = ospath.Rstrip(pyfmt.Head(text, maxChars)) +
+		text = ospath.Rstrip(textutil.Head(text, maxChars)) +
 			fmt.Sprintf("\n（長すぎるので %d 文字で切った。続きは %s を読む）", maxChars, shown)
 	}
 	return text

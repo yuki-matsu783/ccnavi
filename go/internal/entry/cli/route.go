@@ -16,7 +16,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/wap"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/lifecycle/branch"
@@ -479,7 +479,7 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 		return catchup.Sync(stdout, stderr, root, conf, cwdOf(a), cmd[1:]), true
 	case len(cmd) == 3 && a.head("write-and-push", "family"):
 		if !ids.IsValidFamily(cmd[2]) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push family の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push family の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		return okIf(wap.Family(stdout, conf, root, cmd[2]) == 0), true
@@ -489,17 +489,17 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 			since = cmd[3]
 		}
 		if !ids.IsValidFamily(cmd[2]) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		if since != "" && !revisionOK(since) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の版 %s は読めない\n", pyfmt.Repr(since))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の版 %s は読めない\n", untyped.Show(since))
 			return config.ExitError, true
 		}
 		return okIf(wap.Sort(stdout, stderr, conf, root, cmd[2], since) == 0), true
 	case len(cmd) >= 3 && a.head("write-and-push", "merge"):
 		if !ids.IsValidFamily(cmd[2]) || len(cmd) != 3 {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push merge の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push merge の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		return okIf(wapmerge.Plan(stdout, conf, root, cmd[2]) == 0), true
@@ -529,7 +529,7 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 		if len(cmd) > 3 {
 			from.How, from.Args = cmd[3], cmd[4:]
 			if want, ok := branch.SourceArgs[from.How]; !ok || len(from.Args) != want {
-				fmt.Fprintf(stderr, "ccnavi: branches の渡し方が読めない（%s）\n", pyfmt.Repr(cmd[3:]))
+				fmt.Fprintf(stderr, "ccnavi: branches の渡し方が読めない（%s）\n", untyped.Show(cmd[3:]))
 				return config.ExitError, true
 			}
 		}

@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 )
@@ -94,7 +94,7 @@ func PruneForm(subject, binPath string) string {
 func UserPruneForm(subject, binPath string) string {
 	runes, _ := unquotedMarks(subject)
 	text := string(runes)
-	if !strings.Contains(pyfmt.Casefold(text), pruneVerb) || onlyReaders(text) {
+	if !strings.Contains(textutil.Casefold(text), pruneVerb) || onlyReaders(text) {
 		return ""
 	}
 	names := namesFor(binPath)

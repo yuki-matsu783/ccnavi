@@ -10,9 +10,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rules"
@@ -198,7 +199,7 @@ func ruleRows(raw []byte) (map[ruleKey][]string, bool) {
 	// 同じキーが複数あっても数えられるよう、中身は並びで持つ。
 	for _, decision := range decisions {
 		value := m.Get(decision)
-		if !pyfmt.Truthy(value) {
+		if !untyped.Present(value) {
 			continue
 		}
 		items, ok := value.([]any)
@@ -212,8 +213,8 @@ func ruleRows(raw []byte) (map[ruleKey][]string, bool) {
 			}
 			key := ruleKey{decision, "#" + body}
 			if rule, ok := item.(*yaml.Map); ok {
-				if id := rule.Get("id"); pyfmt.Truthy(id) {
-					key.id = pyfmt.Str(id)
+				if id := rule.Get("id"); untyped.Present(id) {
+					key.id = untyped.Text(id)
 				}
 			}
 			rows[key] = append(rows[key], body)
@@ -266,7 +267,7 @@ func defenseChange(current, raw []byte) string {
 			shown = msgNoID
 		}
 		switch {
-		case strings.HasPrefix(pyfmt.Casefold(k.id), defenseIDPrefix):
+		case strings.HasPrefix(textutil.Casefold(k.id), defenseIDPrefix):
 			moved = append(moved, sprintf(msgMovedOf, k.decision, shown))
 		case k.decision == "deny" && inBefore:
 			moved = append(moved, sprintf(msgDenyMoved, shown))
@@ -315,7 +316,7 @@ func checkTemplate(conf *config.Settings, root string, e *Entry, together []*Ent
 	// コメントなど、読んだ中身に出ない場所の文字も見る（CRLF の改行は差分が見せる）。
 	text := strings.ReplaceAll(decodeReplace(e.raw, true), "\r\n", "\n")
 	if hidden := templates.HiddenProblem(text); hidden != "" {
-		probe := pyfmt.Head(hidden, hiddenProbeHead)
+		probe := textutil.Head(hidden, hiddenProbeHead)
 		named := false
 		for _, have := range e.Errors {
 			if strings.Contains(have, probe) {
@@ -408,14 +409,14 @@ func shSyntax(path string) string {
 		return sprintf(msgShFailed, line(fsio.ErrorText(err)))
 	case ran.TimedOut:
 		return sprintf(msgShFailed, line(sprintf(msgShTimeout,
-			pyfmt.Repr([]any{ran.Shell, "-n", path}), int(shell.SyntaxTimeout/time.Second))))
+			untyped.Show([]any{ran.Shell, "-n", path}), int(shell.SyntaxTimeout/time.Second))))
 	}
 	if ran.Code != 0 {
 		out := string(ran.Stderr)
 		if out == "" {
 			out = string(ran.Stdout)
 		}
-		return sprintf(msgShSyntax, pyfmt.Head(line(out), shSaidLimit))
+		return sprintf(msgShSyntax, textutil.Head(line(out), shSaidLimit))
 	}
 	return ""
 }

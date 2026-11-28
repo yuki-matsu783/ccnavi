@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/model/ticket"
@@ -353,10 +353,10 @@ func decidedPrompt(root string, d *Decision, picked map[Choice][]host.Thread, fo
 // recordText は記録の欄を文字列で読む。値が無い・偽（空・0 など）なら空。
 func recordText(o *pyjson.Object, key string) string {
 	v := o.Value(key)
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // fromRecord は保存した判断から、投稿の本文を作る材料と選択ごとの指摘を組む。本文は記録に持たない
@@ -365,7 +365,7 @@ func fromRecord(r *oplog.Record) (*Decision, map[Choice][]host.Thread) {
 	var threads []host.Thread
 	for _, item := range r.Shown {
 		row, _ := item.(*pyjson.Object)
-		line, _ := pyfmt.IntOf(row.Value("line"))
+		line, _ := untyped.Int(row.Value("line"))
 		threads = append(threads, host.Thread{
 			ID: recordText(row, "id"), URL: recordText(row, "url"), Path: recordText(row, "path"),
 			Line: line, Body: recordText(row, "body"),
@@ -418,7 +418,7 @@ func PostText(r *oplog.Record, stageID string) (string, bool) {
 		if stageID == stageIssue {
 			return main, true
 		}
-		n, err := pyfmt.ParseInt(stageID[strings.LastIndex(stageID, "-")+1:])
+		n, err := strconv.Atoi(stageID[strings.LastIndex(stageID, "-")+1:])
 		if err != nil {
 			return "", false
 		}

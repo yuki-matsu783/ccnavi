@@ -2,6 +2,7 @@ package stopreview
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -10,8 +11,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 // approval-request の操作実績。実行前（PreToolUse）に呼び出しを登録する（Register）。
@@ -90,13 +92,13 @@ func runs(before []string) bool {
 		// これ以外の語が先にあれば、スクリプトは引数の中に出ているだけで実行されない。
 		switch {
 		case slices.Contains(shells, name), slices.Contains(wrappers, name), strings.HasPrefix(word, "-"),
-			pyfmt.IsDigit(strings.TrimLeft(word, "-")):
+			textutil.IsASCIIDigits(strings.TrimLeft(word, "-")):
 			continue
 		}
 		if head, _, ok := strings.Cut(word, "="); ok && !strings.Contains(head, "/") {
 			continue
 		}
-		if pyfmt.IsDigit(strings.Replace(word, ".", "", 1)) {
+		if textutil.IsASCIIDigits(strings.Replace(word, ".", "", 1)) {
 			continue
 		}
 		return false
@@ -202,7 +204,7 @@ func readResult(path string) *pyjson.Object {
 	for _, key := range []string{"started", "ended", "rc"} {
 		value := 0.0
 		if text, ok := result.Value(key).(string); ok {
-			if parsed, err := pyfmt.ParseFloat(text); err == nil {
+			if parsed, err := strconv.ParseFloat(text, 64); err == nil {
 				value = parsed
 			}
 		}
@@ -257,7 +259,7 @@ func Bind(state, toolUseID string, now time.Time) (Op, bool) {
 // bindOne は 1 件の登録に結果ファイルを結ぶ。識別子が合い、開始が登録の時刻より後で、終了が今より前
 // （どちらも slack を許す）、まだどの呼び出しにも結ばれていないもののうち、終了の最も新しいもの。
 func bindOne(state string, pre *pyjson.Object, now time.Time) (Op, bool) {
-	if pyfmt.Truthy(pre.Value("bound")) {
+	if untyped.Present(pre.Value("bound")) {
 		return Op{}, false
 	}
 	// 範囲 [登録の時刻 - slack, 今 + slack] に収まる結果だけを候補にする。
@@ -295,7 +297,7 @@ func Rebind(state, session string, now time.Time) {
 		}
 		path := ospath.Join(state, name)
 		pre := readObject(path)
-		if pre.Len() == 0 || pre.Value("session") != session || pyfmt.Truthy(pre.Value("bound")) {
+		if pre.Len() == 0 || pre.Value("session") != session || untyped.Present(pre.Value("bound")) {
 			continue
 		}
 		if _, ok := bindOne(state, pre, now); ok {
@@ -325,7 +327,7 @@ func parseFiles(v any) []File {
 	var out []File
 	for _, item := range items {
 		if x, ok := item.(*pyjson.Object); ok {
-			out = append(out, File{sha: x.String("sha"), Path: pyfmt.Str(orEmpty(x.Value("path")))})
+			out = append(out, File{sha: x.String("sha"), Path: untyped.Text(orEmpty(x.Value("path")))})
 		}
 	}
 	return out
@@ -545,8 +547,8 @@ func SessionRefs(state, session string) []string {
 	var out []string
 	for _, r := range refs {
 		obj, _ := r.(*pyjson.Object)
-		if label := obj.Value("label"); pyfmt.Truthy(label) {
-			out = append(out, pyfmt.Str(label))
+		if label := obj.Value("label"); untyped.Present(label) {
+			out = append(out, untyped.Text(label))
 		}
 	}
 	return out

@@ -14,8 +14,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -66,10 +67,10 @@ func permissionModes() []string {
 func (c Call) problem() string {
 	if c.PermissionMode != "" && !slices.Contains(permissionModes(), c.PermissionMode) {
 		return fmt.Sprintf("--permission-mode %s は権限モードの名前ではない。渡せるのは %s",
-			pyfmt.Repr(c.PermissionMode), strings.Join(permissionModes(), ", "))
+			untyped.Show(c.PermissionMode), strings.Join(permissionModes(), ", "))
 	}
 	if c.Cwd != "" && !ospath.IsDir(c.Cwd) {
-		return fmt.Sprintf("--cwd %s はディレクトリではない（無いか、ファイル）", pyfmt.Repr(c.Cwd))
+		return fmt.Sprintf("--cwd %s はディレクトリではない（無いか、ファイル）", untyped.Show(c.Cwd))
 	}
 	return ""
 }
@@ -274,7 +275,7 @@ func responseText(written string) string {
 	if err != nil || !ok {
 		return ospath.Strip(written)
 	}
-	return pyfmt.JoinNonEmpty("\n\n", inner.String("permissionDecisionReason"), inner.String("additionalContext"))
+	return textutil.JoinNonEmpty("\n\n", inner.String("permissionDecisionReason"), inner.String("additionalContext"))
 }
 
 // Test は `--test`。1 件を判定して、結果とすべての理由を書く（asJSON なら JSON）。判定の内容を終了コードで表さない
@@ -366,10 +367,10 @@ func writeTest(w io.Writer, root string, out Result, call Call) {
 					p("  %s（ルールファイルの外にある根拠）\n", h.ID)
 					continue
 				}
-				p("  %s:%s（ルールファイルの外にある根拠）  %s %s\n", h.section, h.ID, h.kind, pyfmt.Repr(h.written))
+				p("  %s:%s（ルールファイルの外にある根拠）  %s %s\n", h.section, h.ID, h.kind, untyped.Show(h.written))
 				continue
 			}
-			p("  %s:%s  %s %s\n", h.section, h.ID, h.kind, pyfmt.Repr(h.written))
+			p("  %s:%s  %s %s\n", h.section, h.ID, h.kind, untyped.Show(h.written))
 			pattern := h.pattern
 			if pattern == "" {
 				pattern = "(組み立て失敗)"

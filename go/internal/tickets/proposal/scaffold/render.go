@@ -7,8 +7,8 @@ import (
 	"unicode"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/model/form"
 	"ccnavi/internal/tickets/model/ticket"
@@ -45,7 +45,7 @@ func collectAllow(types *phases.Types, plan []string) (globs, inherited []string
 			continue
 		}
 		for _, glob := range pt.ScopeGlobs {
-			if key := pyfmt.Lower(glob); !seen[key] {
+			if key := strings.ToLower(glob); !seen[key] {
 				seen[key] = true
 				globs = append(globs, glob)
 			}
@@ -75,7 +75,7 @@ func parseScope(values []string) ([]string, string) {
 			if glob == "" {
 				continue
 			}
-			shown := pyfmt.Repr(glob)
+			shown := untyped.Show(glob)
 			if strings.ContainsFunc(glob, lineBreaking) {
 				return nil, "--scope " + shown + " に改行や制御文字は指定できない"
 			}
@@ -91,7 +91,7 @@ func parseScope(values []string) ([]string, string) {
 				return nil, "--scope " + shown + " はワークツリーのルートからの相対の glob で書く" +
 					"（絶対パスと `..` は指定できない）"
 			}
-			if key := pyfmt.Lower(glob); !seen[key] {
+			if key := strings.ToLower(glob); !seen[key] {
 				seen[key] = true
 				globs = append(globs, glob)
 			}
@@ -107,7 +107,7 @@ var yamlWords = map[string]bool{"y": true, "n": true, "yes": true, "no": true, "
 	"true": true, "false": true, "null": true}
 
 func scalar(text string) string {
-	if plainName.MatchString(text) && !yamlWords[pyfmt.Lower(text)] {
+	if plainName.MatchString(text) && !yamlWords[strings.ToLower(text)] {
 		return text
 	}
 	return quote(text)

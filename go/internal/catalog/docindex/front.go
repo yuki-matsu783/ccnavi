@@ -8,8 +8,8 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -59,7 +59,7 @@ func jsonable(v any) any {
 	case *yaml.Map:
 		out := pyjson.NewObject()
 		for k, inner := range x.All() {
-			out.Set(pyfmt.Str(k), jsonable(inner))
+			out.Set(untyped.Text(k), jsonable(inner))
 		}
 		return out
 	case []any:
@@ -70,7 +70,7 @@ func jsonable(v any) any {
 		return x
 	case float64:
 		if math.IsInf(x, 0) || math.IsNaN(x) {
-			return pyfmt.Str(x)
+			return untyped.Text(x)
 		}
 		return x
 	case yaml.Date:
@@ -81,7 +81,7 @@ func jsonable(v any) any {
 		text, _ := fsio.DecodeBytes(x, fsio.Replace)
 		return text
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 func jsonableList(items []any) []any {

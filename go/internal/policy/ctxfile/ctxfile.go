@@ -13,9 +13,10 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -182,7 +183,7 @@ func Deliver(stderr io.Writer, stateDir string, in hookio.Input, group []*rules.
 			return "", false
 		}
 	}
-	return strings.Join(parts, pyfmt.ParagraphBreak), toldOnce
+	return strings.Join(parts, textutil.ParagraphBreak), toldOnce
 }
 
 func withFile(stderr io.Writer, bases []string, text, rel string) string {
@@ -195,7 +196,7 @@ func withFile(stderr io.Writer, bases []string, text, rel string) string {
 			parts = append(parts, body)
 		}
 	}
-	return strings.Join(parts, pyfmt.ParagraphBreak)
+	return strings.Join(parts, textutil.ParagraphBreak)
 }
 
 // Bases はルールが指すファイルを探すルートを、近い順に返す。行き先がワークツリーならそのワークツリー、
@@ -243,7 +244,7 @@ func loadOnce(stderr io.Writer, path string) (map[string]int, bool) {
 		}
 		switch v.(type) {
 		case int, bool:
-			n, _ := pyfmt.IntOf(v)
+			n, _ := untyped.Int(v)
 			out[key] = n
 		}
 	}

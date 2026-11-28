@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 見本（testdata）と突き合わせる。対象は Parse・subset の検査・decide・ブランチ名の検査・完了時のコピーの欄。
@@ -191,7 +191,7 @@ func itemsOf(items []PlanItem, planned bool) []pyItem {
 			row.Repeated = []int{}
 		}
 		for _, e := range i.AfterErrors {
-			row.Errors = append(row.Errors, []string{pyfmt.Repr(e.Value), e.Reason})
+			row.Errors = append(row.Errors, []string{untyped.Show(e.Value), e.Reason})
 		}
 		out = append(out, row)
 	}
@@ -260,7 +260,7 @@ func TestParseMatchesGolden(t *testing.T) {
 			}
 			maint := "None"
 			if tk.HasMaintenance {
-				maint = pyfmt.Repr(tk.maintenance)
+				maint = untyped.Show(tk.maintenance)
 			}
 			issueText := ""
 			if tk.Raw.Has("issue") {
@@ -269,7 +269,7 @@ func TestParseMatchesGolden(t *testing.T) {
 			got.Ticket = &pyTicket{
 				ID: tk.ID, Parent: tk.Parent, Phase: tk.Phase, Preds: preds, Issue: tk.Issue, Repo: tk.IssueRepo,
 				MR: tk.MR, Project: tk.Project, Plan: itemsOf(tk.Plan, true), Feedback: itemsOf(tk.Feedback, tk.FeedbackPlanned),
-				Phases: pyfmt.Repr(tk.PhasesRaw), Review: review, Reason: tk.ReviewReason, Title: tk.Title,
+				Phases: untyped.Show(tk.PhasesRaw), Review: review, Reason: tk.ReviewReason, Title: tk.Title,
 				Rationale: tk.Rationale, Body: tk.Body, Entries: entriesOf(tk), Script: script, Maint: maint,
 				HasMaint: tk.HasMaintenance, MaintProblem: tk.MaintenanceProblem(), Consolidate: tk.IsConsolidate(),
 				Decide: decide, Subset: subset, Names: names, IssueText: issueText,

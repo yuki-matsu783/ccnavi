@@ -6,8 +6,8 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // logEvent は試行のイベントを専用の記録に 1 行足す。書けなくても判定は止めない。
@@ -87,8 +87,8 @@ func (s Store) LastStop(session string) (LastStop, bool) {
 	}
 	return LastStop{
 		key:      obj.String("key"),
-		Nudged:   pyfmt.Truthy(obj.Value("nudged")),
-		SentBack: pyfmt.Truthy(obj.Value("sent_back")),
+		Nudged:   untyped.Present(obj.Value("nudged")),
+		SentBack: untyped.Present(obj.Value("sent_back")),
 		t:        t,
 	}, true
 }
@@ -103,5 +103,5 @@ func (s Store) markSentBack(key string) {
 
 // TaintedFlag は作業者が `stop-review` を打った印（hook の stopjudge が書く）があるか。
 func (s Store) TaintedFlag(session string) bool {
-	return pyfmt.Truthy(readObject(sessionFile(s.State, TaintPrefix, session)).Value("calls"))
+	return untyped.Present(readObject(sessionFile(s.State, TaintPrefix, session)).Value("calls"))
 }

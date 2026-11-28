@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // payload の欄の名前。
@@ -118,7 +118,7 @@ func IsUserPrompt(in Input) bool {
 	if text == "" || in.FromBackgroundTask() {
 		return false
 	}
-	lower := pyfmt.Lower(text)
+	lower := strings.ToLower(text)
 	for _, mark := range notUserStarts {
 		if strings.HasPrefix(lower, mark) {
 			return false
@@ -154,7 +154,7 @@ func Decode(r io.Reader) (Input, error) {
 	case string:
 		event = Event(v)
 	default:
-		if pyfmt.Truthy(v) {
+		if untyped.Present(v) {
 			return Input{}, unusable("", "payload の %s が文字列ではない", keyEvent)
 		}
 	}
@@ -212,10 +212,10 @@ func Decode(r io.Reader) (Input, error) {
 
 // text は値を文字列にする。偽の値（無い・null・空など）は空文字。
 func text(v any) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // textList は文字列だけの列ならその写し、それ以外は nil（欄が無いのと同じに読む）。

@@ -7,8 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/isotime"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -128,8 +129,8 @@ func ReviewNext(conf *config.Settings, root string, child *ticket.Ticket, raw *a
 	}
 	if requested, ok := owner.Marks[marks.Requested]; ok {
 		at := ""
-		if v := requested.Value("at"); pyfmt.Truthy(v) {
-			at = pyfmt.Str(v)
+		if v := requested.Value("at"); untyped.Present(v) {
+			at = untyped.Text(v)
 		}
 		if later(child.CompletedAt, at) {
 			return texts.Say(root, "NOTICE_REVIEW_NEXT__REREQUEST",
@@ -153,8 +154,8 @@ func ReviewNext(conf *config.Settings, root string, child *ticket.Ticket, raw *a
 
 // later は時刻 a が b より後か。どちらかが読めない、時差の有無が食い違うなら偽（依頼し直しを言わない側）。
 func later(a, b string) bool {
-	ta, za, oka := pyfmt.FromISOFormat(a)
-	tb, zb, okb := pyfmt.FromISOFormat(b)
+	ta, za, oka := isotime.Parse(a)
+	tb, zb, okb := isotime.Parse(b)
 	return oka && okb && za == zb && ta.After(tb)
 }
 

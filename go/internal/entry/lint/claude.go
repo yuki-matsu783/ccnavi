@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/stopreview"
 )
@@ -159,7 +159,7 @@ func registered(root string, event hookio.Event) (yes, known bool) {
 	}
 	for _, entry := range listOf(objectOf(objectOf(data).Value("hooks")).Value(string(event))) {
 		for _, h := range listOf(objectOf(entry).Value("hooks")) {
-			if command, ok := objectOf(h).Value("command").(string); ok && strings.Contains(pyfmt.Lower(command), "ccnavi") {
+			if command, ok := objectOf(h).Value("command").(string); ok && strings.Contains(strings.ToLower(command), "ccnavi") {
 				return true, true
 			}
 		}
@@ -206,7 +206,7 @@ func projectSettings(root string) []rules.Problem {
 	}
 	var out []rules.Problem
 	if written, ok := vars.Value(env.Mode).(string); ok && written != "" {
-		switch config.Mode(pyfmt.Lower(written)) {
+		switch config.Mode(strings.ToLower(written)) {
 		case config.Disable:
 			out = append(out, rules.Problem{Severity: rules.Error, Rule: whereProject, Detail: fmt.Sprintf(
 				"%s の env が %s=%s を宣言している。監視される側が書けるファイルから監視を止めている。"+
@@ -214,7 +214,7 @@ func projectSettings(root string) []rules.Problem {
 		case config.DryRun, config.Enable:
 		default:
 			out = append(out, rules.Problem{Severity: rules.Warn, Rule: whereProject, Detail: fmt.Sprintf(
-				"%s の env の %s=%s はモードとして読めない。%s として扱う", projectSettingsRel, env.Mode, pyfmt.Repr(written), config.Enable)})
+				"%s の env の %s=%s はモードとして読めない。%s として扱う", projectSettingsRel, env.Mode, untyped.Show(written), config.Enable)})
 		}
 	}
 	return append(out, binPath(root, vars.Value(env.EntryPath))...)

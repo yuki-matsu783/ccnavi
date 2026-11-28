@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // argKind は引数を 1 つ読んだときの振る舞い。
@@ -184,7 +184,7 @@ func (ns Namespace) Str(dest string) string {
 }
 
 // Truthy は値が真か。nil・false・0・空は偽。
-func (ns Namespace) Truthy(dest string) bool { return pyfmt.Truthy(ns[dest]) }
+func (ns Namespace) Truthy(dest string) bool { return untyped.Present(ns[dest]) }
 
 // Int は整数の値。無ければ false。
 func (ns Namespace) Int(dest string) (int, bool) {

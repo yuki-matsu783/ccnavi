@@ -1,4 +1,4 @@
-package pyfmt
+package textutil
 
 import "testing"
 
@@ -15,7 +15,7 @@ func TestCasefoldAndNormalize(t *testing.T) {
 	}
 }
 
-// 期待は Python の unicodedata.normalize("NFD", s) と unicodedata.combining(c)。
+// NFD の分解と結合クラス。
 func TestNFDAndCombining(t *testing.T) {
 	for in, want := range map[string]string{
 		"é": "é", "Å": "Å", "が": "が", "ﬁ": "ﬁ", "한": "한",

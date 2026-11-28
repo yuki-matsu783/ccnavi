@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rules"
@@ -51,7 +51,7 @@ func flowJSON(index int, body *yaml.Map) *pyjson.Object {
 		kind := ""
 		if m, ok := node.(*yaml.Map); ok {
 			if v, has := m.Lookup("type"); has {
-				kind = pyfmt.Str(v)
+				kind = untyped.Text(v)
 			}
 		}
 		kinds[kind]++

@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/ticket"
@@ -67,8 +67,8 @@ func readBranch(name string, v any) (*branch, error) {
 		b.paths = append(b.paths, path)
 		b.files[path] = text
 	}
-	if v := obj.Value("head"); pyfmt.Truthy(v) {
-		b.head = pyfmt.Str(v)
+	if v := obj.Value("head"); untyped.Present(v) {
+		b.head = untyped.Text(v)
 	}
 	b.binary = listOf(obj.Value("binary"))
 	b.links = listOf(obj.Value("links"))
@@ -77,7 +77,7 @@ func readBranch(name string, v any) (*branch, error) {
 
 // listOf は値が真で、かつ配列のときだけ配列を返す（偽の値は空の配列と同じ扱い）。
 func listOf(v any) []any {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return nil
 	}
 	list, _ := v.([]any)
@@ -114,10 +114,10 @@ func readSnapshot(req *pyjson.Object) (*snapshot, error) {
 			s.absent = append(s.absent, text)
 		}
 	}
-	if project := raw.Value("project"); pyfmt.Truthy(project) {
+	if project := raw.Value("project"); untyped.Present(project) {
 		text, ok := project.(string)
 		if !ok || !ids.IsValidName(text) {
-			return nil, refusedf("プロジェクト名が不正です：%s", pyfmt.Repr(project))
+			return nil, refusedf("プロジェクト名が不正です：%s", untyped.Show(project))
 		}
 		if config.IsReservedLayerName(text) {
 			return nil, refusedf("プロジェクト名 %s は設定の名前として予約されています（common・self）", text)
@@ -150,7 +150,7 @@ func checkRel(path string) error {
 		bad = bad || part == "" || part == "." || part == ".."
 	}
 	if bad {
-		return refusedf("不正なパスです：%s", pyfmt.Repr(path))
+		return refusedf("不正なパスです：%s", untyped.Show(path))
 	}
 	return nil
 }

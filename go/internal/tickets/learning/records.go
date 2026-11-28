@@ -12,7 +12,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/records/wiki"
 	"ccnavi/internal/tickets/model/place"
@@ -152,7 +152,7 @@ func parse(ident, text string) (*record, string) {
 }
 
 func badCount(raw any) string {
-	return "`learnings: " + pyfmt.Str(raw) + "` は `none` か 0 以上の整数でなければならない"
+	return "`learnings: " + untyped.Text(raw) + "` は `none` か 0 以上の整数でなければならない"
 }
 
 // frontmatterEnd は frontmatter の閉じ `---` の行の位置。frontmatter が無いか閉じなければ -1。

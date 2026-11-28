@@ -14,9 +14,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/lifecycle/worktrees"
 	"ccnavi/internal/tickets/model/ids"
@@ -133,7 +133,7 @@ func mrText(value any) string {
 	if _, isBool := value.(bool); isBool || value == nil {
 		return ""
 	}
-	text := ospath.Strip(pyfmt.Str(value))
+	text := ospath.Strip(untyped.Text(value))
 	if text == "" || strings.Trim(text, "0123456789") != "" {
 		return ""
 	}
@@ -146,10 +146,10 @@ func mrText(value any) string {
 
 // textOf は欄の値を文字列で読む。値が無い・偽（空・0 など）なら空。
 func textOf(value any) string {
-	if !pyfmt.Truthy(value) {
+	if !untyped.Present(value) {
 		return ""
 	}
-	return pyfmt.Str(value)
+	return untyped.Text(value)
 }
 
 // unreadableClosed は親のワークツリーのクローズした承認済みチケットのうち読めないもの（理由の文）。読めないクローズした子は
@@ -212,7 +212,7 @@ func Note(conf *config.Settings, root, parent, project, treeRoot string, mr any)
 			branch = name
 		}
 	}
-	if !pyfmt.Truthy(branch) {
+	if !untyped.Present(branch) {
 		if v, has := held.Get(keyBranch); has {
 			branch = v
 		} else {
@@ -331,14 +331,14 @@ func childrenFrom(record *pyjson.Object) []child {
 	list, _ := record.Value(keyChildren).([]any)
 	for _, c := range list {
 		obj, ok := c.(*pyjson.Object)
-		if !ok || !pyfmt.Truthy(obj.Value(keyTicket)) {
+		if !ok || !untyped.Present(obj.Value(keyTicket)) {
 			continue
 		}
 		k, _ := obj.Value(keyKind).(string)
 		if kind(k) != merged && kind(k) != cancelled {
 			continue
 		}
-		out = append(out, child{pyfmt.Str(obj.Value(keyTicket)), kind(k), textOf(obj.Value(keyMerged)), textOf(obj.Value(keyProject))})
+		out = append(out, child{untyped.Text(obj.Value(keyTicket)), kind(k), textOf(obj.Value(keyMerged)), textOf(obj.Value(keyProject))})
 	}
 	return out
 }

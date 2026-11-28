@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -402,7 +402,7 @@ func checkEntry(id string, raw any, path string) (*Entry, []rules.Problem) {
 		if s, ok := k.(string); ok && slices.Contains(known, s) {
 			continue
 		}
-		unknown = append(unknown, pyfmt.Str(k))
+		unknown = append(unknown, untyped.Text(k))
 	}
 	if len(unknown) > 0 {
 		slices.Sort(unknown)
@@ -486,7 +486,7 @@ func parseFile(text, path string) (*yaml.Map, []rules.Problem) {
 		return fail("読めない: " + err.Error())
 	}
 	m, ok := data.(*yaml.Map)
-	if !ok || !pyfmt.EqualsInt(m.Get("version"), version) {
+	if !ok || !untyped.IsInt(m.Get("version"), version) {
 		return fail(fmt.Sprintf("`version: %d` の表で書く", version))
 	}
 	body, ok := m.Get("messages").(*yaml.Map)
@@ -512,7 +512,7 @@ func checkFile(text, path string) ([]*Entry, []rules.Problem) {
 	body, problems := parseFile(text, path)
 	var entries []*Entry
 	for k, raw := range body.All() {
-		entry, found := checkEntry(pyfmt.Str(k), raw, path)
+		entry, found := checkEntry(untyped.Text(k), raw, path)
 		problems = append(problems, found...)
 		if entry != nil {
 			entries = append(entries, entry)

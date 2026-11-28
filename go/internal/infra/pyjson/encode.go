@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // Options は json.dumps の引数。ゼロ値は json.dumps(v) の既定（ensure_ascii=True、区切り ", " と ": "）。
@@ -36,7 +36,7 @@ var errOutOfRange = errors.New("Out of range float values are not JSON compliant
 // Dumps は json.dumps(v, ...) と同じ文字列を返す。
 //
 // 受ける値は nil・bool・整数・*big.Int・float64・string・[]any・[]string・*Object・map[string]any・
-// pyfmt.Items（キーは文字列に限る）。map[string]any は順序を持たないので、キーを並べ替えて出す。
+// untyped.Items（キーは文字列に限る）。map[string]any は順序を持たないので、キーを並べ替えて出す。
 func Dumps(v any, opts Options) (string, error) {
 	e := encoder{opts: opts, item: ", ", key: ": "}
 	if opts.Indent > 0 {
@@ -117,7 +117,7 @@ func (e *encoder) value(v any, level int) error {
 			o.Set(k, x[k])
 		}
 		return e.object(o, level)
-	case pyfmt.Items:
+	case untyped.Items:
 		return e.object(x, level)
 	default:
 		return fmt.Errorf("%w: Object of type %T is not JSON serializable", errUnsupported, v)
@@ -135,11 +135,11 @@ func (e *encoder) float(f float64) error {
 	case math.IsInf(f, -1):
 		text = "-Infinity"
 	default:
-		e.b.WriteString(pyfmt.Float(f))
+		e.b.WriteString(untyped.Float(f))
 		return nil
 	}
 	if e.opts.RejectNaN {
-		return fmt.Errorf("%w: %s", errOutOfRange, pyfmt.Float(f))
+		return fmt.Errorf("%w: %s", errOutOfRange, untyped.Float(f))
 	}
 	e.b.WriteString(text)
 	return nil
@@ -165,7 +165,7 @@ func (e *encoder) list(items []any, level int) error {
 	return nil
 }
 
-func (e *encoder) object(o pyfmt.Items, level int) error {
+func (e *encoder) object(o untyped.Items, level int) error {
 	if o.Len() == 0 {
 		e.b.WriteString("{}")
 		return nil

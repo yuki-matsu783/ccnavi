@@ -10,9 +10,9 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -379,7 +379,7 @@ var (
 	secretSuffixes = []string{".pem", ".key"}
 )
 
-func key(s string) string { return pathcase.Fold(pyfmt.NFC(s)) }
+func key(s string) string { return pathcase.Fold(textutil.NFC(s)) }
 
 func pathOf(state, session string) string {
 	return fsio.RecordPath(state, Prefix, fsio.SafeNameOr(session, unknownSession, fsio.SafeNameLimit), fsio.JSONExt)

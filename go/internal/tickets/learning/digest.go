@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/audit"
 )
 
@@ -95,7 +95,7 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 	type key struct{ rule, tool, word string }
 	tally := map[key]int{}
 	for _, r := range records {
-		if !is(r, audit.Deny) || !pyfmt.Truthy(r.Value("enforced")) {
+		if !is(r, audit.Deny) || !untyped.Present(r.Value("enforced")) {
 			continue
 		}
 		rules, ok := r.Value("rules").([]any)
@@ -107,8 +107,8 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 			continue
 		}
 		tool := ""
-		if v := r.Value("tool"); pyfmt.Truthy(v) {
-			tool = pyfmt.Str(v)
+		if v := r.Value("tool"); untyped.Present(v) {
+			tool = untyped.Text(v)
 		}
 		word := ""
 		if slices.Contains(config.ShellTools(), tool) {

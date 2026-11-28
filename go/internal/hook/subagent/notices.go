@@ -10,7 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 親に言う文。
@@ -26,8 +27,8 @@ func launchedAgent(in hookio.Input) string {
 	if !slices.Contains(config.AgentTools(), in.ToolName) {
 		return ""
 	}
-	if v := in.ToolResponse.Value(keyAgentID); pyfmt.Truthy(v) {
-		return pyfmt.Str(v)
+	if v := in.ToolResponse.Value(keyAgentID); untyped.Present(v) {
+		return untyped.Text(v)
 	}
 	return ""
 }
@@ -85,7 +86,7 @@ func UncheckedScope(state string, in hookio.Input) string {
 		}
 		said = append(said, fmt.Sprintf(uncheckedRead, string(post.ReasonWorktreeUnreadable), m.who, strings.Join(tickets, ", ")))
 	}
-	return strings.Join(said, pyfmt.ParagraphBreak)
+	return strings.Join(said, textutil.ParagraphBreak)
 }
 
 // Notices は親に言う終わり方の知らせ（担当の子が分からなかった体）と、書き終えたあとに outcome.Confirm へ渡す結果。

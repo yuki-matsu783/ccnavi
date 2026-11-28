@@ -7,7 +7,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/texts"
 )
@@ -125,7 +124,7 @@ func unmark(s string) string {
 }
 
 // baseName は語の最後の要素を小文字で。
-func baseName(word string) string { return pyfmt.Lower(lastPart(word)) }
+func baseName(word string) string { return strings.ToLower(lastPart(word)) }
 
 func isOpen(word string) bool { return openRx.MatchString(word) }
 
@@ -307,7 +306,7 @@ func hiddenArgs(kind string, args []string) string {
 		}
 		deciding := isOpen(first) && couldBe(first, []string{"decide"})
 		for _, a := range args {
-			deciding = deciding || pyfmt.Lower(a) == "decide"
+			deciding = deciding || strings.ToLower(a) == "decide"
 		}
 		if !deciding || slices.Contains(args, optPreview) || !slices.ContainsFunc(args, isOpen) {
 			return ""

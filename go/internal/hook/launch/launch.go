@@ -10,9 +10,10 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/ticket"
@@ -197,7 +198,7 @@ func Decide(conf *config.Settings, root string, in hookio.Input, raw *approval.R
 			s, ok := given.(string)
 			same := ok && (s == "" || pathcase.Fold(ospath.Realpath(s)) == pathcase.Fold(ospath.Realpath(t.worktree.Root)))
 			if !same {
-				return Result{Stop: cwdConflictStop(root, pyfmt.Head(pyfmt.Str(given), maxShownChars), t)}
+				return Result{Stop: cwdConflictStop(root, textutil.Head(untyped.Text(given), maxShownChars), t)}
 			}
 		}
 		return Result{prompt: plan(conf, root, in.Field(keyPrompt), t, b)}
@@ -262,7 +263,7 @@ func targets(trees []tree.Tree, names []string, b *book) []*target {
 	var out []*target
 	for _, name := range names {
 		t := &target{name: name, role: roleDirect}
-		folded := pathcase.Fold(pyfmt.NFC(name))
+		folded := pathcase.Fold(textutil.NFC(name))
 		for i := range trees {
 			if pathcase.Fold(trees[i].Name) == folded {
 				t.worktree = &trees[i]

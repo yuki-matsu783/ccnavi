@@ -6,7 +6,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/layer"
@@ -94,7 +94,7 @@ func CopyProblems(t *ticket.Ticket) []rules.Problem {
 	named := map[string]bool{}
 	if m, ok := t.PhasesRaw.(*yaml.Map); ok {
 		for k := range m.All() {
-			named[ospath.Strip(pyfmt.Str(k))] = true
+			named[ospath.Strip(untyped.Text(k))] = true
 		}
 	}
 	used := map[string]bool{}
@@ -170,7 +170,7 @@ func ScopeProblems(child *ticket.Ticket, p *PhaseType) []rules.Problem {
 }
 
 func normPrefix(e *ticket.Entry) string {
-	return pyfmt.Lower(strings.ReplaceAll(e.Prefix(), `\`, "/"))
+	return strings.ToLower(strings.ReplaceAll(e.Prefix(), `\`, "/"))
 }
 
 // overlaps は親の allow の 1 項と定義の範囲が重なり得るか。言うのは明らかに無関係なときだけ（偽陽性を出す

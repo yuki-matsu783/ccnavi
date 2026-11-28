@@ -15,8 +15,8 @@ import (
 	"ccnavi/internal/catalog/docindex"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -217,7 +217,7 @@ func TestRender(t *testing.T) {
 
 // NFC にそろえて比べ、結合文字は幅 0。
 func TestNormalization(t *testing.T) {
-	nfd := pyfmt.NFD("が")
+	nfd := textutil.NFD("が")
 	w := newWorkspace(t)
 	w.put("docs/"+nfd+".md", doc("tags: ["+nfd+"]", "title: "+nfd), "")
 	rows := collect(w.conf(), w.root, collectOptions{refresh: true, parse: true}).rows
@@ -300,7 +300,7 @@ func TestAPastDeadlineStopsBeforeAnyTree(t *testing.T) {
 func TestNFCDuplicatesAreFolded(t *testing.T) {
 	w := newWorkspace(t)
 	w.put("が.md", doc("type: a"), "")
-	w.put(pyfmt.NFD("が")+".md", doc("type: b"), "")
+	w.put(textutil.NFD("が")+".md", doc("type: b"), "")
 	names, _ := os.ReadDir(w.root)
 	if len(names) < 4 {
 		t.Skip("このファイルシステムは名前を正規化する")

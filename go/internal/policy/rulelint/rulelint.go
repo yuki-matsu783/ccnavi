@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/rules"
 )
@@ -462,7 +462,7 @@ func everyProblems(rule *rules.Rule, name string) []rules.Problem {
 		return nil
 	}
 	if rules.ReadableEvery(rule.EveryWritten) == 0 {
-		return []rules.Problem{fail(name, "every の "+pyfmt.Repr(rule.EveryWritten)+" は間隔として読めない。"+
+		return []rules.Problem{fail(name, "every の "+untyped.Show(rule.EveryWritten)+" は間隔として読めない。"+
 			"1 以上の整数で書いてください。このままだと間隔を空けず、毎回渡る")}
 	}
 	if rule.AdditionalContext == "" && rule.AdditionalContextFile == "" && rule.AdditionalContextOnce == "" && rule.AdditionalContextOnceFile == "" {

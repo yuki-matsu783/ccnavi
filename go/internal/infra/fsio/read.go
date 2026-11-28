@@ -7,11 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 )
 
@@ -165,7 +165,7 @@ func ReadAnswer(r *bufio.Reader) string {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return ""
 	}
-	return pyfmt.Lower(ospath.Strip(line))
+	return strings.ToLower(ospath.Strip(line))
 }
 
 // yesAnswers は確かめの問いに「はい」と読む答え。

@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/catalog/docindex"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -176,7 +176,7 @@ func collect(conf *config.Settings, root string, o collectOptions) *collected {
 		for _, row := range built.Rows {
 			moved := row.Prefixed(p.prefix)
 			// 同じ concept_id は先に見つけたもの（ワークスペース、次にプロジェクトの順）を優先する。表記ゆれ（NFC と NFD）は同じものとして数える。
-			key := pyfmt.NFC(moved.ConceptID())
+			key := textutil.NFC(moved.ConceptID())
 			if seen[key] {
 				continue
 			}

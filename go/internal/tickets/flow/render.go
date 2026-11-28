@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -43,7 +43,7 @@ func summary(node *yaml.Map, flows map[string]*yaml.Map) string {
 		if t := Line(data.Get("builtInType")); t != "" {
 			parts = append(parts, "種類: "+t)
 		}
-		return pyfmt.JoinNonEmpty(" / ", parts...)
+		return textutil.JoinNonEmpty(" / ", parts...)
 	case ask:
 		options := strings.Join(labels(data.Get("options"), "label"), " | ")
 		multi := ""

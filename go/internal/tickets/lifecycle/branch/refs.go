@@ -14,7 +14,7 @@ import (
 	"ccnavi/internal/infra/lookaround"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/ctxfile"
 )
@@ -168,7 +168,7 @@ func PromptRefs(text string) []Ref {
 		return nil
 	}
 	space := func(string) string { return " " }
-	body := blank(sub(inlineCodePattern, sub(fencePattern, pyfmt.Head(text, maxPrompt), space), space),
+	body := blank(sub(inlineCodePattern, sub(fencePattern, textutil.Head(text, maxPrompt), space), space),
 		noiseTagPattern, otherSessionPattern, noticePattern)
 	type hit struct {
 		at  int

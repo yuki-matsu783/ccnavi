@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/oplog"
 )
 
@@ -102,8 +102,8 @@ func oprecord(args []string) error {
 		Choices:     objectOf(begin, "choices"),
 		Plan:        objectOf(begin, "plan"),
 	}
-	opts.Phase, _ = pyfmt.IntOf(begin.Value("phase"))
-	opts.MR, _ = pyfmt.IntOf(begin.Value("mr"))
+	opts.Phase, _ = untyped.Int(begin.Value("phase"))
+	opts.MR, _ = untyped.Int(begin.Value("mr"))
 	opts.Shown, _ = begin.Value("shown").([]any)
 	stages, _ := begin.Value("stages").([]any)
 	for _, s := range stages {

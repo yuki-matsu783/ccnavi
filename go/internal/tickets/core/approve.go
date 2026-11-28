@@ -11,7 +11,6 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/lifecycle/worktrees"
@@ -65,7 +64,7 @@ func judge(conf *config.Settings, root string, only []string, seen *Shown) verdi
 	if seen != nil {
 		wanted := wantedIDs(seen.IDs)
 		now := current.Identifiers()
-		if !slices.Equal(wanted, now) || pyfmt.Lower(ospath.Strip(seen.Digest)) != digest {
+		if !slices.Equal(wanted, now) || strings.ToLower(ospath.Strip(seen.Digest)) != digest {
 			v.mismatch = &mismatch{wanted, list(now), seen.Digest, digest}
 		}
 	}

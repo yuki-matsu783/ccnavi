@@ -5,7 +5,6 @@ import (
 
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/platformtag"
-	"ccnavi/internal/infra/pyfmt"
 )
 
 // 文面で案内するコマンドの組み立て。案内した形をそのまま打てて、打った形が判定（止めている間の例外や
@@ -82,8 +81,8 @@ func BinCommand(binPath string) string {
 		return defaultBin
 	}
 	path := ospath.Slashed(binPath)
-	// 拡張子の判定は pyfmt.Lower で行う。pathcase.Fold（casefold）は ſ を s にして、`.ſh` を `.sh` と見てしまうため使わない。
-	if strings.HasSuffix(pyfmt.Lower(path), ".sh") {
+	// 拡張子の判定は strings.ToLower で行う。pathcase.Fold（casefold）は ſ を s にして、`.ſh` を `.sh` と見てしまうため使わない。
+	if strings.HasSuffix(strings.ToLower(path), ".sh") {
 		return "sh " + quoted(path)
 	}
 	return quoted(path)

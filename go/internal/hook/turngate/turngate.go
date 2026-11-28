@@ -13,9 +13,9 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/turn"
 )
@@ -205,7 +205,7 @@ type hit struct{ key, raw string }
 
 func normalKey(raw string) string {
 	if safeKey.MatchString(raw) {
-		return pyfmt.Casefold(raw)
+		return textutil.Casefold(raw)
 	}
 	return wildcard
 }

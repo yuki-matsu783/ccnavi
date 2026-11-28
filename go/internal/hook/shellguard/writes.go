@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 )
 
 // シェルから書き込む形の読み。親のワークツリーへの書き込み（CheckParentWrite）とルート直下への書き込み
@@ -87,7 +87,7 @@ func scanCommand(cwd string, p shell.Placed) scanned {
 		if k >= len(words) {
 			break
 		}
-		name := pyfmt.Lower(shell.Base(words[k]))
+		name := strings.ToLower(shell.Base(words[k]))
 		args := dropRedirects(words[k+1:])
 		if shell.IsRunner(name) {
 			inner := shell.RunnerCommand(name, args)
@@ -232,7 +232,7 @@ func redirectTargets(words []string) []string {
 			continue
 		}
 		op, target := words[i+width-2], words[i+width-1]
-		duplicate := strings.HasSuffix(op, "&") && (pyfmt.IsDigit(target) || target == "-")
+		duplicate := strings.HasSuffix(op, "&") && (textutil.IsASCIIDigits(target) || target == "-")
 		if strings.Contains(op, ">") && !duplicate {
 			out = append(out, target)
 		}
@@ -349,7 +349,7 @@ func short(text string) string {
 	if len([]rune(text)) <= shortLimit {
 		return text
 	}
-	return pyfmt.Head(text, shortLimit-len(ellipsis)) + ellipsis
+	return textutil.Head(text, shortLimit-len(ellipsis)) + ellipsis
 }
 
 const (

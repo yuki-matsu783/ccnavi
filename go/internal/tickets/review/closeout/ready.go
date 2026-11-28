@@ -8,9 +8,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -193,7 +194,7 @@ func archiveClosed(stdout, stderr io.Writer, conf *config.Settings, root string,
 		for _, rel := range removed {
 			fmt.Fprintf(stdout, outWip, rel)
 		}
-		fmt.Fprintf(stdout, outSay, fmt.Sprintf(sayWipGone, len(removed), pyfmt.Head(head, 12)))
+		fmt.Fprintf(stdout, outSay, fmt.Sprintf(sayWipGone, len(removed), textutil.Head(head, 12)))
 		for _, rel := range removed {
 			fmt.Fprintf(stdout, outSay, "  "+rel)
 		}
@@ -229,7 +230,7 @@ func readyNote(conf *config.Settings, parentID string, early *pyjson.Object) (st
 	if early != nil {
 		reason := ""
 		if v, has := early.Get("reason"); has {
-			reason = pyfmt.Str(v)
+			reason = untyped.Text(v)
 		}
 		lines = append(lines, fmt.Sprintf(noteEarly, reason))
 	}

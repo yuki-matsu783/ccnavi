@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -14,8 +15,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -130,7 +132,7 @@ func assistantUsages(raw string) []*pyjson.Object {
 		}
 		data, err := pyjson.Loads(line)
 		obj, ok := data.(*pyjson.Object)
-		if err != nil || !ok || obj.Value("type") != "assistant" || pyfmt.Truthy(obj.Value("isSidechain")) {
+		if err != nil || !ok || obj.Value("type") != "assistant" || untyped.Present(obj.Value("isSidechain")) {
 			continue
 		}
 		message, _ := obj.Value("message").(*pyjson.Object)
@@ -164,9 +166,9 @@ func ttlOf(rows []*pyjson.Object) time.Duration {
 // waitFor は放置してから起こすまでの待ち時間。上書き（秒）が正の整数ならそれ（maxWait まで）。
 func waitFor(ttl time.Duration, override string) time.Duration {
 	// ASCII の数字だけを受ける。整数に読めない上付きの数字（²）などは除く。
-	if text := ospath.Strip(override); pyfmt.IsDigit(text) && !strings.ContainsFunc(text, nonASCII) {
-		n, err := pyfmt.ParseInt(text)
-		if errors.Is(err, pyfmt.ErrIntRange) {
+	if text := ospath.Strip(override); textutil.IsASCIIDigits(text) && !strings.ContainsFunc(text, nonASCII) {
+		n, err := strconv.Atoi(text)
+		if errors.Is(err, strconv.ErrRange) {
 			return maxWait // 桁あふれは上限より大きい
 		}
 		if err == nil && n > 0 {
@@ -263,7 +265,7 @@ func Check(state, session, token string, wait time.Duration, limit int) (string,
 		return "", false
 	}
 	// 待っている間に /compact などで会話が小さくなっていれば起こさない（読み直して確かめる）。
-	if transcript := data.Value(keyTranscript); limit > 0 && pyfmt.Truthy(transcript) {
+	if transcript := data.Value(keyTranscript); limit > 0 && untyped.Present(transcript) {
 		path, _ := transcript.(string)
 		usage := UsageOf(path)
 		if usage == nil || !due(data, usage.tokens, limit) {
@@ -304,7 +306,7 @@ func Notice(state, session string, usage *Usage, limit int, waitOverride string)
 	}
 	data := read(state, session)
 	if data.Value(keyState) == string(fired) {
-		if pyfmt.Truthy(data.Value(keyTold)) {
+		if untyped.Present(data.Value(keyTold)) {
 			return "", false
 		}
 		if !write(state, session, data.With(keyTold, true)) {
@@ -326,7 +328,7 @@ func Notice(state, session string, usage *Usage, limit int, waitOverride string)
 	if fsio.WriteText(mark, "1\n", fsio.NativeNewline, fsio.Atomic) != "" {
 		return "", false
 	}
-	return fmt.Sprintf(noticeText, pyfmt.Grouped(usage.tokens), int(usage.ttl/time.Minute),
+	return fmt.Sprintf(noticeText, textutil.Grouped(usage.tokens), int(usage.ttl/time.Minute),
 		minutes(waitFor(usage.ttl, waitOverride)), env.HandoffSuggestTokens), true
 }
 

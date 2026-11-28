@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -168,7 +168,7 @@ func FlowInfo(conf *config.Settings, root string, child *ticket.Ticket) *Info {
 func fold(p string) []rune {
 	out := []rune(strings.ReplaceAll(p, `\`, "/"))
 	for i, r := range out {
-		if low := pyfmt.Lower(string(r)); utf8.RuneCountInString(low) == 1 {
+		if low := strings.ToLower(string(r)); utf8.RuneCountInString(low) == 1 {
 			out[i], _ = utf8.DecodeRuneInString(low)
 		}
 	}
@@ -252,7 +252,7 @@ func LockHit(copies []*ticket.Ticket, at Location) *ticket.Ticket {
 	for _, child := range copies {
 		if child.IsChild() && child.InProgress() &&
 			(at.project == child.Project || at.project == anyProject) &&
-			pyfmt.Casefold(child.ID+Suffix) == pyfmt.Casefold(at.name) {
+			textutil.Casefold(child.ID+Suffix) == textutil.Casefold(at.name) {
 			return child
 		}
 	}
@@ -284,7 +284,7 @@ func InodeHit(conf *config.Settings, root string, copies []*ticket.Ticket, file 
 		if !child.IsChild() || !child.InProgress() {
 			continue
 		}
-		for _, base := range pyfmt.NonEmpty([]string{child.TreeRoot, root}, pyfmt.DropRepeats) {
+		for _, base := range textutil.NonEmpty([]string{child.TreeRoot, root}, textutil.DropRepeats) {
 			other, err := os.Stat(FlowFile(conf, base, child.ID))
 			if err == nil && os.SameFile(info, other) {
 				return child

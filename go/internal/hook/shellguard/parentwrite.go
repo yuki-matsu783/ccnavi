@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 )
@@ -190,7 +190,7 @@ func mentionedParent(root string, parents []string, text string) string {
 	return ""
 }
 
-func continuesName(r rune) bool { return pyfmt.IsWord(r) || strings.ContainsRune("-.", r) }
+func continuesName(r rune) bool { return textutil.IsWord(r) || strings.ContainsRune("-.", r) }
 
 func checkTarget(conf *config.Settings, root string, parents []string, base string, known bool, target string) ParentWrite {
 	word := strings.ReplaceAll(target, `\`, "/")

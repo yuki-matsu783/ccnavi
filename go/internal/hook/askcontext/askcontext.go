@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 )
@@ -104,7 +104,7 @@ func stepText(path, toolUseID string) (string, bool, error) {
 			continue
 		}
 		row, ok := data.(*pyjson.Object)
-		if !ok || pyfmt.Truthy(row.Value("isSidechain")) || pyfmt.Truthy(row.Value("isMeta")) {
+		if !ok || untyped.Present(row.Value("isSidechain")) || untyped.Present(row.Value("isMeta")) {
 			continue
 		}
 		kind := row.Value("type")

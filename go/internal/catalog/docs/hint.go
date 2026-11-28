@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/place"
 )
@@ -59,8 +59,8 @@ func MissingFrontmatter(conf *config.Settings, root string, in hookio.Input) str
 		return ""
 	}
 	var raw string
-	if v := in.ToolInput.Value("file_path"); pyfmt.Truthy(v) {
-		raw = pyfmt.Str(v)
+	if v := in.ToolInput.Value("file_path"); untyped.Present(v) {
+		raw = untyped.Text(v)
 	}
 	// 最後の `/` より後ろをファイル名とする。ospath.Basename は Windows でドライブ（`C:README.md`）も外すので使わない。
 	name := ospath.Slashed(raw)
@@ -111,10 +111,10 @@ func MissingFrontmatter(conf *config.Settings, root string, in hookio.Input) str
 
 // typeText は type 欄の値を文字列にする。空とみなす値は空文字。
 func typeText(v any) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 func isNoFrontmatterName(name string) bool {

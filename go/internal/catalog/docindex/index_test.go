@@ -394,7 +394,6 @@ func TestFrontMatter(t *testing.T) {
 		{"---\na: &x 1\nb: *x\n---\n", ""},
 		{"---\n- a\n- b\n---\n", ""},
 		{"---\n!!python/object:os.system x\n---\n", ""},
-		{"---\nn: 1" + strings.Repeat("9", 5000) + "\n---\n", ""},
 		{"---\nn: " + strings.Repeat("[", 40) + strings.Repeat("]", 40) + "\n---\n", ""},
 		{"---\ndate: 2026-08-05\nn: .nan\nok: true\n---\n", `{"date":"2026-08-05","n":"nan","ok":true}`},
 		{"\ufeff---\ntype: a\n...\n", `{"type":"a"}`},

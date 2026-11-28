@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -51,7 +51,7 @@ func loadExpectations(path, root string) ([]expectation, error) {
 	var out []expectation
 	for _, want := range rules.Sections() {
 		value := top.Get(string(want))
-		if !pyfmt.Truthy(value) {
+		if !untyped.Present(value) {
 			continue
 		}
 		// 列でない値は、要素が対応表でないときと同じ苦情にする。
@@ -74,8 +74,8 @@ func loadExpectations(path, root string) ([]expectation, error) {
 
 // text0 は m の key の値を文字列で返す。欄が無い・空・偽の値なら空。
 func text0(m *yaml.Map, key string) string {
-	if v := m.Get(key); pyfmt.Truthy(v) {
-		return pyfmt.Str(v)
+	if v := m.Get(key); untyped.Present(v) {
+		return untyped.Text(v)
 	}
 	return ""
 }

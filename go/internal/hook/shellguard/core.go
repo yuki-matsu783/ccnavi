@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/selfguard"
 	"ccnavi/internal/policy/texts"
@@ -168,7 +168,7 @@ func fedToStdin(places []shell.Placed) (string, bool) {
 		stdin = stdin || shell.ReadsStdin(head[shell.NameIndex(head):])
 	}
 	if mention != "" && stdin {
-		return pyfmt.Head(mention, mentionLimit), true
+		return textutil.Head(mention, mentionLimit), true
 	}
 	return "", false
 }
@@ -345,7 +345,7 @@ func placeForms(word, full string) []string {
 
 // slashedLower は `/…/` で囲んだ小文字の形（部分の一致を区切りで見る）。
 func slashedLower(form string) string {
-	return "/" + strings.Trim(pyfmt.Lower(strings.ReplaceAll(form, `\`, "/")), "/") + "/"
+	return "/" + strings.Trim(strings.ToLower(strings.ReplaceAll(form, `\`, "/")), "/") + "/"
 }
 
 // inStore は承認済みチケットの置き場（とその下）を指すか。置き場の親は守る場所として扱う。
@@ -354,7 +354,7 @@ func inStore(conf *config.Settings, word, full string) bool {
 	if approved == "" {
 		approved = config.DefaultApproved
 	}
-	store := pyfmt.Lower(strings.Trim(strings.ReplaceAll(approved, `\`, "/"), "/"))
+	store := strings.ToLower(strings.Trim(strings.ReplaceAll(approved, `\`, "/"), "/"))
 	if store == "" {
 		return false
 	}
@@ -378,7 +378,7 @@ func inReview(conf *config.Settings, word, full, sub string) bool {
 	if tickets == "" {
 		tickets = config.DefaultTickets
 	}
-	review := pyfmt.Lower(strings.Trim(strings.ReplaceAll(tickets, `\`, "/"), "/") + "/" + string(place.Review))
+	review := strings.ToLower(strings.Trim(strings.ReplaceAll(tickets, `\`, "/"), "/") + "/" + string(place.Review))
 	parts := strings.Split(review, "/")
 	where, known := full, full != ""
 	if !known && ospath.IsAbs(word) {

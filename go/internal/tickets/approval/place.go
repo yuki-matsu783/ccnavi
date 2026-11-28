@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/standing"
@@ -146,7 +146,7 @@ func ParentIn(paths []string, id string) (front *yaml.Map, broken bool) {
 			broken = true
 			continue
 		}
-		if ospath.Strip(found.Text("ticket")) == id && !pyfmt.Truthy(found.Get("parent")) {
+		if ospath.Strip(found.Text("ticket")) == id && !untyped.Present(found.Get("parent")) {
 			return found, false
 		}
 	}

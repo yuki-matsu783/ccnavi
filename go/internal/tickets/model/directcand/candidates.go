@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -52,7 +52,7 @@ func (r row) entry() Entry {
 // IntegrableName は `integrate` が受ける名前か（実行ファイルの land の checkName と同じ検査）。統合先の名前と、
 // 識別子の形でない名前は integrate が断るので、促さない。
 func IntegrableName(name string) bool {
-	folded := pyfmt.Casefold(name)
+	folded := textutil.Casefold(name)
 	if slices.Contains(config.ReservedBranchIDs(), folded) || strings.HasPrefix(folded, "release-") {
 		return false
 	}
@@ -81,7 +81,7 @@ func pathOf(stateDir, session string) string {
 // samePlace はリンクを解いて比べる。tree は解いたパスを返すが、hook のルートは解いていないことがある。
 func samePlace(a, b string) bool { return key(ospath.Realpath(a)) == key(ospath.Realpath(b)) }
 
-func key(s string) string { return pathcase.Fold(pyfmt.NFC(s)) }
+func key(s string) string { return pathcase.Fold(textutil.NFC(s)) }
 
 // read は記録の項目（形の検査だけ済んだもの）。別のセッションの記録・読めない記録は空。
 func read(stateDir, session string) []row {

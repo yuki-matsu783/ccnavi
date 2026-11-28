@@ -6,8 +6,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/lifecycle/treegate"
 	"ccnavi/internal/tickets/sync/mirror"
 )
@@ -65,7 +65,7 @@ func MovedDetail(conf *config.Settings, requested *pyjson.Object, head string, c
 	if head == recorded {
 		return Moved{}
 	}
-	moved := fmt.Sprintf(msgHeadMoved, pyfmt.Head(recorded, git.ShortSHA), pyfmt.Head(head, git.ShortSHA))
+	moved := fmt.Sprintf(msgHeadMoved, textutil.Head(recorded, git.ShortSHA), textutil.Head(head, git.ShortSHA))
 	if !IsSHA(recorded) || !listed {
 		return Moved{moved, kindMoved}
 	}

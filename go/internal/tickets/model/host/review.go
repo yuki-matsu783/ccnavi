@@ -6,8 +6,9 @@ import (
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/isotime"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 )
 
 // レビューの状態。GitHub の CHANGES_REQUESTED と GitLab の requested_changes は ChangesRequested にまとまる。
@@ -32,7 +33,7 @@ const versionLen = 32
 // deciding は判断を示したレビューか。コメントだけ（COMMENTED）と書きかけ（PENDING）は判断を変えないので
 // 数えない（数えると、変更要求の後に同じユーザがコメントするだけで変更要求が消える）。
 func deciding(state string) bool {
-	switch pyfmt.Upper(state) {
+	switch strings.ToUpper(state) {
 	case approved, ChangesRequested, dismissed:
 		return true
 	}
@@ -71,7 +72,7 @@ func Effective(reviews []Review) []Review {
 	// 最後に、最新の判断が取り下げ（dismiss）のレビュアーを除く。取り下げの前の変更要求は、これで消える。
 	var out []Review
 	for _, k := range order {
-		if r := latest[k]; pyfmt.Upper(r.State) != dismissed {
+		if r := latest[k]; strings.ToUpper(r.State) != dismissed {
 			out = append(out, r)
 		}
 	}
@@ -99,7 +100,7 @@ func ThreadKey(t Thread) string {
 // 先頭 32 桁。見せた指摘・適用の直前に取り直した指摘・受け入れ台帳の項目が同じかを、この版で照合する。
 func ThreadVersion(t Thread) string {
 	body := strings.ReplaceAll(strings.ReplaceAll(t.Body, "\r\n", "\n"), "\r", "\n")
-	return digest.Hex(digest.SHA256, ThreadKey(t)+"\n"+pyfmt.NFC(body), versionLen)
+	return digest.Hex(digest.SHA256, ThreadKey(t)+"\n"+textutil.NFC(body), versionLen)
 }
 
 // Unresolved はまだ解決されていない指摘。付いた時刻では絞らない（絞ると、子を 1 本足して依頼をやり直す
@@ -155,7 +156,7 @@ func Epoch(stamp string) float64 {
 	if stamp == "" {
 		return 0
 	}
-	when, zoned, ok := pyfmt.FromISOFormat(strings.ReplaceAll(stamp, "Z", "+00:00"))
+	when, zoned, ok := isotime.Parse(strings.ReplaceAll(stamp, "Z", "+00:00"))
 	if !ok {
 		return 0
 	}

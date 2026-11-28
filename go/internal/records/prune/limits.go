@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 const day = 24 * time.Hour
@@ -50,11 +50,11 @@ func (l limit) read() (float64, string) {
 	}
 	value, ok := config.Finite(raw)
 	if !ok || value < 0 {
-		return l.fallback, fmt.Sprintf("%s=%s は 0 以上の数ではないので既定の %s で動く", l.env, pyfmt.Repr(raw), g(l.fallback))
+		return l.fallback, fmt.Sprintf("%s=%s は 0 以上の数ではないので既定の %s で動く", l.env, untyped.Show(raw), g(l.fallback))
 	}
 	if value > 0 && value < l.floor {
 		return l.fallback, fmt.Sprintf("%s=%s は下限の %s より小さいので既定の %s で動く（0 はその段階を止める）",
-			l.env, pyfmt.Repr(raw), g(l.floor), g(l.fallback))
+			l.env, untyped.Show(raw), g(l.floor), g(l.fallback))
 	}
 	return value, ""
 }

@@ -7,8 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"ccnavi/internal/infra/isotime"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -18,7 +19,7 @@ const headLimit = 64 * 1024
 // frontMatter は頭の frontmatter（--- で囲んだ YAML）のマップ。読めなければ理由。
 func frontMatter(text string) (*yaml.Map, string) {
 	// 頭の BOM は並んでいても全部外す（SkipBOM は 1 つだけ外す）。frontmatter が見つからない原因にしないため。
-	body, state := yaml.FrontBody(strings.TrimLeft(pyfmt.Head(text, headLimit), yaml.BOM), yaml.FrontStyle{DocEnd: true})
+	body, state := yaml.FrontBody(strings.TrimLeft(textutil.Head(text, headLimit), yaml.BOM), yaml.FrontStyle{DocEnd: true})
 	switch state {
 	case yaml.FrontAbsent:
 		return nil, "frontmatter が無い"
@@ -254,7 +255,7 @@ func moment(value any) (time.Time, string) {
 		}
 		return v.Time(), ""
 	case string:
-		when, zoned, ok := pyfmt.FromISOFormat(ospath.Strip(v))
+		when, zoned, ok := isotime.Parse(ospath.Strip(v))
 		if !ok {
 			return time.Time{}, "decided_at が日時として読めない"
 		}

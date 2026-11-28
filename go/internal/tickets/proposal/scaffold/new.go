@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/config/phases"
@@ -68,7 +68,7 @@ func New(stdout, stderr io.Writer, conf *config.Settings, root, cwd string, req 
 		return refuse("--title に改行や制御文字は指定できない")
 	}
 	if strings.HasPrefix(title, "<") && strings.HasSuffix(title, ">") {
-		return refuse("--title " + pyfmt.Repr(title) + " は案内の仮の値。実際のタイトル（issue や MR のタイトル）に置き換える")
+		return refuse("--title " + untyped.Show(title) + " は案内の仮の値。実際のタイトル（issue や MR のタイトル）に置き換える")
 	}
 	// チケット作業は issue と MR のセット。どちらかが無い親の提案は作らない
 	if req.Issue == nil {
@@ -153,10 +153,10 @@ func New(stdout, stderr io.Writer, conf *config.Settings, root, cwd string, req 
 	}
 	seen := map[string]bool{}
 	for _, g := range allow {
-		seen[pyfmt.Lower(g)] = true
+		seen[strings.ToLower(g)] = true
 	}
 	for _, g := range extra {
-		if !seen[pyfmt.Lower(g)] {
+		if !seen[strings.ToLower(g)] {
 			allow = append(allow, g)
 		}
 	}
@@ -302,7 +302,7 @@ func fromTemplate(conf *config.Settings, root string, where tree.Tree, types *ph
 		}
 	}
 	if len(missing) > 0 {
-		return nil, "テンプレート " + pyfmt.Repr(name) + " のステップの定義 " + strings.Join(missing, ", ") + " が " +
+		return nil, "テンプレート " + untyped.Show(name) + " のステップの定義 " + strings.Join(missing, ", ") + " が " +
 			"phases.yml にありません（" + layerLabel(where.Project) + "）。テンプレートを直すか、" +
 			"ユーザに phases.yml へ追加してもらう"
 	}
@@ -320,7 +320,7 @@ func fromTemplate(conf *config.Settings, root string, where tree.Tree, types *ph
 		}
 		if len(wrong) > 0 {
 			return nil, fmt.Sprintf("テンプレート %s の %s の型 %s は kind が %s でない。%s には %s の定義だけを置く",
-				pyfmt.Repr(name), p.key, strings.Join(unique(wrong), ", "), p.kind, p.key, p.kind)
+				untyped.Show(name), p.key, strings.Join(unique(wrong), ", "), p.kind, p.key, p.kind)
 		}
 	}
 	// 3. 子の提案とフローの下書きを、この識別子で書けるか。

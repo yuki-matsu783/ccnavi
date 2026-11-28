@@ -12,7 +12,7 @@ import (
 	"ccnavi/internal/hostreply"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/redact"
 )
 
@@ -40,7 +40,7 @@ import (
 // 読めない応答は終了コード 1（sh は API の失敗と同じに扱う）。
 func runHost(stdout, stderr io.Writer, args []string) int {
 	usage := func() int {
-		fmt.Fprintf(stderr, "ccnavi: host の引数が読めない（%s）\n", pyfmt.Repr(args))
+		fmt.Fprintf(stderr, "ccnavi: host の引数が読めない（%s）\n", untyped.Show(args))
 		return config.ExitError
 	}
 	unreadable := func(err error) int {
@@ -145,7 +145,7 @@ func runHost(stdout, stderr io.Writer, args []string) int {
 func hostCopy(stdout, stderr io.Writer, args []string, file func(string) []byte) int {
 	kind, number, url, draftArg, form := args[0], args[1], args[2], args[3], hostreply.ThreadsForm(args[4])
 	if !numberText(number) {
-		fmt.Fprintf(stderr, "ccnavi: host copy の MR の番号 %s は数ではない\n", pyfmt.Repr(number))
+		fmt.Fprintf(stderr, "ccnavi: host copy の MR の番号 %s は数ではない\n", untyped.Show(number))
 		return config.ExitError
 	}
 	var draft *bool
@@ -155,7 +155,7 @@ func hostCopy(stdout, stderr io.Writer, args []string, file func(string) []byte)
 		draft = &d
 	case "-":
 	default:
-		fmt.Fprintf(stderr, "ccnavi: host copy の Draft %s は true・false・- のどれか\n", pyfmt.Repr(draftArg))
+		fmt.Fprintf(stderr, "ccnavi: host copy の Draft %s は true・false・- のどれか\n", untyped.Show(draftArg))
 		return config.ExitError
 	}
 	var threads [][]byte

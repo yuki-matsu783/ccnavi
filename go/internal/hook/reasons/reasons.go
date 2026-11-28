@@ -11,8 +11,8 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/useronly"
@@ -245,7 +245,7 @@ func oneLine(text string) string {
 func shorten(text string) string {
 	shown := ospath.Squeeze(text)
 	if n := len([]rune(shown)); n > texts.ShownSubjectLimit {
-		shown = pyfmt.Head(shown, texts.ShownSubjectLimit) + fmt.Sprintf("…(+%d)", n-texts.ShownSubjectLimit)
+		shown = textutil.Head(shown, texts.ShownSubjectLimit) + fmt.Sprintf("…(+%d)", n-texts.ShownSubjectLimit)
 	}
 	return shown
 }
@@ -379,7 +379,7 @@ func DeadlineExceeded(root, code string, deadline time.Duration, passed bool) st
 		what = "passed"
 	}
 	return hookio.Head + code + "\n" + texts.Say(root, "DENY_DEADLINE_EXCEEDED",
-		texts.Values{"seconds": pyfmt.FormatG(deadline.Seconds())}, texts.Variants{"what": what})
+		texts.Values{"seconds": strconv.FormatFloat(deadline.Seconds(), 'g', -1, 64)}, texts.Variants{"what": what})
 }
 
 // Rewrite は書き直しを求める形を止めた文（形ごとに 1 件）。ルールにヒットしたのではないので、禁止された操作をしたとは

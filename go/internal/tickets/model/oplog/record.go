@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // version は記録の形の版。読むときに違えば壊れた記録として扱う。
@@ -226,7 +226,7 @@ func (r *Record) ResumeLines() []string {
 	// 選択ごとの件数。選択の値の順に並べる。
 	var picked []string
 	for _, v := range orEmpty(r.Choices).All() {
-		picked = append(picked, pyfmt.Str(v))
+		picked = append(picked, untyped.Text(v))
 	}
 	slices.Sort(picked)
 	var counts []string
@@ -241,7 +241,7 @@ func (r *Record) ResumeLines() []string {
 	choices, _ := pyjson.Dumps(orEmpty(r.Choices), pyjson.Options{Compact: true, RawUnicode: true})
 	digest := ""
 	if d := orEmpty(r.Plan).Value("digest"); d != nil {
-		digest = pyfmt.Str(d)
+		digest = untyped.Text(d)
 	}
 	return []string{
 		"kind " + string(r.Kind), "parent " + one(r.Parent), "phase " + strconv.Itoa(r.Phase), "mr " + strconv.Itoa(r.MR),
@@ -285,7 +285,7 @@ func validID(id string) bool {
 
 func checkID(id string) error {
 	if !validID(id) {
-		return fail(msgBadID, pyfmt.Quote(id))
+		return fail(msgBadID, untyped.Quote(id))
 	}
 	return nil
 }
@@ -308,7 +308,7 @@ func recordPath(state, id string) string { return ospath.Join(dir(state), id+fsi
 // 段階とマップの欄の型も確かめる（合わなければ形が合わない記録として止める）。
 func fromObject(id string, o *pyjson.Object) (*Record, error) {
 	bad := fail(msgBadShape, id)
-	if !pyfmt.EqualsInt(o.Value("version"), version) {
+	if !untyped.IsInt(o.Value("version"), version) {
 		return nil, bad
 	}
 	if got, ok := o.Value("id").(string); !ok || got != id {
@@ -326,8 +326,8 @@ func fromObject(id string, o *pyjson.Object) (*Record, error) {
 		createdAt:   o.String("created_at"),
 		updatedAt:   o.String("updated_at"),
 	}
-	r.Phase, _ = pyfmt.IntOf(o.Value("phase"))
-	r.MR, _ = pyfmt.IntOf(o.Value("mr"))
+	r.Phase, _ = untyped.Int(o.Value("phase"))
+	r.MR, _ = untyped.Int(o.Value("mr"))
 	for _, field := range []struct {
 		key string
 		to  **pyjson.Object
@@ -349,7 +349,7 @@ func fromObject(id string, o *pyjson.Object) (*Record, error) {
 		if !ok {
 			return nil, bad
 		}
-		tries, _ := pyfmt.IntOf(s.Value("tries"))
+		tries, _ := untyped.Int(s.Value("tries"))
 		r.Stages = append(r.Stages, Stage{
 			ID: s.String("id"), kind: StageKind(s.String("kind")), State: State(s.String("state")),
 			URL: s.String("url"), account: s.String("account"), tries: tries, at: s.String("at"),

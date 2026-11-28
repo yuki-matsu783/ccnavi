@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -83,7 +83,7 @@ func Announce(stderr io.Writer, conf *config.Settings, root string, parent *tick
 				at = to
 			}
 			write(n, marks.Skipped, pyjson.NewObject("deferred_to", at))
-			said = append(said, fmt.Sprintf(deferredText, parent.ID, p.Label(), pyfmt.Str(at))+
+			said = append(said, fmt.Sprintf(deferredText, parent.ID, p.Label(), untyped.Text(at))+
 				nextHint(root, parent, list, n))
 		case p.ReviewRequired():
 			write(n, marks.Pending, typeSource(pyjson.NewObject("review", true), p, common))

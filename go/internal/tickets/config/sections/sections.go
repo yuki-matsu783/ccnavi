@@ -8,7 +8,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/stopreview"
@@ -58,14 +59,14 @@ func Parse(text, where string) (*File, []rules.Problem) {
 	if !ok {
 		return nil, []rules.Problem{problem(rules.Error, where, "最上位がマップではない")}
 	}
-	if v := top.Get("version"); !pyfmt.EqualsInt(v, Version) {
+	if v := top.Get("version"); !untyped.IsInt(v, Version) {
 		return nil, []rules.Problem{problem(rules.Error, where,
-			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", pyfmt.Repr(v), Version))}
+			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", untyped.Show(v), Version))}
 	}
 	var problems []rules.Problem
 	f := &File{lists: map[string][]form.Heading{}}
 	for key := range top.All() {
-		name := pyfmt.Str(key)
+		name := untyped.Text(key)
 		if name != "version" && name != keyParent && name != keyChild {
 			problems = append(problems, problem(rules.Error, where, "知らないキー `"+name+"`（書けるのは version・parent・child）"))
 		}
@@ -104,7 +105,7 @@ func headings(kind string, raw any) ([]form.Heading, []rules.Problem) {
 			continue
 		}
 		for key := range fields.All() {
-			if k := pyfmt.Str(key); k != "name" && k != "todo" {
+			if k := untyped.Text(key); k != "name" && k != "todo" {
 				problems = append(problems, problem(rules.Error, at, "知らないキー `"+k+"`（書けるのは name・todo）"))
 			}
 		}
@@ -123,7 +124,7 @@ func headings(kind string, raw any) ([]form.Heading, []rules.Problem) {
 			}
 			todo = ospath.Strip(text)
 		}
-		key := pyfmt.Casefold(name)
+		key := textutil.Casefold(name)
 		if seen[key] {
 			problems = append(problems, problem(rules.Error, at, "見出し `"+name+"` が重なる（大文字小文字は区別しない）"))
 			continue

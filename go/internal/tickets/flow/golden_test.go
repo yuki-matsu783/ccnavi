@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 )
 
 // 見本と突き合わせる。対象は YAML の読み・JSON への変換・形の検査・描画・文。読める・読めないの境界と、
@@ -259,7 +259,7 @@ func TestFlowMatchesGolden(t *testing.T) {
 			sort.Strings(got.Kinds)
 		}
 		if !reflect.DeepEqual(emptyNil(got), emptyNil(w)) {
-			t.Errorf("case %d (%q):\n got %#v\nwant %#v", i, pyfmt.Head(string(raw), 80), emptyNil(got), emptyNil(w))
+			t.Errorf("case %d (%q):\n got %#v\nwant %#v", i, textutil.Head(string(raw), 80), emptyNil(got), emptyNil(w))
 		}
 	}
 	for i, s := range lineCases {

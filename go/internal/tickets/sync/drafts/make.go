@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -84,7 +84,7 @@ func splitKey(key string) []string { return strings.Split(key, "/") }
 // findParent は完了した親（done/）とその子たち。見つからなければ理由。
 func findParent(conf *config.Settings, root, parent string) (*ticket.Ticket, []*ticket.Ticket, string) {
 	if !ids.IsValidID(parent) {
-		return nil, nil, sprintf(msgBadID, pyfmt.Quote(parent))
+		return nil, nil, sprintf(msgBadID, untyped.Quote(parent))
 	}
 	raw := approval.ReadRaw(conf, root)
 	closed, _ := approval.Scan(conf, root, true, raw)
@@ -270,7 +270,7 @@ func targetOf(conf *config.Settings, root string, found *ticket.Ticket, name str
 		}
 	}
 	if view == nil {
-		return "", "", sprintf(msgNoLayer, pyfmt.Quote(layer), strings.Join(listed, " / "))
+		return "", "", sprintf(msgNoLayer, untyped.Quote(layer), strings.Join(listed, " / "))
 	}
 	rel := templates.Relative(found.TreeRoot, view.Home)
 	if ospath.IsAbs(rel) || strings.HasPrefix(rel, "..") {
@@ -330,7 +330,7 @@ func Make(conf *config.Settings, root string, req Request) (*Made, string) {
 	}
 	name = ospath.Strip(name)
 	if problem := templates.NewNameProblem(name); problem != "" {
-		return nil, sprintf(msgBadName, pyfmt.Quote(line(name)), problem)
+		return nil, sprintf(msgBadName, untyped.Quote(line(name)), problem)
 	}
 	to := req.To
 	if to == "" {

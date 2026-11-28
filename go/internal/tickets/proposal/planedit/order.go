@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strconv"
 
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/model/ticket"
 )
@@ -113,7 +113,7 @@ func ParseOrder(text string, parent *ticket.Ticket) (Order, string) {
 			written := name.(string)
 			n, err := strconv.Atoi(written)
 			if !digits.MatchString(written) || err != nil || !inRange(n) {
-				return nil, "`" + string(key) + "` の番号 " + pyfmt.Repr(written) + " は計画にありません" + span
+				return nil, "`" + string(key) + "` の番号 " + untyped.Show(written) + " は計画にありません" + span
 			}
 			list, ok := preds.([]any)
 			if !ok {
@@ -125,7 +125,7 @@ func ParseOrder(text string, parent *ticket.Ticket) (Order, string) {
 				big, isBig := v.(*big.Int)
 				switch {
 				case !isInt && !isBig:
-					return nil, fmt.Sprintf("`%s` の %d 番の先行 %s は番号ではない", key, n, pyfmt.Repr(v))
+					return nil, fmt.Sprintf("`%s` の %d 番の先行 %s は番号ではない", key, n, untyped.Show(v))
 				case isBig:
 					return nil, fmt.Sprintf("`%s` の %d 番の先行 %s は同じ計画の番号ではない%s", key, n, big.String(), span)
 				case m == n:

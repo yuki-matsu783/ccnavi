@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -302,14 +302,14 @@ func unmetIn(root, treeRoot string, conf *config.Settings, p *phase.Phase) []str
 		if s := p.States[child.ID]; s != place.Review && s != place.Done {
 			continue
 		}
-		short := pyfmt.Head(child.MergedSHA, git.ShortSHA)
+		short := textutil.Head(child.MergedSHA, git.ShortSHA)
 		switch state, late := closing.MergeOf(root, treeRoot, child, git.ReviewTimeout); state {
 		case closing.NoMergedSHA:
 			unmet = append(unmet, fmt.Sprintf(msgNoMergedSHA, child.ID))
 		case closing.NotAncestor:
 			unmet = append(unmet, fmt.Sprintf(msgNotAncestor, child.ID, short))
 		case closing.LateFix:
-			unmet = append(unmet, fmt.Sprintf(msgLateFix, child.ID, pyfmt.Head(late, git.ShortSHA), short))
+			unmet = append(unmet, fmt.Sprintf(msgLateFix, child.ID, textutil.Head(late, git.ShortSHA), short))
 		}
 	}
 	for _, r := range treegate.Check(treegate.ReviewRequest, treeRoot, conf, treegate.Options{}) {

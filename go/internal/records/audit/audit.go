@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/redact"
 )
 
@@ -133,8 +133,8 @@ func (l *Log) Write(r *Record) error {
 // object は 1 行の欄。空の欄は省く（Decision と Enforced は空でも入れる）。
 func (l *Log) object(r *Record) *pyjson.Object {
 	// 切る前に伏せる（上限で値の途中が切れると形が崩れて伏せられない）。伏せる前にも redactLimit で切る。
-	subject := limited(redact.Redact(pyfmt.Head(r.Subject, redactLimit)), runeLen(r.Subject))
-	unwrapped := limited(redact.Redact(pyfmt.Head(r.Unwrapped, redactLimit)), runeLen(r.Unwrapped))
+	subject := limited(redact.Redact(textutil.Head(r.Subject, redactLimit)), runeLen(r.Subject))
+	unwrapped := limited(redact.Redact(textutil.Head(r.Unwrapped, redactLimit)), runeLen(r.Unwrapped))
 	detail := redact.Redact(r.Detail)
 	elapsed := float64(time.Since(l.start)) / float64(time.Millisecond)
 
@@ -184,7 +184,7 @@ func limited(text string, whole int) string {
 	if rest <= 0 {
 		return text
 	}
-	return pyfmt.Head(text, recordedSubjectLimit) + "…(+" + strconv.Itoa(rest) + ")"
+	return textutil.Head(text, recordedSubjectLimit) + "…(+" + strconv.Itoa(rest) + ")"
 }
 
 func runeLen(s string) int { return utf8.RuneCountInString(s) }
