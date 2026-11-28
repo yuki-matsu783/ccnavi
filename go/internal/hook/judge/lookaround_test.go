@@ -25,7 +25,7 @@ func TestEntryWordBoundaries(t *testing.T) {
 		{"/home/u/ccnavi/x", false},
 		{"GIT status", true},
 	} {
-		if got := entryWord.Search(c.text); got != c.hit {
+		if got := entryWord.MatchString(c.text); got != c.hit {
 			t.Errorf("%q は %v のはず", c.text, c.hit)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -17,9 +18,9 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/layer"
@@ -106,12 +107,12 @@ type Factor struct {
 	// プロジェクトルート）。読んだ側が埋める。
 	Source, home string
 
-	compiled         *pyre.Regexp
-	include, exclude []*pyre.Regexp
+	compiled         *regexp.Regexp
+	include, exclude []*regexp.Regexp
 }
 
 // matches は glob の項目がこのパスに当たるか。
-func (f *Factor) matches(rel string) bool { return f.compiled != nil && f.compiled.Match(rel) }
+func (f *Factor) matches(rel string) bool { return f.compiled != nil && f.compiled.MatchString(rel) }
 
 // inScope は数える項目がこの変更を数えるか。rename・copy は元のパスも見る（新しいパスだけで見ると、対象の外へ
 // 動かしたファイルの書き換えが数えから消え、軽い側へ倒れる）。Include はどちらかが、Exclude は両方が当たれば効く。
@@ -131,10 +132,10 @@ func (f *Factor) inScope(c Change) bool {
 	return false
 }
 
-func anyMatch(patterns []*pyre.Regexp, paths []string) bool {
+func anyMatch(patterns []*regexp.Regexp, paths []string) bool {
 	for _, re := range patterns {
 		for _, p := range paths {
-			if re.Match(p) {
+			if re.MatchString(p) {
 				return true
 			}
 		}
@@ -546,7 +547,7 @@ func readFactor(id string, item *yaml.Map, homes []string) (*Factor, string, []r
 		}
 		f.Text = strings.Trim(strings.ReplaceAll(ospath.Strip(s), `\`, "/"), "/")
 		// ルールの glob と同じく、どの機械でも大文字小文字を区別しない。
-		compiled, err := pyre.Compile("^"+pyre.TranslateGlob(f.Text), pyre.IgnoreCase)
+		compiled, err := regexp.Compile("(?i)^" + pathmatch.TranslateGlob(f.Text))
 		if err != nil {
 			return nil, "`glob` を式にできない: " + err.Error(), nil
 		}
@@ -589,7 +590,7 @@ func hasAnyPrefix(s string, prefixes []string) bool {
 
 // scopeGlobs は include・exclude の glob のリストを式にする。書かれていなければ空。3 つ目は error の理由。
 // 末尾の "/" はディレクトリ（src/ を src/** として読む。src だけでは何も当たらない）。
-func scopeGlobs(raw any) ([]string, []*pyre.Regexp, string) {
+func scopeGlobs(raw any) ([]string, []*regexp.Regexp, string) {
 	if raw == nil {
 		return nil, nil, ""
 	}
@@ -605,7 +606,7 @@ func scopeGlobs(raw any) ([]string, []*pyre.Regexp, string) {
 		return nil, nil, "は glob（文字列）のリストで書く"
 	}
 	var globs []string
-	var compiled []*pyre.Regexp
+	var compiled []*regexp.Regexp
 	for _, g := range list {
 		glob := strings.ReplaceAll(ospath.Strip(g), `\`, "/")
 		if inner := strings.Trim(glob, "/"); strings.HasSuffix(glob, "/") && inner != "" {
@@ -613,7 +614,7 @@ func scopeGlobs(raw any) ([]string, []*pyre.Regexp, string) {
 		} else {
 			glob = inner
 		}
-		re, err := pyre.Compile("^"+pyre.TranslateGlob(glob), pyre.IgnoreCase)
+		re, err := regexp.Compile("(?i)^" + pathmatch.TranslateGlob(glob))
 		if err != nil {
 			return nil, nil, "の `" + g + "` を式にできない: " + err.Error()
 		}

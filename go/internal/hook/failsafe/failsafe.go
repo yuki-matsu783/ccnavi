@@ -1,6 +1,7 @@
 package failsafe
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -9,7 +10,6 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 )
 
@@ -20,17 +20,16 @@ const bound = `(?:^|[^\w.,\x01-])`
 // 設定を読まずに言える分を写す。通常より広く止めるもの（`.gnupg`・`id_ecdsa`・`.p12`/`.pfx`・`.git` の中と操作記録の
 // 置き場の読み取り・先頭が区切りでない `credentials/`）がある。片方だけ直る事故を避けるため、`builtin:credentials` に
 // 形を足したらここも見直す。
-var minimalDeny = pyre.MustCompile(
-	bound+`\.(env|netrc|npmrc|pypirc|dev\.vars)`+
-		`|`+bound+`\.(ssh|aws|gnupg)(?:[\\/]|$)`+
-		`|\b(id_rsa|id_ed25519|id_ecdsa)\b`+
-		`|`+bound+`credentials(?:[\\/]|\.json)`+
-		`|`+bound+`secrets?[\\/]`+
-		`|[\w\-\\/]\.(pem|key)\b`+
-		`|\.(p12|pfx)(?:\s|$)`+
-		`|`+bound+`\.git(?:[\\/]|$)`+
-		`|`+bound+`logs[\\/]state[\\/]ops(?:[\\/]|$)`,
-	pyre.IgnoreCase,
+var minimalDeny = regexp.MustCompile("(?i)" +
+	bound + `\.(env|netrc|npmrc|pypirc|dev\.vars)` +
+	`|` + bound + `\.(ssh|aws|gnupg)(?:[\\/]|$)` +
+	`|\b(id_rsa|id_ed25519|id_ecdsa)\b` +
+	`|` + bound + `credentials(?:[\\/]|\.json)` +
+	`|` + bound + `secrets?[\\/]` +
+	`|[\w\-\\/]\.(pem|key)\b` +
+	`|\.(p12|pfx)(?:\s|$)` +
+	`|` + bound + `\.git(?:[\\/]|$)` +
+	`|` + bound + `logs[\\/]state[\\/]ops(?:[\\/]|$)`,
 )
 
 // readFields は読み取りのツールが対象にする欄。Grep の pattern（探す文字列）は見ない。Glob の pattern は探す先
@@ -41,14 +40,23 @@ const globPattern = "pattern"
 
 // pathWord は判定できないときに通すコマンドの引数のパス。`-` で始めない（`wc --files0-from=.env` のようにオプションの
 // 値で別のファイルを読ませない）。出力や入力が止まらない `/dev/`・`/proc/` も除く。
-const pathWord = `(?!/dev/|/proc/)[^-\s\x00;&|<>()$` + "`" + `*?\[\]{}!"'\\][^\s\x00;&|<>()$` + "`" + `*?\[\]{}!"'\\]*`
+const pathWord = `[^-\s\x00;&|<>()$` + "`" + `*?\[\]{}!"'\\][^\s\x00;&|<>()$` + "`" + `*?\[\]{}!"'\\]*`
 
 // single は判定できないときに通すコマンド。単独で、オプションは取らず、引数は 1 つのパスだけ（pwd と ls は無くてよい）。
-var single = pyre.MustCompile(`^(?:pwd|ls(?:\s+`+pathWord+`)?|(?:cat|head|tail|wc)\s+`+pathWord+`)$`, 0)
+var single = regexp.MustCompile(`^(?:pwd|ls(?:\s+` + pathWord + `)?|(?:cat|head|tail|wc)\s+` + pathWord + `)$`)
+
+// singleSafe は判定できないときに通す単独のコマンドか（single の形で、引数が `/dev/`・`/proc/` の下でない）。
+func singleSafe(command string) bool {
+	if !single.MatchString(command) {
+		return false
+	}
+	words := ospath.Fields(command)
+	return len(words) < 2 || !strings.HasPrefix(words[1], "/dev/") && !strings.HasPrefix(words[1], "/proc/")
+}
 
 // status は状態を見る入口（`sh <ルート>/.ccnavi/scripts/ccnavi-ticket.sh status|--help` だけ）。実行するスクリプトは
 // このワークスペースのものに固定する（置かれた別のスクリプトを走らせない）。
-var status = pyre.MustCompile(`^(?:sh|bash)\s+(?P<script>\S+)\s+(?:status|--help)$`, pyre.IgnoreCase)
+var status = regexp.MustCompile(`(?i)^(?:sh|bash)\s+(?P<script>\S+)\s+(?:status|--help)$`)
 
 // relativeStatus はワークスペースルートから打つ相対の綴り。
 var relativeStatus = []string{
@@ -129,9 +137,9 @@ func shellIsSafe(in hookio.Input, root string) bool {
 		return false
 	}
 	if workspaceStatus(command, in.Cwd, root) {
-		return !minimalDeny.Search(command)
+		return !minimalDeny.MatchString(command)
 	}
-	if !single.Search(command) || minimalDeny.Search(command) {
+	if !singleSafe(command) || minimalDeny.MatchString(command) {
 		return false
 	}
 	// 引数のパスは cwd から解いて見る。引数の無い ls は cwd を一覧する。
@@ -147,11 +155,11 @@ func shellIsSafe(in hookio.Input, root string) bool {
 
 // workspaceStatus は `sh <このワークスペースの ccnavi-ticket.sh> status|--help` か。
 func workspaceStatus(command, cwd, root string) bool {
-	m, ok := status.Find(command)
-	if !ok || root == "" {
+	m := status.FindStringSubmatch(command)
+	if m == nil || root == "" {
 		return false
 	}
-	script, _ := m.Named("script")
+	script := m[status.SubexpIndex("script")]
 	if slices.Contains(strings.Split(strings.ReplaceAll(script, `\`, "/"), "/"), "..") {
 		return false
 	}
@@ -186,7 +194,7 @@ func denied(path, cwd, root string) bool {
 		return true
 	}
 	for _, form := range []string{path, fsio.FullPath(path, cwd)} {
-		if minimalDeny.Search(belowRoot(form, root)) {
+		if minimalDeny.MatchString(belowRoot(form, root)) {
 			return true
 		}
 	}

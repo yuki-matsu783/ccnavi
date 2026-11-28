@@ -1,6 +1,7 @@
 package askcontext
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -10,7 +11,6 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 )
@@ -38,7 +38,7 @@ const (
 )
 
 // heading は行頭の見出し。`## 背景`・`### 1. 背景`・`**背景**`・`【背景】`・`背景:` が当たり、`背景を説明すると…` は外れる。
-func heading(words []string) *pyre.Regexp {
+func heading(words []string) *regexp.Regexp {
 	sorted := slices.Clone(words)
 	// 長い言い方を先に試す（長さの降順。同じ長さは元の並びを保つ）。短い語が先に当たって、長い語の途中で切れるのを防ぐ。
 	slices.SortStableFunc(sorted, func(a, b string) int {
@@ -46,13 +46,13 @@ func heading(words []string) *pyre.Regexp {
 	})
 	escaped := make([]string, len(sorted))
 	for i, w := range sorted {
-		escaped[i] = pyre.Escape(w)
+		escaped[i] = regexp.QuoteMeta(w)
 	}
-	return pyre.MustCompile(`^[ \t　#>*\-・【\[]*(?:\d+[.)．][ \t　]*)?(?:`+strings.Join(escaped, "|")+`)[*】\]]*(?:[:：]|[ \t\r　]*$)`, pyre.Multiline)
+	return regexp.MustCompile(`(?m)^[ \t　#>*\-・【\[]*(?:\d+[.)．][ \t　]*)?(?:` + strings.Join(escaped, "|") + `)[*】\]]*(?:[:：]|[ \t\r　]*$)`)
 }
 
-var patterns = func() []*pyre.Regexp {
-	out := make([]*pyre.Regexp, len(sections))
+var patterns = func() []*regexp.Regexp {
+	out := make([]*regexp.Regexp, len(sections))
 	for i, s := range sections {
 		out[i] = heading(s.words)
 	}
@@ -147,7 +147,7 @@ func stepText(path, toolUseID string) (string, bool, error) {
 func absentSections(text string) []string {
 	var out []string
 	for i, s := range sections {
-		if !patterns[i].Search(text) {
+		if !patterns[i].MatchString(text) {
 			out = append(out, s.name)
 		}
 	}

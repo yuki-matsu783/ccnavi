@@ -37,7 +37,7 @@
      "section": "deny",
      "kind": "glob",
      "written": "*git push*",
-     "pattern": "(?s:(?>.*?git\\ push).*)\\Z"
+     "pattern": "(?s:.*?git push.*)\\z"
     }
    ],
    "ok": true,
@@ -60,7 +60,7 @@
      "section": "ask",
      "kind": "glob",
      "written": "*/secrets/*",
-     "pattern": "(?s:(?>.*?[\\\\/]secrets[\\\\/]).*)\\Z"
+     "pattern": "(?s:.*?[\\\\/]secrets[\\\\/].*)\\z"
     }
    ],
    "ok": true,
@@ -106,7 +106,7 @@
      "section": "deny",
      "kind": "glob",
      "written": "*git push*",
-     "pattern": "(?s:(?>.*?git\\ push).*)\\Z"
+     "pattern": "(?s:.*?git push.*)\\z"
     }
    ],
    "ok": false,

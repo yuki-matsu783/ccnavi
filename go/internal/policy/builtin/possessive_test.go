@@ -1,9 +1,9 @@
 package builtin
 
 import (
+	"regexp"
 	"testing"
 
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 )
 
@@ -17,7 +17,7 @@ type builtinCase struct {
 
 func commandHits(t *testing.T, regex string) func(string) bool {
 	t.Helper()
-	re, err := pyre.Compile(regex, pyre.IgnoreCase)
+	re, err := regexp.Compile("(?i)" + regex)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func commandHits(t *testing.T, regex string) func(string) bool {
 		if subject == "" {
 			subject = command
 		}
-		return re.Search(subject)
+		return re.MatchString(subject)
 	}
 }
 

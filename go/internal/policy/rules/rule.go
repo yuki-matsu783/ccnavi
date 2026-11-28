@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -8,7 +9,6 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 )
 
 // Decision はルールが置かれたタイプ。強い順に Deny・Ask・Allow。
@@ -82,7 +82,7 @@ type TextRef struct {
 type Exclusion struct {
 	Glob     string
 	Regex    string
-	Compiled *pyre.Regexp
+	Compiled *regexp.Regexp
 }
 
 // Written は書いた表記に戻した形（{"glob": …} か {"regex": …}）。
@@ -99,47 +99,33 @@ type Condition struct {
 	Kind     WhenKind
 	text     string
 	Children []*Condition
-	Compiled *pyre.Regexp
+	Compiled *regexp.Regexp
 	Where    string
 }
 
 // IsLeaf は個別条件（glob・regex）か。
 func (c *Condition) IsLeaf() bool { return c.Kind == WhenGlob || c.Kind == WhenRegex }
 
-func (c *Condition) hits(subject string, p *probe) bool {
+func (c *Condition) hits(subject string) bool {
 	switch c.Kind {
 	case WhenGlob, WhenRegex:
-		return p.search(c.Compiled, subject)
+		return c.Compiled != nil && c.Compiled.MatchString(subject)
 	case WhenAll:
 		for _, child := range c.Children {
-			if !child.hits(subject, p) {
+			if !child.hits(subject) {
 				return false
 			}
 		}
 		return true
 	case WhenAny:
 		for _, child := range c.Children {
-			if child.hits(subject, p) {
+			if child.hits(subject) {
 				return true
 			}
 		}
 		return false
 	}
-	return !c.Children[0].hits(subject, p)
-}
-
-// probe は 1 回の照合で、どれかの式が照合を打ち切ったか（pyre.errDepthLimit）を覚える。
-type probe struct{ unsure bool }
-
-func (p *probe) search(re *pyre.Regexp, subject string) bool {
-	if re == nil {
-		return false
-	}
-	hit, err := re.SearchChecked(subject)
-	if err != nil {
-		p.unsure = true
-	}
-	return hit
+	return !c.Children[0].hits(subject)
 }
 
 // Written は書いた表記に戻した形。
@@ -162,7 +148,7 @@ func (c *Condition) Key() string {
 	if c.IsLeaf() {
 		text := c.text
 		if c.Compiled != nil {
-			text = c.Compiled.Pattern()
+			text = PatternText(c.Compiled)
 		}
 		return string(c.Kind) + "(" + strconv.Quote(text) + ")"
 	}
@@ -245,7 +231,7 @@ type Rule struct {
 	// （書いた Message を上書きすると、書いたユーザの言葉が消える）。
 	DegradedMessage string
 	// Compiled は本体の式。when のルールではふつう nil。
-	Compiled *pyre.Regexp
+	Compiled *regexp.Regexp
 	// Exempt は式を当てる前に対象から外すものを決める（組み込みの保護だけが持つ）。返すのは式を当てる対象。
 	Exempt func(string) string
 	// Excepts は except の各パターン。本体に当たっても、どれかに当たればこのルールは当たらない。
@@ -286,11 +272,11 @@ func (r *Rule) Speech() (ref *TextRef, text string) {
 
 // Key は設定をまたいで「同じ定義」と言えるかのキー。式は {root} を置き換えたあとで比べる。
 func (r *Rule) Key() string {
-	pattern := func(re *pyre.Regexp) string {
+	pattern := func(re *regexp.Regexp) string {
 		if re == nil {
 			return ""
 		}
-		return re.Pattern()
+		return PatternText(re)
 	}
 	when := ""
 	if r.When != nil {
@@ -325,9 +311,7 @@ func sortedItems(m map[string]string) string {
 	return b.String()
 }
 
-// Matches はこのルールがこのツールと対象に当たるか。どれかの式が照合を打ち切ったら（数 MB のコマンドに
-// 繰り返しを含む式を当てた回）、止める側（deny・ask）は当たったことにし、allow は当たらなかったことにする。
-// 答えの分からない照合を、通す根拠にしないため。
+// Matches はこのルールがこのツールと対象に当たるか。
 func (r *Rule) Matches(tool, subject string) bool {
 	if !r.Built() || subject == "" || !ToolMatches(r.Match, tool) {
 		return false
@@ -335,23 +319,18 @@ func (r *Rule) Matches(tool, subject string) bool {
 	if r.Exempt != nil {
 		subject = r.Exempt(subject)
 	}
-	p := &probe{}
-	hit := r.hits(subject, p)
-	if p.unsure {
-		return r.Decision != Allow
-	}
-	return hit
+	return r.hits(subject)
 }
 
 // Hits はツール名を見ずに、対象だけで当たるか（本体に当たり、except のどれにも当たらない）。
-func (r *Rule) Hits(subject string) bool { return r.hits(subject, &probe{}) }
+func (r *Rule) Hits(subject string) bool { return r.hits(subject) }
 
-func (r *Rule) hits(subject string, p *probe) bool {
-	if !r.bodyHits(subject, p) {
+func (r *Rule) hits(subject string) bool {
+	if !r.bodyHits(subject) {
 		return false
 	}
 	for _, e := range r.Excepts {
-		if p.search(e.Compiled, subject) {
+		if e.Compiled != nil && e.Compiled.MatchString(subject) {
 			return false
 		}
 	}
@@ -359,13 +338,13 @@ func (r *Rule) hits(subject string, p *probe) bool {
 }
 
 // BodyHits は本体（glob・regex・when）だけで当たるか。
-func (r *Rule) BodyHits(subject string) bool { return r.bodyHits(subject, &probe{}) }
+func (r *Rule) BodyHits(subject string) bool { return r.bodyHits(subject) }
 
-func (r *Rule) bodyHits(subject string, p *probe) bool {
+func (r *Rule) bodyHits(subject string) bool {
 	if r.Compiled != nil {
-		return p.search(r.Compiled, subject)
+		return r.Compiled.MatchString(subject)
 	}
-	return r.When != nil && r.When.hits(subject, p)
+	return r.When != nil && r.When.hits(subject)
 }
 
 // RecordName は記録の rules 欄と文面に出す名前。ルールファイル由来は `<相対パス>:<書いた id>`、

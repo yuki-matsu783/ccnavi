@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"io/fs"
 	"iter"
+	"regexp"
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
@@ -468,7 +469,7 @@ func globs(id, key string, raw []any) ([]ticket.Entry, []rules.Problem) {
 			continue
 		}
 		glob = strings.Trim(strings.ReplaceAll(glob, `\`, "/"), "/")
-		compiled, err := pyre.Compile("^"+pyre.TranslateGlob(glob), pyre.IgnoreCase)
+		compiled, err := regexp.Compile("(?i)^" + pathmatch.TranslateGlob(glob))
 		if err != nil {
 			problems = append(problems, problem(rules.Error, id, at+" を式にできない: "+err.Error()))
 			continue

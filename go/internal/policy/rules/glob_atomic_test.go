@@ -44,7 +44,7 @@ func TestGlobStarAtomicSemantics(t *testing.T) {
 		if built.re == nil {
 			t.Fatalf("%q: 組み立てられない: %+v", c.glob, built)
 		}
-		if got := built.re.Search(c.subject); got != c.want {
+		if got := built.re.MatchString(c.subject); got != c.want {
 			t.Errorf("glob %q を %q に当てる: got %v, want %v", c.glob, c.subject, got, c.want)
 		}
 	}

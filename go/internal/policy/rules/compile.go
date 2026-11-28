@@ -3,27 +3,35 @@ package rules
 import (
 	"errors"
 	"fmt"
+	"regexp"
+	"regexp/syntax"
 	"strings"
 	"unicode"
 
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
 )
 
 // maxRootLen は、この長さ以上のルートでは {!root} を展開しない。{!root} の展開は入れ子が深く、
-// ルートが長いと式の組み立てが深さの上限（pyre.ErrTooDeep）に届く。届く長さの半分以下で止める。
+// ルートが長いと式の組み立てが RE2 の入れ子の上限（syntax.ErrNestingDepth）に届く。届く長さの半分以下で止める。
 // Windows の MAX_PATH は 260 なので、256 字のルートはその時点で実用にならない。
 const maxRootLen = 256
 
 // matchEverything は、組み立てられなかった deny・ask に持たせる、何にでも当たる式。
 const matchEverything = "^"
 
-// unsupported は、ルールの regex に書けない形。書ける範囲を狭く保ち、組み合わせ爆発を起こしやすい書き方を断つ。
+// ruleRegexGuide は、regex を RE2（Go の regexp）で読めなかった苦情に添える、書き方の案内。
+const ruleRegexGuide = "。regex は RE2 の書き方で、先読み・後読み・後方参照・アトミックグループ・所有的な繰り返しは使えない。" +
+	"`\\Z` は `\\z` と書く。`$` は文字列の終わりだけに当たり、`\\s`・`\\w`・`\\d`・`\\b` は ASCII だけを読む"
+
+// unsupported は、ルールの regex に書けない形。RE2 が読めない形のうち、利用者が書きやすいものは、読めない理由を名指しで断る。
+// 書ける範囲を狭く保ち、組み合わせ爆発を起こしやすい書き方も断つ。
 var unsupported = []struct{ literal, label string }{
 	{"(?=", "先読み"},
 	{"(?!", "否定先読み"},
 	{"(?<=", "後読み"},
 	{"(?<!", "否定後読み"},
 	{"(?P=", "後方参照"},
+	{"(?>", "アトミックグループ"},
 }
 
 // unsupportedIn は、使えない書き方を見つけて、その名前を返す。見つからなければ空。名前で指す後方参照（`(?P=name)`）のほか、
@@ -37,6 +45,9 @@ func unsupportedIn(expression string) string {
 		case c == '\\':
 			if !inClass && i+1 < len(expression) && expression[i+1] >= '1' && expression[i+1] <= '9' {
 				return "後方参照"
+			}
+			if i+1 < len(expression) && expression[i+1] == 'Z' {
+				return "`\\Z`（文字列の終わりは `\\z`）"
 			}
 			i++ // 逃がした字は読み飛ばす
 		case inClass:
@@ -98,7 +109,7 @@ const (
 // compiled は式 1 つを組み立てた結果。note は結果の種類に依らない注意（{!root} の後ろの書き方など）。
 type compiled struct {
 	outcome exprOutcome
-	re      *pyre.Regexp
+	re      *regexp.Regexp
 	err     *Problem
 	refused string
 	note    *Problem
@@ -156,26 +167,50 @@ func compileExpr(glob, regex, root, name, label string) compiled {
 		if usesRoot {
 			written = strings.ReplaceAll(glob, RootPlaceholder, RootGlob(root))
 		}
-		expression = "^" + pyre.TranslateGlob(written)
+		expression = "^" + pathmatch.TranslateGlob(written)
 	}
 	// 3. 大文字小文字を区別しない式として組み立てる。{!root} を使う式の深すぎる入れ子は、書き方の誤りでなく
 	// この機械で組めないもの（exprRefused）として、止める側に倒せるようにする。
-	re, err := pyre.Compile(expression, pyre.IgnoreCase)
+	re, err := CompileIgnoreCase(expression)
 	switch {
 	case err == nil:
 		return compiled{outcome: exprBuilt, re: re, note: note}
-	case errors.Is(err, pyre.ErrTooDeep):
+	case tooDeep(err):
 		if usesNotRoot {
 			return compiled{outcome: exprRefused, refused: "入れ子が深すぎて組み立てられない", note: note}
 		}
 		return fail("入れ子が深すぎて組み立てられない")
 	}
-	return fail("正規表現として組み立てられない: " + err.Error())
+	return fail("正規表現（RE2）として組み立てられない: " + err.Error() + ruleRegexGuide)
+}
+
+// ignoreCase は、式を大文字小文字を区別せずに当てる旗。ルールの式はすべてこれを付けて組む。
+const ignoreCase = "(?i)"
+
+// CompileIgnoreCase は式を大文字小文字を区別せずに組む。組めなかったときの文は、旗を付ける前の式について言う
+// （利用者が書いた式の苦情に、こちらで足した `(?i)` を出さない）。
+func CompileIgnoreCase(expression string) (*regexp.Regexp, error) {
+	re, err := regexp.Compile(ignoreCase + expression)
+	if err != nil {
+		if _, plain := regexp.Compile(expression); plain != nil {
+			err = plain
+		}
+	}
+	return re, err
+}
+
+// PatternText は組んだ式の、旗（ignoreCase）を除いた書いたとおりの形。比べるキーと診断が使う。
+func PatternText(re *regexp.Regexp) string { return strings.TrimPrefix(re.String(), ignoreCase) }
+
+// tooDeep は RE2 が入れ子の深さか大きさの上限で式を断ったか。
+func tooDeep(err error) bool {
+	var se *syntax.Error
+	return errors.As(err, &se) && (se.Code == syntax.ErrNestingDepth || se.Code == syntax.ErrLarge)
 }
 
 // CompileCondition は、ルールの外で glob か regex の 1 つを、ルールと同じ読み方で組み立てる。ターン分離のゲートなど、
 // ルールファイルに書かない組み込みの宣言のために使う。{root} と {!root} は使えない。組み立てられなければ式は nil で、理由を返す。
-func CompileCondition(glob, regex, name string) (*pyre.Regexp, string) {
+func CompileCondition(glob, regex, name string) (*regexp.Regexp, string) {
 	built := compileExpr(glob, regex, "", name, "")
 	switch built.outcome {
 	case exprFailed:
@@ -254,7 +289,7 @@ func degrade(rule *Rule, section Decision, name, detail string) (*Rule, Problem)
 	if section == Allow {
 		return nil, problem
 	}
-	rule.Compiled, _ = pyre.Compile(matchEverything, 0)
+	rule.Compiled = regexp.MustCompile(matchEverything)
 	rule.DegradedMessage = detail + "。保護が消えるのを避けるため、ルール '" + degradedRuleName + "' が見るツール" +
 		"（" + rule.Match + "）を止めています。ワークスペースをもっと浅い場所へ移すか、" +
 		"ユーザに、このルールが書かれているルールファイルから削除してもらってください。"

@@ -9,7 +9,6 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -89,9 +88,9 @@ func bashShape(subject string) (shaped, bool) {
 	// 当てる式は、コマンド名の前が行頭か区切り（空白・`;`・`&`・`|`・`(`）で、後ろが空白か行末のときだけ当たる形。
 	// 別のコマンドの名前の一部（`xnpm` など）には当たらないようにする。
 	spelled := strings.TrimSpace(head + " " + sub)
-	pattern := `(^|[\s;&|(])(\S*[\\/])?` + pyre.Escape(head)
+	pattern := `(^|[\s;&|(])(\S*[\\/])?` + regexp.QuoteMeta(head)
 	if sub != "" {
-		pattern += `\s+` + pyre.Escape(sub)
+		pattern += `\s+` + regexp.QuoteMeta(sub)
 	}
 	pattern += `(\s|$)`
 	return shaped{spelled, pyjson.NewObject(string(rules.WhenRegex), pattern), spelled}, true

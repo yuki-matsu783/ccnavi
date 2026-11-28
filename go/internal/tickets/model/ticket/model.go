@@ -2,12 +2,12 @@ package ticket
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/wiki"
@@ -94,7 +94,7 @@ type Entry struct {
 	Decision rules.Decision
 	Glob     string
 	Regex    string
-	Compiled *pyre.Regexp
+	Compiled *regexp.Regexp
 }
 
 // Matches は相対パスがこの項に当たるか。ワイルドカードの無い glob は前置で読む（`src` は `src` という名前の
@@ -108,7 +108,7 @@ func (e *Entry) Matches(rel string) bool {
 		here, there := pyfmt.Lower(rel), pyfmt.Lower(e.Glob)
 		return here == there || strings.HasPrefix(here, there+"/")
 	}
-	return e.Compiled.Match(rel)
+	return e.Compiled.MatchString(rel)
 }
 
 // Prefix は字義どおりの前置。部分集合の検査に使う。regex の項は空。

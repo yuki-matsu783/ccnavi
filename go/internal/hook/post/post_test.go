@@ -3,6 +3,7 @@ package post
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -10,7 +11,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/prune"
@@ -52,7 +52,7 @@ func repo(t *testing.T) string {
 
 func guardRules(root string) *rules.RuleSet {
 	rule := &rules.Rule{ID: "guarded", BareID: "guarded", Match: "Write|Edit", Decision: rules.Deny, Root: root,
-		Compiled: pyre.MustCompile(`/guarded/`, 0)}
+		Compiled: regexp.MustCompile(`/guarded/`)}
 	return &rules.RuleSet{Deny: []*rules.Rule{rule}}
 }
 

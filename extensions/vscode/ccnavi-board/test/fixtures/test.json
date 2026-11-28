@@ -19,7 +19,7 @@
    "section": "deny",
    "kind": "glob",
    "written": "*git push*",
-   "pattern": "(?s:(?>.*?git\\ push).*)\\Z"
+   "pattern": "(?s:.*?git push.*)\\z"
   }
  ],
  "response": "[ccnavi] DENY_COMMAND_PATTERN (rule: git-push)\nsubject: cd /repo\u0000git push\npush はユーザが行う。ラッパに依頼する。"

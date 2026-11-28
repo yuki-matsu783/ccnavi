@@ -2,6 +2,7 @@ package judge
 
 import (
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -12,7 +13,6 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/builtin"
 	"ccnavi/internal/policy/rules"
@@ -50,7 +50,7 @@ var gateRuleIDs = []string{
 }
 
 // entryWord は書き直しを求める形のうち、生の git や ccnavi の入口を隠しうる語（パスの一部の `/ccnavi/` は数えない）。
-var entryWord = pyre.MustCompile(`(?<![\w/.-])(?:git|ccnavi)(?:\.exe)?(?![\w-])|ccnavi-[\w-]+\.sh`, pyre.IgnoreCase)
+var entryWord = regexp.MustCompile(`(?i)(?:^|[^\w/.-])(?:git|ccnavi)(?:\.exe)?(?:[^\w-]|$)|ccnavi-[\w-]+\.sh`)
 
 // judgement は 1 回の判定で持ち回る呼び出しの文脈。
 type judgement struct {
@@ -194,7 +194,7 @@ func rewriteKind(conf *config.Settings, in hookio.Input, subject string, inner [
 		}
 		texts = append(texts, r.Text)
 	}
-	if slices.ContainsFunc(texts, entryWord.Search) {
+	if slices.ContainsFunc(texts, entryWord.MatchString) {
 		return config.Aux
 	}
 	return config.General

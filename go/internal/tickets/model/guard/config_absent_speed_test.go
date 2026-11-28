@@ -1,11 +1,11 @@
 package guard
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 )
 
@@ -13,7 +13,7 @@ import (
 // 組み込みの Bash の deny は go/internal/policy/builtin の TestLongInputsReturnQuickly が見る。
 func TestRawGitRegexReturnsQuickly(t *testing.T) {
 	const limit = 500 * time.Millisecond
-	regex := pyre.MustCompile(rawGitRegex, pyre.IgnoreCase)
+	regex := regexp.MustCompile("(?i)" + rawGitRegex)
 	for _, text := range []string{
 		strings.Repeat("rm ", 8000), strings.Repeat("git -c ", 8000), strings.Repeat("rm -r a ", 3200),
 		strings.Repeat("git -C ", 8000), strings.Repeat("rm -f a ", 3200), strings.Repeat("git reset ", 2400),
@@ -27,8 +27,8 @@ func TestRawGitRegexReturnsQuickly(t *testing.T) {
 			subject = text
 		}
 		start := time.Now()
-		regex.Search(subject)
-		regex.Search(text)
+		regex.MatchString(subject)
+		regex.MatchString(text)
 		if took := time.Since(start); took > limit {
 			t.Errorf("%q… に %v", text[:16], took)
 		}

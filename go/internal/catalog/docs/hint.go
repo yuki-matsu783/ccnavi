@@ -1,6 +1,7 @@
 package docs
 
 import (
+	"regexp"
 	"strings"
 
 	"ccnavi/internal/catalog/docindex"
@@ -10,8 +11,8 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/place"
@@ -40,13 +41,13 @@ var noFrontmatterPlaces = []string{
 	".claude/skills/yomiyasu/**",
 }
 
-// noFrontmatter は fnmatch.translate の和（大文字小文字を区別しない）。"/" は "/" にだけ当てる（rel は "/" 区切り）。
-var noFrontmatter = func() *pyre.Regexp {
+// noFrontmatter は fnmatch の翻訳の和（大文字小文字を区別しない）。"/" は "/" にだけ当てる（rel は "/" 区切り）。
+var noFrontmatter = func() *regexp.Regexp {
 	parts := make([]string, len(noFrontmatterPlaces))
 	for i, g := range noFrontmatterPlaces {
-		parts[i] = pyre.TranslateFnmatch(g)
+		parts[i] = pathmatch.TranslateFnmatch(g)
 	}
-	return pyre.MustCompile(strings.Join(parts, "|"), pyre.IgnoreCase)
+	return regexp.MustCompile("(?i)^(?:" + strings.Join(parts, "|") + ")")
 }()
 
 // MissingFrontmatter は、Write で新しく作った md に frontmatter か type が無ければ、1 度だけ案内を返す。判定は
@@ -85,7 +86,7 @@ func MissingFrontmatter(conf *config.Settings, root string, in hookio.Input) str
 			exempt = append(exempt, p)
 		}
 	}
-	if rel == "" || strings.HasPrefix(rel, "../") || docindex.Excluded(rel, exempt, keptDirs(h)) || noFrontmatter.Match(rel) {
+	if rel == "" || strings.HasPrefix(rel, "../") || docindex.Excluded(rel, exempt, keptDirs(h)) || noFrontmatter.MatchString(rel) {
 		return ""
 	}
 	ignored, err := docindex.Ignored(where.Root, []string{rel}, git.FrontmatterHintTimeout)

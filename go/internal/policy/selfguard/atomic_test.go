@@ -1,9 +1,9 @@
 package selfguard
 
 import (
+	"regexp"
 	"testing"
 
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 )
 
@@ -13,11 +13,11 @@ import (
 
 func hitsOf(t *testing.T, regex string) func(string) bool {
 	t.Helper()
-	re, err := pyre.Compile(regex, pyre.IgnoreCase)
+	re, err := regexp.Compile("(?i)" + regex)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return func(command string) bool { return re.Search(shell.Read(command).Text) }
+	return func(command string) bool { return re.MatchString(shell.Read(command).Text) }
 }
 
 type shellCase struct {
@@ -153,7 +153,7 @@ func TestGitDirShellRegexAtomic(t *testing.T) {
 
 // 生の文字列（読み切れなかった Bash・PowerShell）に当てるときの find・xargs（切れ目に生の `|`・`;`・`&`・改行も数える）。
 func TestGitDirShellRegexRaw(t *testing.T) {
-	re, err := pyre.Compile(GitDirShellRegex(), pyre.IgnoreCase)
+	re, err := regexp.Compile("(?i)" + GitDirShellRegex())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestGitDirShellRegexRaw(t *testing.T) {
 		{"find .gitignore -exec rm {} +", false},
 		{"find . -exec rm {} +", false},
 	} {
-		if got := re.Search(c.command); got != c.want {
+		if got := re.MatchString(c.command); got != c.want {
 			t.Errorf("%q: got %v, want %v", c.command, got, c.want)
 		}
 	}

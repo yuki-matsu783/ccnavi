@@ -15,7 +15,7 @@ func ruleHits(t *testing.T, subject string) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return rule.Compiled.Search(subject)
+	return rule.Compiled.MatchString(subject)
 }
 
 type hitCase struct {

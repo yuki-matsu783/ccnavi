@@ -1,6 +1,7 @@
 package launch
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -11,7 +12,6 @@ import (
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/place"
@@ -249,12 +249,12 @@ const idChars = "A-Za-z0-9._-"
 // wordIn は名前が語として現れるか（前後が識別子の字でない。大文字小文字は区別しない）。後ろの `.` は、続く字が識別子の
 // 字のときだけ識別子の一部と読む（`C-1 と C-2.` の C-2 を落とすと、担当が 2 つあるのを 1 つと読む）。
 func wordIn(ident, text string) bool {
-	re, err := pyre.Compile(`(?<![`+idChars+`])`+pyre.Escape(ident)+`(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_-])`, pyre.IgnoreCase)
+	re, err := regexp.Compile(`(?i)(?:^|[^` + idChars + `])` + regexp.QuoteMeta(ident) + `(?:[^A-Za-z0-9_.-]|\.[^A-Za-z0-9_-]|\.?$)`)
 	if err != nil {
-		// 名前は Escape したので組めないことは無い。組めなければ言及に数える（担当先が増えて止まる側）。
+		// 名前は QuoteMeta したので組めないことは無い。組めなければ言及に数える（担当先が増えて止まる側）。
 		return true
 	}
-	return re.Search(text)
+	return re.MatchString(text)
 }
 
 // targets は名前を、ワークツリーの実体ごとにまとめる（初めに現れた名前を残す）。

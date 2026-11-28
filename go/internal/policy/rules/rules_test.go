@@ -67,8 +67,8 @@ func TestRootPlaceholders(t *testing.T) {
 		root:                                 false, // ルートそのものは中
 		root + "/README.md":                  false,
 		strings.ToUpper(root) + `\x.md`:      false, // 大文字小文字・区切りの違いは中
-		strings.ReplaceAll(root, "i", "İ"):   false, // İ・ı は i と同じに数える（既知の例外）
-		strings.ReplaceAll(root, "i", "ı"):   false,
+		strings.ReplaceAll(root, "i", "İ"):   true,  // İ・ı は i と別の字（RE2 の畳み込みは Unicode の単純な対応だけ）
+		strings.ReplaceAll(root, "i", "ı"):   true,
 		strings.ReplaceAll(root, "i", "j"):   true,
 		root + "-fork/x.md":                  true,
 		filepath.Dir(root):                   true, // ルートより上
@@ -80,12 +80,12 @@ func TestRootPlaceholders(t *testing.T) {
 			t.Errorf("%q: 外=%v", subject, got)
 		}
 	}
-	if !strings.HasPrefix(rule.Compiled.Pattern(), `^(?:\Z|[^\\/]|[\\/](?:\Z|[^n]|n(?:`) || generatedQuantifier(notRootPattern(realRoot(root))) {
-		t.Error(rule.Compiled.Pattern())
+	if !strings.HasPrefix(PatternText(rule.Compiled), `^(?:\z|[^\\/]|[\\/](?:\z|[^n]|n(?:`) || generatedQuantifier(notRootPattern(realRoot(root))) {
+		t.Error(PatternText(rule.Compiled))
 	}
 	in, _ := one(t, "deny", "id: in\nmatch: Write\nregex: '^{root}[\\\\/]wip'\nmessage: m", root)
 	if !in.Matches("Write", root+`\WIP\x`) || in.Matches("Write", "/other/wip") {
-		t.Error(in.Compiled.Pattern())
+		t.Error(PatternText(in.Compiled))
 	}
 }
 
@@ -175,7 +175,7 @@ func TestLoadErrors(t *testing.T) {
 
 func TestCompileCondition(t *testing.T) {
 	re, why := CompileCondition("", `ccnavi-git\.sh\s+integrate(?:\s|$)`, "gate")
-	if re == nil || !re.Search("sh CCNAVI-GIT.SH integrate") {
+	if re == nil || !re.MatchString("sh CCNAVI-GIT.SH integrate") {
 		t.Fatal(why)
 	}
 	if re, why := CompileCondition("{root}/x", "", "gate"); re != nil || !strings.Contains(why, "ワークスペースルートが必要") {
@@ -189,12 +189,26 @@ func TestCompileCondition(t *testing.T) {
 		`a\\1`:           "",
 		`a\(?=b`:         "",
 		`\(?P=x\)`:       "",
-		`[\1]`:           "",
 		`[(?=]`:          "",
-		`[]\1]`:          "",
-		`[^]\1]`:         "",
+		"(?>a)":          "アトミックグループは利用できない",
+		`a\Z`:            "`\\Z`（文字列の終わりは `\\z`）は利用できない",
+		`a\z`:            "",
+		// RE2 が読めない形は、読めない理由と RE2 の書き方を添えて断る。
+		`[\1]`:    "RE2",
+		`[]\1]`:   "RE2",
+		`[^]\1]`:  "RE2",
+		`a*+`:     "RE2",
+		`a++`:     "RE2",
+		`(?<n>a)`: "",
 	} {
-		if re, why := CompileCondition("", regex, "gate"); (re != nil) != (want == "") || why != want {
+		re, why := CompileCondition("", regex, "gate")
+		if want == "RE2" {
+			if re != nil || !strings.Contains(why, "RE2") || !strings.Contains(why, "先読み・後読み・後方参照・アトミックグループ・所有的な繰り返し") {
+				t.Errorf("%q: %q", regex, why)
+			}
+			continue
+		}
+		if (re != nil) != (want == "") || why != want {
 			t.Errorf("%q: %q", regex, why)
 		}
 	}

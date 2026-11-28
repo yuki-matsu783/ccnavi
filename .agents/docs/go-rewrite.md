@@ -47,7 +47,7 @@ keywords: [Go, 書き直し, 移行, 起動時間, go test, CCNAVI_TEST_EXE, 正
 
 - 下の層は `error` を返し、包むときは `fmt.Errorf("…: %w", err)` を使う。呼び手が種類で分けるエラーは、`var ErrX = errors.New(…)` か型で定義し、`errors.Is`・`errors.As` で見る
 - `panic` は使わない。想定外のエラーは入口（`entry`）で受け、Python の内部エラーと同じ出力にする
-- 起動時に組む固定の式の `pyre.MustCompile` は `panic` の例外として許す（組めないのはビルドの不備で、テストが起動の時点で落ちる）
+- 起動時に組む固定の式の `regexp.MustCompile` は `panic` の例外として許す（組めないのはビルドの不備で、テストが起動の時点で落ちる）
 
 ### 構成と名前
 
@@ -97,8 +97,8 @@ Python の実装と答えを突き合わせていたテストは、Python を外
 |---|---|
 | `str.casefold()`・`unicodedata.normalize` | パスは `pathcase.Fold`、パスでない語は `pyfmt.Casefold`（区切りを変えない）。NFKC・NFC は `pyfmt.NFKC`・`pyfmt.NFC`。`golang.org/x/text` を直に使わない |
 | `os.path.normcase` | Windows だけ `/` を `\` にして小文字にする。Linux・macOS は何もしない |
-| 正規表現 | Python の re の答えが要る式は `infra/pyre`（Python 3.13 の re の写し）を使う。固定の式で RE2 で書けるものは `regexp`。pyre は RE2 より遅い（Python の C 実装と比べると、式によって同程度から 5 倍ほど遅い） |
-| 正規表現の照合の深さ | pyre は入れ子が `pyre.depthLimit` を越えた照合を打ち切る（Python の sre は打ち切らない。Go はスタックがあふれるとプロセスごと落ちるため）。打ち切りは `SearchChecked` が知らせ、ルールの照合（`rules.Rule.Matches`）は止める側（deny・ask）を当たり、allow を外れにする。数 KB の通常のコマンドでは届かない |
+| 正規表現 | Go の `regexp`（RE2）を使う。先読み・後読み・後方参照・アトミックグループ・所有的な繰り返しは書けない。前後の字の条件は、式に前後の 1 字を読む形で書くか、`infra/lookaround` で当たりの前後を Go で見る。glob の翻訳は `infra/pathmatch` |
+| 正規表現の `\s`・`\w`・`\d`・`\b`・`$` | RE2 では ASCII だけ、`$` は文字列の終わりだけ（末尾の改行の手前には当たらない）。Python の re は Unicode で、`$` は末尾の改行の手前にも当たる。文字列の終わりと末尾の改行を読む保護の式は `\n?\z`（`selfguard` の `eol`）で書く |
 | YAML（PyYAML の SafeLoader、YAML 1.1） | `gopkg.in/yaml.v3` は libyaml の写しで、1.1 の真偽・8 進・時刻の読みも、読める・読めないの境界も違う。そこで PyYAML の純 Python の読み手を `infra/yaml` に写した。上の層は `*yaml.Map` の取り出し（`Text`・`Map` など）で値を読む。壊れた YAML の苦情の文は純 Python の読み手（SafeLoader）に合わせる。libyaml（CSafeLoader）の文とは違う。書き出し（`yaml.safe_dump`）は純 Python の書き手を写した `yaml.Dump`（80 字の折り返しも同じ） |
 | 辞書の順序 | Python の dict は入れた順。JSON を出すところは順序を保つ型で組む |
 | JSON の出力 | Python の `json.dumps` の既定（`ensure_ascii`・区切りの空白）に合わせる。呼び出しごとに引数を確かめる |
@@ -112,7 +112,7 @@ Python の実装と答えを突き合わせていたテストは、Python を外
 
 | パッケージ | 行数（Python） | 状態 |
 |---|---|---|
-| `infra` | 6,472 | 移した（レビュー済み）。Python の re の写し（`infra/pyre`）を含む |
+| `infra` | 6,472 | 移した（レビュー済み） |
 | `records` | 4,570 | 移した（レビュー済み） |
 | `policy` | 6,842 | 移した（レビュー済み） |
 | `tickets` | 36,711 | 移した（レビュー済み） |

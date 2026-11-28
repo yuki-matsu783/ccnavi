@@ -176,25 +176,25 @@ sample:
       rules:
         path: .ccnavi/config/project/rules.yml
         deny:
-          - { id: git-push, section: deny, source: common, match: Bash, kind: glob, written: "*git push*", pattern: '(?s:(?>.*?git\ push).*)\Z', message: pushはユーザが行う。ccnavi-git.shの入口を使う }
+          - { id: git-push, section: deny, source: common, match: Bash, kind: glob, written: "*git push*", pattern: '(?s:.*?git push.*)\z', message: pushはユーザが行う。ccnavi-git.shの入口を使う }
           - { id: no-rm-rf, section: deny, source: common, match: Bash, kind: regex, written: '\brm\s+-rf\b', pattern: '\brm\s+-rf\b', message: 削除する前にユーザへ確認する }
-          - { id: "self:protect-secrets", section: deny, source: self, match: Read|Edit|Write, kind: glob, written: "**/secrets/**", pattern: '(?s:(?>.*?[\\/]secrets[\\/]).*)\Z', message: 秘密情報の置き場（secrets/）は読まない・書かない。必要ならユーザに頼む }
+          - { id: "self:protect-secrets", section: deny, source: self, match: Read|Edit|Write, kind: glob, written: "**/secrets/**", pattern: '(?s:.*?[\\/]secrets[\\/].*)\z', message: 秘密情報の置き場（secrets/）は読まない・書かない。必要ならユーザに頼む }
         ask:
           - { id: "self:db-migrate", section: ask, source: self, match: Bash, kind: regex, written: '\bmigrate\b', pattern: '\bmigrate\b', message: "" }
         allow:
-          - { id: read-docs, section: allow, source: common, match: Read, kind: glob, written: "**/docs/**", pattern: '(?s:(?>.*?[\\/]docs[\\/]).*)\Z', message: "" }
+          - { id: read-docs, section: allow, source: common, match: Read, kind: glob, written: "**/docs/**", pattern: '(?s:.*?[\\/]docs[\\/].*)\z', message: "" }
     - name: web
       layers: [common, web]
       rules:
         path: projects/web/.ccnavi/config/project/rules.yml
         deny:
-          - { id: git-push, section: deny, source: common, match: Bash, kind: glob, written: "*git push*", pattern: '(?s:(?>.*?git\ push).*)\Z', message: pushはユーザが行う。ccnavi-git.shの入口を使う }
+          - { id: git-push, section: deny, source: common, match: Bash, kind: glob, written: "*git push*", pattern: '(?s:.*?git push.*)\z', message: pushはユーザが行う。ccnavi-git.shの入口を使う }
           - { id: no-rm-rf, section: deny, source: common, match: Bash, kind: regex, written: '\brm\s+-rf\b', pattern: '\brm\s+-rf\b', message: 削除する前にユーザへ確認する }
-          - { id: "web:no-prod-deploy", section: deny, source: web, match: Bash, kind: glob, written: "*deploy --prod*", pattern: '(?s:(?>.*?deploy\ --prod).*)\Z', message: 本番への配備はユーザが行う }
+          - { id: "web:no-prod-deploy", section: deny, source: web, match: Bash, kind: glob, written: "*deploy --prod*", pattern: '(?s:.*?deploy --prod.*)\z', message: 本番への配備はユーザが行う }
         ask:
           - { id: "web:npm-install", section: ask, source: web, match: Bash, kind: regex, written: '\bnpm\s+install\b', pattern: '\bnpm\s+install\b', message: "" }
         allow:
-          - { id: read-docs, section: allow, source: common, match: Read, kind: glob, written: "**/docs/**", pattern: '(?s:(?>.*?[\\/]docs[\\/]).*)\Z', message: "" }
+          - { id: read-docs, section: allow, source: common, match: Read, kind: glob, written: "**/docs/**", pattern: '(?s:.*?[\\/]docs[\\/].*)\z', message: "" }
 
 # 案内の手順が引く時系列の図。登場者を左から並べ、矢印を上から下へ時間順に並べる。矢印の`value`は実際に入れる値や出る答えの例（等幅）。
 # 手順の`diagram:`で名前を指し、`focus:`で光らせる矢印（idを , で区切る）を決める。`to`を書かない矢印は、その登場者の中の動き。

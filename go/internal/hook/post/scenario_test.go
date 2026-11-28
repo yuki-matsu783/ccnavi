@@ -16,7 +16,6 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -75,7 +74,7 @@ type result struct {
 func buildRules(s scenario, root string) *rules.RuleSet {
 	make := func(r map[string]string, d rules.Decision) *rules.Rule {
 		return &rules.Rule{ID: r["id"], BareID: r["id"], Match: "Write|Edit", Decision: d, Message: r["message"], Root: root,
-			FromFile: true, File: "rules.yml", Compiled: pyre.MustCompile(r["regex"], 0)}
+			FromFile: true, File: "rules.yml", Compiled: regexp.MustCompile(r["regex"])}
 	}
 	rs := &rules.RuleSet{}
 	for _, r := range s.Deny {

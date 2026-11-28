@@ -221,11 +221,9 @@ var anythingProbes = []string{"", "\x02"}
 // 見ないので deny の本体はこれで見る。英字を入れるのは、記号だけに当たる式を何にでも当たると言わないため）。
 var nonemptyProbes = []string{"\x02", "~", "a"}
 
-type searcher interface{ Search(string) bool }
-
-func hitsAll(re searcher, probes []string) bool {
+func hitsAll(re *regexp.Regexp, probes []string) bool {
 	for _, p := range probes {
-		if !re.Search(p) {
+		if !re.MatchString(p) {
 			return false
 		}
 	}
@@ -254,7 +252,7 @@ func exceptProblems(rule *rules.Rule, name string) []rules.Problem {
 		if e.Compiled != nil && hitsAll(e.Compiled, anythingProbes) {
 			problems = append(problems, warn(name, fmt.Sprintf("except[%d] は何にでもヒットする。このルールはどの呼び出しにもヒットしない", i)))
 		}
-		if e.Compiled != nil && !boundToCommand(e.Compiled.Pattern()) {
+		if e.Compiled != nil && !boundToCommand(rules.PatternText(e.Compiled)) {
 			loose = true
 		}
 	}

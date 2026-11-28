@@ -9,7 +9,6 @@ import (
 
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -108,13 +107,13 @@ var (
 	unsafeChars  = regexp.MustCompile(`[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}\x{3000}]+`)
 )
 
-// adrPattern は ADR 番号の書き方。`\s` と `\d` は Unicode で読む。
-const adrPattern = `ADR[-\s]?\d`
+// adrPattern は ADR 番号の書き方。空白と数字は Unicode の字（全角の空白・数字）も数える。
+const adrPattern = `ADR[-\s\p{Z}]?\p{Nd}`
 
-var adr, adrErr = pyre.Compile(adrPattern, pyre.IgnoreCase)
+var adr, adrErr = regexp.Compile("(?i)" + adrPattern)
 
 // hasADR は文に ADR 番号があるか。
-func hasADR(text string) bool { return adrErr == nil && adr.Search(text) }
+func hasADR(text string) bool { return adrErr == nil && adr.MatchString(text) }
 
 // modifiers は値の差し込みに付けられる修飾。
 var modifiers = []string{"sh", "path"}

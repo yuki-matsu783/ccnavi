@@ -13,7 +13,6 @@ import (
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/records/redact"
@@ -48,15 +47,17 @@ const (
 var verbArgs = map[string][2]int{"material": {2, 2}, "record": {2, 3}}
 
 var (
-	runners   = set("sh", "bash", "zsh", "dash", "ksh", "eval", "env", "xargs", "exec", "source")
-	feeders   = set("echo", "printf", "cat")
-	shells    = set("sh", "bash")
-	loose     = pyre.MustCompile(`stop-review["'\s]+["']?(?:material|record)\b`, pyre.IgnoreCase)
-	redirect  = pyre.MustCompile(`^(?:\d*>|&>|<(?!<))`, 0)
-	harmless  = pyre.MustCompile(`^(?:\d?>>?|&>)(?:/dev/null|&\d)$`, 0)
-	redirOp   = pyre.MustCompile(`^(?:\d?>>?|&>|>&)$`, 0)
-	fd        = pyre.MustCompile(`^\d$`, 0)
-	heredoc   = pyre.MustCompile(`<<-?\s*(?P<q>["']?)(?P<end>\w+)(?P=q)`, 0)
+	runners  = set("sh", "bash", "zsh", "dash", "ksh", "eval", "env", "xargs", "exec", "source")
+	feeders  = set("echo", "printf", "cat")
+	shells   = set("sh", "bash")
+	loose    = regexp.MustCompile(`(?i)stop-review["'\s]+["']?(?:material|record)\b`)
+	redirect = regexp.MustCompile(`^(?:\d*>|&>|<[^<]|<$)`)
+	harmless = regexp.MustCompile(`^(?:\d?>>?|&>)(?:/dev/null|&\d)$`)
+	redirOp  = regexp.MustCompile(`^(?:\d?>>?|&>|>&)$`)
+	fd       = regexp.MustCompile(`^\d$`)
+	// heredoc は `<<`（`-` と空白を挟んでよい）のあとの区切りの語。区切りを引用符で囲む形は、引用符が同じもの 2 つで閉じる
+	// （RE2 に後方参照は無いので、引用なし・一重引用・二重引用に分けて書く）。
+	heredoc   = regexp.MustCompile(`<<-?\s*(?:(?P<plain>\w+)|"(?P<double>\w+)"|'(?P<single>\w+)')`)
 	singleArg = regexp.MustCompile(`'[^']*'`)
 )
 
@@ -88,7 +89,7 @@ func stopReviewCall(command string) bool {
 		}
 	}
 	indirect := runsText || strings.ContainsAny(command, "$`")
-	return indirect && loose.Search(command)
+	return indirect && loose.MatchString(command)
 }
 
 func isStopReview(words []string) bool {
@@ -108,22 +109,22 @@ func isStopReview(words []string) bool {
 func redirectsOK(words []string) bool {
 	for at := 0; at < len(words); {
 		word := words[at]
-		if harmless.Match(word) {
+		if harmless.MatchString(word) {
 			at++
 			continue
 		}
-		if redirOp.Match(word) {
+		if redirOp.MatchString(word) {
 			target := ""
 			if at+1 < len(words) {
 				target = words[at+1]
 			}
-			if target == "/dev/null" || strings.HasSuffix(word, "&") && fd.Match(target) {
+			if target == "/dev/null" || strings.HasSuffix(word, "&") && fd.MatchString(target) {
 				at += 2
 				continue
 			}
 			return false
 		}
-		if redirect.Match(word) {
+		if redirect.MatchString(word) {
 			return false
 		}
 		at++
@@ -143,11 +144,11 @@ func stripRedirects(words []string) ([]string, bool) {
 			following = words[at+1]
 		}
 		switch {
-		case harmless.Match(word):
+		case harmless.MatchString(word):
 			at++
-		case fd.Match(word) && redirOp.Match(following):
+		case fd.MatchString(word) && redirOp.MatchString(following):
 			at += 3
-		case redirOp.Match(word):
+		case redirOp.MatchString(word):
 			at += 2
 		default:
 			out = append(out, word)
@@ -228,17 +229,31 @@ func commandLines(command string) []string {
 	return strings.Split(strings.Trim(command, "\n"), "\n")
 }
 
+// heredocEnd は 1 行目のヒアドキュメントの区切りの語と、区切りが引用されているか。引用符は同じものが開きと閉じに並ぶ形だけ。
+func heredocEnd(line string) (end string, quoted, found bool) {
+	m := heredoc.FindStringSubmatch(line)
+	if m == nil {
+		return "", false, false
+	}
+	for _, name := range []string{"double", "single"} {
+		if got := m[heredoc.SubexpIndex(name)]; got != "" {
+			return got, true, true
+		}
+	}
+	return m[heredoc.SubexpIndex("plain")], false, true
+}
+
 // heredocBodyInert はヒアドキュメントの本文でシェルが何も展開しないか。区切りが引用されていれば展開されない。
 func heredocBodyInert(command string) bool {
 	lines := commandLines(command)
 	if len(lines) == 1 {
 		return true
 	}
-	m, found := heredoc.Find(lines[0])
+	_, quoted, found := heredocEnd(lines[0])
 	if !found {
 		return true
 	}
-	if q, _ := m.Named("q"); q != "" {
+	if quoted {
 		return true
 	}
 	return !strings.ContainsAny(strings.Join(lines[1:], "\n"), "$`\\")
@@ -250,11 +265,10 @@ func heredocHead(command string) (string, bool) {
 	if len(lines) == 1 {
 		return lines[0], true
 	}
-	m, found := heredoc.Find(lines[0])
+	end, _, found := heredocEnd(lines[0])
 	if !found {
 		return "", false
 	}
-	end, _ := m.Named("end")
 	for at := 1; at < len(lines); at++ {
 		if ospath.Strip(lines[at]) == end {
 			for _, rest := range lines[at+1:] {

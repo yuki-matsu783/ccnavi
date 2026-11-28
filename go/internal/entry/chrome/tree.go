@@ -4,13 +4,15 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
+	"unicode"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/lookaround"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/model/ids"
@@ -195,19 +197,21 @@ func entry(root string, e *pyjson.Object) *pyjson.Object {
 
 // beforeRoot は仮のツリーのパスの前に来てよい字（行の頭・空白・引用符・括弧・区切り）。パスの途中の同じ表記
 // （`wip/ws/x`）は畳まない。
-const beforeRoot = `(?<![^\s'"` + "`" + `(（「:：,、=])`
+func beforeRoot(prev rune, ok bool) bool {
+	return !ok || unicode.IsSpace(prev) || strings.ContainsRune("'\"`(（「:：,、=", prev)
+}
 
 // relativeForms は root ごとにコンパイルした式の置き場。relative は答えの文面ごとに呼ぶので、使い回す。
-var relativeForms sync.Map // root → [2]*pyre.Regexp
+var relativeForms sync.Map // root → [2]lookaround.Pattern
 
-func relativeRes(root string) [2]*pyre.Regexp {
+func relativeRes(root string) [2]lookaround.Pattern {
 	if v, ok := relativeForms.Load(root); ok {
-		return v.([2]*pyre.Regexp)
+		return v.([2]lookaround.Pattern)
 	}
-	base := pyre.Escape(ospath.Join(root, filepath.FromSlash(worktreesDir)) + ospath.Sep)
-	res := [2]*pyre.Regexp{
-		pyre.MustCompile(beforeRoot+base+`(?P<id>[A-Za-z0-9][`+ids.IDChars+`]*)`+pyre.Escape(ospath.Sep), 0),
-		pyre.MustCompile(beforeRoot+pyre.Escape(root+ospath.Sep), 0),
+	base := regexp.QuoteMeta(ospath.Join(root, filepath.FromSlash(worktreesDir)) + ospath.Sep)
+	res := [2]lookaround.Pattern{
+		{Re: regexp.MustCompile(base + `(?P<id>[A-Za-z0-9][` + ids.IDChars + `]*)` + regexp.QuoteMeta(ospath.Sep)), Before: beforeRoot},
+		{Re: regexp.MustCompile(regexp.QuoteMeta(root + ospath.Sep)), Before: beforeRoot},
 	}
 	relativeForms.Store(root, res)
 	return res
@@ -217,11 +221,8 @@ func relativeRes(root string) [2]*pyre.Regexp {
 // する。書くもの（Changes）のパスは既にツリーからの相対なので、ここを通さない。
 func relative(root, text string) string {
 	res := relativeRes(root)
-	out := res[0].Sub(text, func(f pyre.Found) string {
-		id, _ := f.Named("id")
-		return id + ":"
-	})
-	out = res[1].Sub(out, func(pyre.Found) string { return "" })
+	out := res[0].Replace(text, func(loc []int) string { return res[0].Group(text, loc, "id") + ":" })
+	out = res[1].Replace(out, func([]int) string { return "" })
 	if ospath.Sep != "/" {
 		out = strings.ReplaceAll(out, ospath.Sep, "/")
 	}

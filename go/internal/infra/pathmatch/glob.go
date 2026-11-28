@@ -1,25 +1,30 @@
-package pyre
+package pathmatch
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // AnySeparator はどちらの区切り（"/" と "\"）にも当たる式。"/" と書いた glob を "\" にも当て、組み込みの保護の式も
 // これで区切りをつなぐ（ルールは 1 回書いて、どの機械でも同じ意味にする）。
 const AnySeparator = `[\\/]`
 
-// TranslateGlob は glob を Python 3.13 の fnmatch.translate をもとにした式にし、"/" を両方の区切りに当てる。
-// 文字列全体に当たる形（末尾は `\Z`）で、先頭の `^` は呼び手が付ける。
+// TranslateGlob は glob を Go の regexp（RE2）で読める式にし、"/" を両方の区切りに当てる。
+// fnmatch の読み方（`*` は区切りも含めて何にでも、`?` は 1 字、`[...]`・`[!...]` は文字クラス）で、文字列全体に当たる形
+// （末尾は `\z`）。先頭の `^` は呼び手が付ける。
 // 文字クラスの外の "/" は AnySeparator に置き換え、"/" を含む文字クラス（`[a/b]`・`[!/]`）には "\" も加える。
-func TranslateGlob(glob string) string { return fnmatchTranslate([]rune(glob), true) }
+func TranslateGlob(glob string) string { return translate([]rune(glob), true) }
 
-// TranslateFnmatch は Python 3.13 の fnmatch.translate そのもの（"/" は "/" にだけ当たる）。区切りを "/" に
-// そろえたパスに当てる呼び手が使う。
-func TranslateFnmatch(glob string) string { return fnmatchTranslate([]rune(glob), false) }
+// TranslateFnmatch は fnmatch の読み方のまま（"/" は "/" にだけ当たる）。区切りを "/" にそろえたパスに当てる呼び手が使う。
+func TranslateFnmatch(glob string) string { return translate([]rune(glob), false) }
 
 // star は翻訳の途中で `*` の位置を表す印。
 const star = "\x00*"
 
-// fnmatchTranslate は fnmatch.translate。anySep なら "/" を両方の区切りに当てる。
-func fnmatchTranslate(pat []rune, anySep bool) string {
+// nothing は何にも当たらない式（中身が空の文字クラス）。RE2 に空の否定先読みは無い。
+const nothing = `[^\x00-\x{10FFFF}]`
+
+func translate(pat []rune, anySep bool) string {
 	var res []string
 	n := len(pat)
 	for i := 0; i < n; {
@@ -60,12 +65,14 @@ func fnmatchTranslate(pat []rune, anySep bool) string {
 				res = append(res, "/")
 			}
 		default:
-			res = append(res, Escape(string(c)))
+			res = append(res, regexp.QuoteMeta(string(c)))
 		}
 	}
-	return joinParts(res)
+	return join(res)
 }
 
+// classOf は glob の `[...]`（pat[i:j] が中身）を文字クラスにする。範囲の逆順（`[z-a]`）は fnmatch と同じに、
+// 前の範囲の終わりが次の範囲の始まりより大きければ畳む。
 func classOf(pat []rune, i, j int) string {
 	var stuff string
 	if !containsRune(pat[i:j], '-') {
@@ -102,29 +109,23 @@ func classOf(pat []rune, i, j int) string {
 		}
 		stuff = strings.Join(chunks, "-")
 	}
-	var b strings.Builder
-	for _, r := range stuff {
-		if r == '&' || r == '~' || r == '|' {
-			b.WriteByte('\\')
-		}
-		b.WriteRune(r)
-	}
-	stuff = b.String()
+	// RE2 は `[:alpha:]` を名前つきのクラスと読むので、`[` は 1 つずつ逃がす。
+	stuff = strings.ReplaceAll(stuff, "[", `\[`)
 	switch {
 	case stuff == "":
-		return "(?!)"
+		return nothing
 	case stuff == "!":
 		return "."
 	case stuff[0] == '!':
 		stuff = "^" + stuff[1:]
-	case stuff[0] == '^' || stuff[0] == '[':
+	case stuff[0] == '^':
 		stuff = `\` + stuff
 	}
 	return "[" + stuff + "]"
 }
 
-// joinParts は Python の fnmatch._join_translated_parts。間の `*` は戻らない形（`(?>.*?固定)`）にする。
-func joinParts(parts []string) string {
+// join は翻訳した断片をつなぐ。`*` は文字列全体に当たる形のまま、どこまでも読む。
+func join(parts []string) string {
 	var b strings.Builder
 	i, n := 0, len(parts)
 	for i < n && parts[i] != star {
@@ -145,10 +146,10 @@ func joinParts(parts []string) string {
 		if i == n {
 			b.WriteString(".*" + fixed.String())
 		} else {
-			b.WriteString("(?>.*?" + fixed.String() + ")")
+			b.WriteString(".*?" + fixed.String())
 		}
 	}
-	return `(?s:` + b.String() + `)\Z`
+	return `(?s:` + b.String() + `)\z`
 }
 
 func containsRune(s []rune, r rune) bool { return indexRune(s, r, 0, len(s)) >= 0 }

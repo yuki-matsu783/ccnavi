@@ -125,7 +125,7 @@ type form struct {
 func ruleForm(r *rules.Rule) form {
 	pattern := ""
 	if r.Compiled != nil {
-		pattern = r.Compiled.Pattern()
+		pattern = rules.PatternText(r.Compiled)
 	}
 	if r.When != nil {
 		return form{kind: rules.WhenKey, written: r.When.Describe(), pattern: pattern, when: r.When.Written()}

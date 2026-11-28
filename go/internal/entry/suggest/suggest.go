@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -15,7 +16,6 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rulelint"
@@ -51,7 +51,7 @@ const (
 )
 
 // cut は記録の subject が上限で切られた目印。切れた文字列は期待する判定にできない。
-var cut = pyre.MustCompile(`…\(\+\d+\)$`, 0)
+var cut = regexp.MustCompile(`…\(\+\d+\)$`)
 
 // candidate は候補 1 件。rule は rules.yml に置く 1 件（書いた表記の形）、expectations は rule-expectations.yml の
 // 1 件ずつ（subject のルートは diagnose.ExpectationPlaceholder）。
@@ -127,7 +127,7 @@ func textOf(rec *pyjson.Object, key string) string {
 // usable は候補の材料にできる実行前チェックの行か。切れた文字列と、読み切れなかった呼び出しは使わない。
 func usable(rec *pyjson.Object) bool {
 	subject, ok := rec.Value("subject").(string)
-	return rec.Value("event") == string(hookio.PreToolUse) && ok && subject != "" && !cut.Search(subject) &&
+	return rec.Value("event") == string(hookio.PreToolUse) && ok && subject != "" && !cut.MatchString(subject) &&
 		!pyfmt.Truthy(rec.Value("degraded"))
 }
 

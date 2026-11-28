@@ -26,7 +26,7 @@ func TestSingleExcludesDevAndProc(t *testing.T) {
 		{"cat x;y", false},
 		{"cat $HOME", false},
 	} {
-		if got := single.Search(c.command); got != c.safe {
+		if got := singleSafe(c.command); got != c.safe {
 			t.Errorf("single(%q) は %v のはず", c.command, c.safe)
 		}
 	}

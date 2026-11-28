@@ -2,17 +2,16 @@ package docs
 
 import (
 	"math/big"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"ccnavi/internal/catalog/docindex"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/records/wiki"
 )
 
@@ -84,10 +83,9 @@ func (q Query) format() Format {
 }
 
 // when の形。書き誤った値が 0 件の結果に紛れて気づかれないのを避けるため、読めない日時は断る。
-// \d は全角などの数字にも当たる。strptime の式が \d で受ける桁（年の 4 桁、日・時・分・秒の 2 桁目）だけに許し、
-// 式が 0-9 の字で書く桁（月、日・時の 1 桁目）は [0-9] にする。日の 2 桁目は 1 桁目が 1・2 のとき、時の 2 桁目は
-// 0・1 のときだけ \d で受ける（3・2 のときは 3[01]・2[0-3] の字で受ける）。
-var whenShape = pyre.MustCompile(`^\d{4}-[0-9]{2}-([12]\d|[03][0-9])(T([01]\d|2[0-9])(:[0-5]\d(:[0-5]\d)?)?)?$`, 0)
+// 数字は ASCII の 0-9 だけ（RE2 の \d）。日の 2 桁目は 1 桁目が 1・2 のとき、時の 2 桁目は 0・1 のときだけ \d で受ける
+// （3・2 のときは 3[01]・2[0-3] の字で受ける）。
+var whenShape = regexp.MustCompile(`^\d{4}-[0-9]{2}-([12]\d|[03][0-9])(T([01]\d|2[0-9])(:[0-5]\d(:[0-5]\d)?)?)?$`)
 
 // whenForms は字数ごとの日時の形（10・13・16・19 字）。layout は time.Parse の形、tail は --until を延ばす尾
 // （後ろの桁の最大）。
@@ -101,29 +99,15 @@ var whenForms = map[int]struct{ layout, tail string }{
 // validWhen は `--since`・`--until` に受ける日時か（datetime.strptime が読めるか）。whenShape が桁の幅と数字の字を
 // 決めるので、残るのは日時として在るかと、datetime が作れない 0 年。
 func validWhen(value string) bool {
-	if !whenShape.Search(value) {
+	if !whenShape.MatchString(value) {
 		return false
 	}
 	form, ok := whenForms[utf8.RuneCountInString(value)]
 	if !ok {
 		return false
 	}
-	t, err := time.Parse(form.layout, asciiDigits(value))
+	t, err := time.Parse(form.layout, value)
 	return err == nil && t.Year() >= 1
-}
-
-// asciiDigits は 10 進の数字を ASCII の数字にする。
-func asciiDigits(value string) string {
-	return strings.Map(func(r rune) rune {
-		if r <= unicode.MaxASCII || !unicode.IsDigit(r) {
-			return r
-		}
-		n, err := pyfmt.ParseInt(string(r))
-		if err != nil {
-			return r
-		}
-		return '0' + rune(n)
-	}, value)
 }
 
 // usageProblems は使い方の誤り。空なら引ける。

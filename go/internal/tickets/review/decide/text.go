@@ -2,16 +2,15 @@ package decide
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/model/ticket"
@@ -87,23 +86,14 @@ func Span(text string) string {
 	return "`" + strings.ReplaceAll(plain(text), "`", "") + "`"
 }
 
-// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の \s、大文字小文字は畳んで当てる（pyre の読み方）。
-var markerOpen = sync.OnceValue(func() *pyre.Regexp {
-	re, _ := pyre.Compile(`<!--(?P<rest>\s*ccnavi:)`, pyre.IgnoreCase)
-	return re
-})
+// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の空白（全角の空白・NEL も）、大文字小文字は畳んで当てる
+// （`i` はトルコ語の `ı`・`İ` も同じ字として畳む）。
+var markerOpen = regexp.MustCompile(`(?i)<!--(?P<rest>[\s\p{Z}\x{85}]*ccnav[iıİ]:)`)
 
 // defuse は本文の中の ccnavi の目印を壊す（`<!-- ccnavi:` を `<!‐- ccnavi:` にする）。転記した本文が機構の投稿に
 // 見えないようにする。
 func defuse(body string) string {
-	re := markerOpen()
-	if re == nil {
-		return body
-	}
-	return re.Sub(body, func(f pyre.Found) string {
-		rest, _ := f.Named("rest")
-		return "<!‐-" + rest
-	})
+	return markerOpen.ReplaceAllString(body, "<!‐-${rest}")
 }
 
 // fence は本文を囲むフェンス。本文の中で最も長いバッククォートの連続より長くする（3 字以上）。

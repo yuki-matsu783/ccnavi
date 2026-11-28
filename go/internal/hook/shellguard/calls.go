@@ -1,19 +1,19 @@
 package shellguard
 
 import (
+	"regexp"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 )
 
 // scriptName は保護済みの sh の名前。置き場は `.ccnavi/scripts/` に固定だが、呼び出しの綴りは絶対パス・相対パス・
 // ワークツリーの中のコピーとまちまちなので、パスではなく名前で見る。大小は問わない（Windows と macOS の既定の
 // ファイルシステムでは `CCNAVI-GIT.SH` も同じファイルで、区別すると表記を変えるだけで外せる）。
-var scriptName = pyre.MustCompile(`ccnavi-[A-Za-z0-9-]+\.sh`, pyre.IgnoreCase)
+var scriptName = regexp.MustCompile(`(?i)^ccnavi-[A-Za-z0-9-]+\.sh$`)
 
 // gitScript はラッパーの名前を比べる形（小文字）。
 var gitScript = pyfmt.Lower(config.GitWrapper)
@@ -80,7 +80,7 @@ func findScriptCall(words []string) (scriptCall, bool) {
 
 func baseName(word string) string { return ospath.Basename(strings.ReplaceAll(word, `\`, "/")) }
 
-func isScript(word string) bool { return scriptName.FullMatch(baseName(word)) }
+func isScript(word string) bool { return scriptName.MatchString(baseName(word)) }
 
 func isGitScript(word string) bool { return pyfmt.Lower(baseName(word)) == gitScript }
 

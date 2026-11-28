@@ -90,7 +90,7 @@ func TestGuardMatchesGolden(t *testing.T) {
 			if v == nil {
 				v = map[string]string{}
 			}
-			got.Rules = append(got.Rules, guardRule{r.ID, r.Match, r.Compiled.Pattern(), r.Text.ID, v, r.Base})
+			got.Rules = append(got.Rules, guardRule{r.ID, r.Match, rules.PatternText(r.Compiled), r.Text.ID, v, r.Base})
 		}
 		subjects := guardPaths
 		for _, cmd := range guardCommands {

@@ -1,29 +1,33 @@
 package selfguard
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/platformtag"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/tree"
 )
 
-// シェルからの書き込みを止める式の部品。式はルールの regex として rules（pyre）が読み、
+// シェルからの書き込みを止める式の部品。式はルールの regex として rules（RE2）が読み、
 // 大文字小文字を区別せずに当てる。式の文字列は 1 字でも変わると止まる範囲が変わるので、写しの見本（testdata）と突き合わせる。
 //
 // 書き込みの形と場所は組でヒットする。場所の名前が出ただけ（cat・git add）では止めない。
 // shell.Read が語を空白で、コマンドを Sep（`\x00`）で、引用がつないだ空白を WordSep（`\x01`）で区切って渡すので、
 // 語の並びを式で読める。読み違えたときは、止める側に倒す。
-// 照合の手数が長さに比例するよう、割り方が 1 通りに決まる形で書く（`(?>...)` で決め打ちし、語の頭の文字を並びと取り合わない）。
-// 後読みは使わない。ルールの regex が受け付けないため。
+// 照合の手数が長さに比例するよう、割り方が 1 通りに決まる形で書く（最初の `-i` や最初の元の語で決め打ちし、語の頭の文字を並びと取り合わない）。
+// 先読み・後読みは使わない。ルールの regex が受け付けないため。
 
-// NotAWord は語に入らない目印（コマンドの切れ目と語の中の切れ目）。pyre.Escape はどちらも変えない。
+// eol は文字列の終わり（末尾の改行の手前も）。`$` は RE2 では改行の手前に当たらないので、式の終わりはこれで書く。
+const eol = `\n?\z`
+
+// NotAWord は語に入らない目印（コマンドの切れ目と語の中の切れ目）。regexp.QuoteMeta はどちらも変えない。
 const NotAWord = shell.Sep + shell.WordSep
 
 const (
@@ -33,7 +37,7 @@ const (
 		`(?:[^ ` + NotAWord + `>|&](?:[^ \x00]*[^ ` + NotAWord + `])?)?`
 	verbWrite = `(^|\x00)(mv|rm|tee|dd|truncate|patch|shred)\b[^\x00]*`
 	// sedWrite は最初の `-i` で決め打ちする。しないと `-i` が出るたびに末尾まで読み直し、手数が長さの 2 乗に増える。
-	sedWrite = `(^|\x00)sed\b(?>[^\x00]*?[ \x01](-[A-Za-z]*?i|--i))[^\x00]*`
+	sedWrite = `(^|\x00)sed\b(?:[^\x00]*?[ \x01](-[A-Za-z]*?i|--i))[^\x00]*`
 	// WriteVerbs は場所の前に置く書き込みの形（リダイレクト・名指しを書き換えるコマンド・sed -i）。
 	WriteVerbs = `(` + redirect + `|` + verbWrite + `|` + sedWrite + `)`
 
@@ -59,13 +63,13 @@ const (
 	inWord     = `[^ \x00]*`
 
 	// term は名前がそこで終わる形、end は区切りが続くかそこで終わる形。語の中の目印も終わりに数える。
-	term = `(?:[ ` + NotAWord + `]|$)`
-	end  = `(?:[\\/ ` + NotAWord + `]|$)`
+	term = `(?:[ ` + NotAWord + `]|` + eol + `)`
+	end  = `(?:[\\/ ` + NotAWord + `]|` + eol + `)`
 
 	// 最後の引数（行き先）だけに当てる終わり。行き先のあとに回した選択肢を飛ばし、引数の並びの終わり
 	// （文字列の終わり・コマンドの切れ目・後ろのリダイレクト）に届く形に絞る。
 	copyOptions = `(?: (?:` + valued + ` (?:(?:[^- \x00][^ \x00]*)?|` + dirWord + `)|` + dashNotDir + `))*(?: --)?`
-	copyStop    = `(?:$|\x00| (?:[0-9]+ |\{\w+\} )?&?[<>])`
+	copyStop    = `(?:` + eol + `|\x00| (?:[0-9]+ |\{\w+\} )?&?[<>])`
 	copyTerm    = copyOptions + copyStop
 	copyTail    = `[^ \x00]*` + copyTerm
 	copyEnd     = `(?:[\\/]` + copyTail + `|` + copyTerm + `)`
@@ -134,11 +138,11 @@ func HolderRegex(directory, names string, namedOnly bool) string {
 		flag = ""
 	}
 	dest := directory + dirTail
-	before := `(?>(?: ` + arg + `)*? (?:` + source + flag + `) )` +
+	before := `(?:(?: ` + arg + `)*? (?:` + source + flag + `) )` +
 		`(?:` + arg + ` )*(?:--(?: [^ \x00]*)* )?` + dest + copyTerm
-	after := `(?: ` + arg + `)* --(?>(?: [^ \x00]*)*? ` + source + ` )(?:[^ \x00]* )*` + dest + copyTerm
-	targetAfter := `(?>[^\x00]*? ` + source + ` )(?:[^\x00]* )?` + targetFlag + dest + `(?:[ \x00]|$)`
-	targetBefore := `(?>[^\x00]*? ` + targetFlag + dest + ` )(?:[^\x00]* )?` + source + `(?:[ \x00]|$)`
+	after := `(?: ` + arg + `)* --(?:(?: [^ \x00]*)*? ` + source + ` )(?:[^ \x00]* )*` + dest + copyTerm
+	targetAfter := `(?:[^\x00]*? ` + source + ` )(?:[^\x00]* )?` + targetFlag + dest + `(?:[ \x00]|` + eol + `)`
+	targetBefore := `(?:[^\x00]*? ` + targetFlag + dest + ` )(?:[^\x00]* )?` + source + `(?:[ \x00]|` + eol + `)`
 	forms := strings.Join([]string{before, after, targetAfter, targetBefore}, "|")
 	return folded(holdName + `(?:` + forms + `)`)
 }
@@ -214,9 +218,9 @@ func projectHomeClause(projectHome string, f form) string {
 		return ""
 	}
 	if f == copyForm {
-		return inWord + strings.Join(parts, pyre.AnySeparator) + copyEnd
+		return inWord + strings.Join(parts, pathmatch.AnySeparator) + copyEnd
 	}
-	return strings.Join(parts, pyre.AnySeparator) + end
+	return strings.Join(parts, pathmatch.AnySeparator) + end
 }
 
 // projectHomeGlob は ccnavi ディレクトリの下を、名指しのツールで止める glob（`*/.ccnavi/*`）。
@@ -232,12 +236,12 @@ func homeName(projectHome string) string {
 	return strings.Trim(ospath.Slashed(projectHome), "/")
 }
 
-// escapedParts は "/" で割った空でない節を、pyre.Escape で式の字として読めるようにする。
+// escapedParts は "/" で割った空でない節を、regexp.QuoteMeta で式の字として読めるようにする。
 func escapedParts(name string) []string {
 	var out []string
 	for _, p := range strings.Split(name, "/") {
 		if p != "" {
-			out = append(out, pyre.Escape(p))
+			out = append(out, regexp.QuoteMeta(p))
 		}
 	}
 	return out
@@ -257,9 +261,9 @@ func binaryClause(binPath string, f form) string {
 		sh := joinEscaped(parts[max(len(parts)-2, 0):])
 		home := ""
 		if len(parts) >= 3 {
-			home = pyre.Escape(parts[len(parts)-3]) + pyre.AnySeparator
+			home = regexp.QuoteMeta(parts[len(parts)-3]) + pathmatch.AnySeparator
 		}
-		built := home + `bin` + pyre.AnySeparator + buildDir
+		built := home + `bin` + pathmatch.AnySeparator + buildDir
 		if f == copyForm {
 			var onPathCopy string
 			for _, p := range pathSpellings(binPath, copyForm) {
@@ -299,9 +303,9 @@ func pathSpellings(launcher string, f form) []string {
 		spelled := joinEscaped(every[max(len(every)-3, 0):])
 		switch {
 		case len(every) <= 3 && f == copyForm:
-			spelled = `(?:[^ \x00]*[^\w.~ \x00-])?` + pyre.AnySeparator + spelled
+			spelled = `(?:[^ \x00]*[^\w.~ \x00-])?` + pathmatch.AnySeparator + spelled
 		case len(every) <= 3:
-			spelled = `(?:^|[^\w.~-])` + pyre.AnySeparator + spelled
+			spelled = `(?:^|[^\w.~-])` + pathmatch.AnySeparator + spelled
 		case f == copyForm:
 			spelled = inWord + spelled
 		}
@@ -320,12 +324,12 @@ func binaryHolders(binPath string) []holder {
 		return nil
 	}
 	n := len(parts)
-	found := []holder{{Under(pyre.Escape(parts[n-2])), pyre.Escape(parts[n-1])}}
+	found := []holder{{Under(regexp.QuoteMeta(parts[n-2])), regexp.QuoteMeta(parts[n-1])}}
 	if parts[n-1] == platformtag.LauncherName && n >= 3 {
-		home := pyre.Escape(parts[n-3])
+		home := regexp.QuoteMeta(parts[n-3])
 		found = append(found,
-			holder{Under(home + pyre.AnySeparator + `bin`), buildDir},
-			holder{Under(home), "bin|" + pyre.Escape(parts[n-2])})
+			holder{Under(home + pathmatch.AnySeparator + `bin`), buildDir},
+			holder{Under(home), "bin|" + regexp.QuoteMeta(parts[n-2])})
 	}
 	return found
 }
@@ -349,9 +353,9 @@ func splitSeps(path string) []string {
 func joinEscaped(parts []string) string {
 	out := make([]string, len(parts))
 	for i, p := range parts {
-		out[i] = pyre.Escape(p)
+		out[i] = regexp.QuoteMeta(p)
 	}
-	return strings.Join(out, pyre.AnySeparator)
+	return strings.Join(out, pathmatch.AnySeparator)
 }
 
 // spelled はパスを、区切りをどちらの表記でも当てる形にする。
@@ -381,7 +385,7 @@ func movedHolders(root, projectHome string, commonFiles []string) []holder {
 		for _, name := range sortedSet(path, ospath.Realpath(path)) {
 			directory, base := ospath.Dirname(name), ospath.Basename(name)
 			if directory != "" && base != "" {
-				found = append(found, holder{Under(spelled(directory)), pyre.Escape(base)})
+				found = append(found, holder{Under(spelled(directory)), regexp.QuoteMeta(base)})
 			}
 		}
 	}
@@ -403,13 +407,13 @@ func movedHolders(root, projectHome string, commonFiles []string) []holder {
 		if len(parts) == 0 {
 			continue
 		}
-		top = append(top, pyre.Escape(parts[0]))
+		top = append(top, regexp.QuoteMeta(parts[0]))
 		joined := pyfmt.Lower(strings.Join(parts, "/"))
 		if slices.ContainsFunc(homes, func(h string) bool { return strings.HasPrefix(joined, h+"/") }) {
 			continue
 		}
 		for k := 1; k < len(parts); k++ {
-			found = append(found, holder{Under(joinEscaped(parts[:k])), pyre.Escape(parts[k])})
+			found = append(found, holder{Under(joinEscaped(parts[:k])), regexp.QuoteMeta(parts[k])})
 		}
 	}
 	// 3. ルートを指す行き先（`.` とルートの絶対パス）と top の名前で、ルートの組を作る。
@@ -462,7 +466,7 @@ func commonLayerRegex(root string, commonFiles []string) string {
 	if root != "" {
 		bases = sortedSet(ospath.Realpath(root), ospath.Abspath(root))
 	}
-	worktrees := `(?:` + pyre.AnySeparator + spelled(tree.WorktreesDir) + pyre.AnySeparator + `[^\\/]+)?`
+	worktrees := `(?:` + pathmatch.AnySeparator + spelled(tree.WorktreesDir) + pathmatch.AnySeparator + `[^\\/]+)?`
 	var alternatives []string
 	for _, path := range commonFiles {
 		if path == "" {
@@ -474,7 +478,7 @@ func commonLayerRegex(root string, commonFiles []string) string {
 		}
 		if rel != "" {
 			for _, b := range bases {
-				alternatives = append(alternatives, spelled(b)+worktrees+pyre.AnySeparator+spelled(rel))
+				alternatives = append(alternatives, spelled(b)+worktrees+pathmatch.AnySeparator+spelled(rel))
 			}
 			continue
 		}
@@ -485,16 +489,16 @@ func commonLayerRegex(root string, commonFiles []string) string {
 	if len(alternatives) == 0 {
 		return ""
 	}
-	return folded("^(?:" + strings.Join(alternatives, "|") + ")$")
+	return folded("^(?:" + strings.Join(alternatives, "|") + ")" + eol)
 }
 
 // recordsPlaces は記録と state の既定の置き場（config.DefaultLog・DefaultState）と、クローズしたチケットの退避
 // （config.ArchiveName）を、名指しのツール（解決済みの絶対パス）に当てる表記。
 var recordsPlaces = func() string {
 	stem, ext := ospath.Splitext(ospath.Basename(config.DefaultLog))
-	return pyre.AnySeparator + pyre.Escape(ospath.Dirname(config.DefaultLog)) + pyre.AnySeparator +
-		`(?:` + pyre.Escape(stem) + `(?:\.[^\\/]*)?` + pyre.Escape(ext) + `$|(?:` +
-		pyre.Escape(ospath.Basename(config.DefaultState)) + `|` + pyre.Escape(config.ArchiveName) + `)(?:[\\/]|$))`
+	return pathmatch.AnySeparator + regexp.QuoteMeta(ospath.Dirname(config.DefaultLog)) + pathmatch.AnySeparator +
+		`(?:` + regexp.QuoteMeta(stem) + `(?:\.[^\\/]*)?` + regexp.QuoteMeta(ext) + eol + `|(?:` +
+		regexp.QuoteMeta(ospath.Basename(config.DefaultState)) + `|` + regexp.QuoteMeta(config.ArchiveName) + `)(?:[\\/]|` + eol + `))`
 }()
 
 // recordsRegex は記録と state の置き場を名指しのツールに当てる式。診断のフラグで動かした置き場にも当てる
@@ -506,12 +510,12 @@ func recordsRegex(logPath, stateDir string) string {
 		stem, ext := ospath.Splitext(base)
 		for _, where := range sortedSet(ospath.Abspath(directory), ospath.Realpath(directory)) {
 			alternatives = append(alternatives,
-				"^"+spelled(where)+pyre.AnySeparator+pyre.Escape(stem)+`(?:\.[^\\/]*)?`+pyre.Escape(ext)+"$")
+				"^"+spelled(where)+pathmatch.AnySeparator+regexp.QuoteMeta(stem)+`(?:\.[^\\/]*)?`+regexp.QuoteMeta(ext)+eol)
 		}
 	}
 	if stateDir != "" {
 		for _, where := range sortedSet(ospath.Abspath(stateDir), ospath.Realpath(stateDir)) {
-			alternatives = append(alternatives, "^"+spelled(where)+`(?:[\\/]|$)`)
+			alternatives = append(alternatives, "^"+spelled(where)+`(?:[\\/]|`+eol+`)`)
 		}
 	}
 	return folded("(?:" + strings.Join(alternatives, "|") + ")")
@@ -519,7 +523,7 @@ func recordsRegex(logPath, stateDir string) string {
 
 // GitDirPathRegex は `.git` の中（とワークツリーの `.git` ファイル）を名指しのツールに当てる式。前は区切りで閉じる
 // （`.gitignore`・`.github/` には当たらない）。名前の後ろの `.` と空白は Windows が開くときに落とすので、飛ばす。
-const GitDirPathRegex = `[\\/]\.git[. ]*(?:[\\/]|$)`
+const GitDirPathRegex = `[\\/]\.git[. ]*(?:[\\/]|` + eol + `)`
 
 const (
 	// `.git` の前に来てよいのは語の頭・引用がつないだ空白・区切り・`--opt=` の `=`（`repo.git/` や URL には当たらない）。
@@ -530,22 +534,22 @@ const (
 		`(?:[^ \x00\x01<]*[\\/=])?`
 	gitDDWrite = `(^|\x00)dd\b[^\x00]*[ \x01]of=(?:[^ \x00]*[\\/])?`
 	// sed -i は式（最初の選択肢でない語）を飛ばし、その後ろの語だけを書き先とみる。
-	sedScript   = `(?>(?: -[^ \x00]*)* [^- \x00][^ \x00]*)`
+	sedScript   = `(?:(?: -[^ \x00]*)* [^- \x00][^ \x00]*)`
 	sedInPlace  = `[ \x01](?:-[A-Za-z]*?i|--i)`
 	gitSedFile  = `[^\x00]*?[ \x01]` + gitDirPrefix + gitDirName
 	gitSedWrite = `(^|\x00)sed\b(?:` +
-		`(?>(?: -[^ \x00]*)*?` + sedInPlace + `[^ \x00]*(?: -[^ \x00]*)* [^- \x00][^ \x00]*)` +
+		`(?:(?: -[^ \x00]*)*?` + sedInPlace + `[^ \x00]*(?: -[^ \x00]*)* [^- \x00][^ \x00]*)` +
 		gitSedFile +
-		`|` + sedScript + `(?:(?>[^\x00]*?` + sedInPlace + `)` + gitSedFile +
-		`|(?>` + gitSedFile + `)[^\x00]*?` + sedInPlace + `))`
+		`|` + sedScript + `(?:(?:[^\x00]*?` + sedInPlace + `)` + gitSedFile +
+		`|(?:` + gitSedFile + `)[^\x00]*?` + sedInPlace + `))`
 	// gitFindWrite は開始点に `.git` を置き、消す・コマンドを走らせる述語を持つ find。読み切れない形は生の文字列に
 	// 当たるので、切れ目に生の `|` `;` `&` 改行も数え、`.git` の前後の引用符も許す。
 	gitFindWrite = `(?:^|[\x00|;&\n]) *find(?: -[HLP])*` +
-		`(?>(?: [^-!( \x00][^ \x00]*)*? (?:[^ \x00]*[\\/'\"])?\.git\.*(?:[\\/][^ \x00]*)?['\"]? )` +
+		`(?:(?: [^-!( \x00][^ \x00]*)*? (?:[^ \x00]*[\\/'\"])?\.git\.*(?:[\\/][^ \x00]*)?['\"]? )` +
 		`(?:[^\x00]*[ \x01])?(?:-delete|-exec|-execdir|-ok|-okdir)\b`
 	// gitXargsWrite は前のコマンドが `.git` を名指しし、xargs が書き込む動詞に渡す形（生の文字列でも当たる）。
 	gitXargsWrite = `(?:^|[\x00|;\n])` +
-		`(?>[^\x00|;\n]*?[ \x01\\/='\"]\.git\.*(?:[\\/ \x00\x01'\"]|$))` +
+		`(?:[^\x00|;\n]*?[ \x01\\/='\"]\.git\.*(?:[\\/ \x00\x01'\"]|` + eol + `))` +
 		`[^\x00|;\n]*(?:\x00|\|) *xargs\b[^\x00|;\n]*[ \x01'\"]` +
 		`(?:rm|mv|tee|dd|truncate|patch|shred|cp|ln|install)\b`
 	// gitRedirect は行き先の前置きに `>` をまたがせない（生の文字列で `>` ごとに尾を読み直すと長さの 2 乗になる）。

@@ -15,7 +15,6 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/turn"
@@ -154,8 +153,8 @@ var builtin = []*Gate{integrateGate, reviewConfirmGate}
 func Builtin() []*Gate { return slices.Clone(builtin) }
 
 type compiledCond struct {
-	pattern *pyre.Regexp
-	buts    []*pyre.Regexp
+	pattern *regexp.Regexp
+	buts    []*regexp.Regexp
 	keyed   bool
 }
 
@@ -168,7 +167,7 @@ func compile(c cond, label string) (compiledCond, error) {
 		return compiledCond{}, badGate("%s: %s", label, problem)
 	}
 	out := compiledCond{pattern: pattern}
-	_, out.keyed = pattern.Group(keyGroup)
+	out.keyed = pattern.SubexpIndex(keyGroup) >= 0
 	for _, text := range c.but {
 		got, problem := rules.CompileCondition("", text, label+" の but")
 		if got == nil {
@@ -227,15 +226,15 @@ func hits(c cond, label string, commands []string) ([]hit, error) {
 	}
 	for _, text := range commands {
 		for _, command := range strings.Split(text, shell.Sep) {
-			if command == "" || slices.ContainsFunc(cc.buts, func(b *pyre.Regexp) bool { return b.Search(command) }) {
+			if command == "" || slices.ContainsFunc(cc.buts, func(b *regexp.Regexp) bool { return b.MatchString(command) }) {
 				continue
 			}
-			for _, m := range cc.pattern.FindAll(command) {
+			for _, m := range cc.pattern.FindAllStringSubmatch(command, -1) {
 				if !cc.keyed {
 					add(hit{})
 					continue
 				}
-				raw, _ := m.Named(keyGroup)
+				raw := m[cc.pattern.SubexpIndex(keyGroup)]
 				add(hit{normalKey(raw), raw})
 			}
 		}

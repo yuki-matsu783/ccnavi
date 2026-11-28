@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
@@ -564,12 +564,16 @@ func readEntries(front *yaml.Map, name string) ([]Entry, []rules.Problem) {
 			}
 			// glob は区切りを `/` にそろえ、前後の `/` を落としてから式にする（Windows の書き方を同じ範囲として扱う）。
 			glob = strings.Trim(strings.ReplaceAll(glob, `\`, "/"), "/")
-			expression := regex
-			if expression == "" {
-				expression = "^" + pyre.TranslateGlob(glob)
+			// regex は文字列の先頭から当てる（`^` を書かなくても先頭で始まる）。
+			expression := "^(?:" + regex + ")"
+			if regex == "" {
+				expression = "^" + pathmatch.TranslateGlob(glob)
+			} else if _, err := rules.CompileIgnoreCase(regex); err != nil {
+				bad(where + " を式にできない: " + err.Error())
+				continue
 			}
 			// 大文字小文字を区別せずに組む。区別したい式は `(?-i:...)` で囲んで書く。
-			compiled, err := pyre.Compile(expression, pyre.IgnoreCase)
+			compiled, err := rules.CompileIgnoreCase(expression)
 			if err != nil {
 				bad(where + " を式にできない: " + err.Error())
 				continue
