@@ -14,7 +14,12 @@ import (
 // str() の文字列にする。
 func ToJSON(v any) any {
 	switch x := v.(type) {
-	case nil, bool, string, int, *big.Int, float64:
+	case nil, bool, string, int, *big.Int:
+		return x
+	case float64:
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return jsonKey(x)
+		}
 		return x
 	case *yaml.Map:
 		out := jsonobj.NewObject()

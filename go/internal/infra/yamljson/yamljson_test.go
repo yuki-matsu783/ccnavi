@@ -10,12 +10,12 @@ import (
 // 期待は、YAML を読んだ値を default=str で JSON にして読み直し、ASCII でない字をそのまま書いたもの。
 func TestToJSONMatchesExpected(t *testing.T) {
 	cases := map[string]string{
-		"{a: 1, 2: [x, 2001-01-02], true: null, ~: 1.5, .inf: b, 1.0: c}": `{"a": 1, "2": ["x", "2001-01-02"], "true": "c", "null": 1.5, "Infinity": "b"}`,
+		"{a: 1, 2: [x, 2001-01-02], true: null, ~: 1.5, .inf: b, 1.0: c}": `{"a":1,"2":["x","2001-01-02"],"true":"c","null":1.5,"Infinity":"b"}`,
 		"!!set {a: null}":           `"{'a'}"`,
 		"!!binary YQ==":             `"b'a'"`,
 		"2001-01-01 10:00:00+09:00": `"2001-01-01 10:00:00+09:00"`,
-		"[{x: .nan}]":               `[{"x": NaN}]`,
-		"{日本: [1, {b: -.inf}]}":     `{"日本": [1, {"b": -Infinity}]}`,
+		"[{x: .nan}]":               `[{"x":"NaN"}]`,
+		"{日本: [1, {b: -.inf}]}":     `{"日本":[1,{"b":"-Infinity"}]}`,
 	}
 	for src, want := range cases {
 		v, err := yaml.Load(src)

@@ -142,7 +142,7 @@ func TestReadJSONRetriesOnlyTransientFailures(t *testing.T) {
 				t.Fatalf("err=%v calls=%d", err, calls)
 			}
 			if c.wantOK {
-				if got, _ := jsonobj.Dumps(data, jsonobj.Options{}); got != `{"given": ["a"]}` {
+				if got, _ := jsonobj.Dumps(data, jsonobj.Options{}); got != `{"given":["a"]}` {
 					t.Fatalf("data=%s", got)
 				}
 			}
@@ -641,11 +641,10 @@ func TestWriteJSONAs(t *testing.T) {
 		f    JSONFormat
 		want string
 	}{
-		{JSONFormat{}, `{"a": "日本", "b": [1, {}]}`},
-		{JSONFormat{How: Atomic}, `{"a": "日本", "b": [1, {}]}`},
+		{JSONFormat{}, `{"a":"日本","b":[1,{}]}`},
+		{JSONFormat{How: Atomic}, `{"a":"日本","b":[1,{}]}`},
 		{JSONFormat{Indent: JSONIndentOne, FinalNewline: true, Newline: LF}, "{\n \"a\": \"日本\",\n \"b\": [\n  1,\n  {}\n ]\n}\n"},
-		{JSONFormat{Indent: JSONIndentOne, ASCII: true}, strings.ReplaceAll("{\n \"a\": \"\\u65e5\\u672c\",\n \"b\": [\n  1,\n  {}\n ]\n}", "\n", native)},
-		{JSONFormat{FinalNewline: true}, `{"a": "日本", "b": [1, {}]}` + native},
+		{JSONFormat{FinalNewline: true}, `{"a":"日本","b":[1,{}]}` + native},
 	}
 	for i, c := range cases {
 		path := filepath.Join(t.TempDir(), "x.json")

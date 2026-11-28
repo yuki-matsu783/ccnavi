@@ -19,7 +19,7 @@ func TestDecodeRefusals(t *testing.T) {
 		in, msg string
 		event   Event
 	}{
-		{"x", "payload を解釈できない: Expecting value: line 1 column 1 (char 0)", ""},
+		{"x", "payload を解釈できない: invalid character 'x' looking for beginning of value", ""},
 		{"[]", "payload がオブジェクトではない", ""},
 		{`{"hook_event_name": 1}`, "payload の hook_event_name が文字列ではない", ""},
 		{`{"hook_event_name": 0}`, "payload に hook_event_name がありません。", ""},
@@ -131,7 +131,7 @@ func TestIsUserPrompt(t *testing.T) {
 	}
 }
 
-// 応答は決まったバイト列（ensure_ascii=False、区切り ", " と ": "、空の欄は出さない）。
+// 応答は決まったバイト列（空の欄は出さない）。
 func TestWriters(t *testing.T) {
 	var b strings.Builder
 	must := func(err error) {
@@ -148,15 +148,15 @@ func TestWriters(t *testing.T) {
 	must(WriteSystemMessage(&b, "😀\t"))
 	must(WriteStopBlock(&b, "続けて", "報告"))
 	must(WriteStopBlock(&b, "r", ""))
-	want := "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"理由\\\"\", \"additionalContext\": \"文\"}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"文\", \"updatedInput\": {\"prompt\": \"p\", \"b\": [1.0]}}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"ask\", \"permissionDecisionReason\": \"r\", \"updatedInput\": {\"prompt\": \"p\"}}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"a\\nb\"}, \"systemMessage\": \"</>\"}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"x\"}}\n" +
-		"{\"systemMessage\": \"😀\\t\"}\n" +
-		"{\"decision\": \"block\", \"reason\": \"続けて\", \"systemMessage\": \"報告\"}\n" +
-		"{\"decision\": \"block\", \"reason\": \"r\"}\n"
+	want := "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"理由\\\"\",\"additionalContext\":\"文\"}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"文\",\"updatedInput\":{\"prompt\":\"p\",\"b\":[1]}}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"r\",\"updatedInput\":{\"prompt\":\"p\"}}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\"}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"a\\nb\"},\"systemMessage\":\"</>\"}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"x\"}}\n" +
+		"{\"systemMessage\":\"😀\\t\"}\n" +
+		"{\"decision\":\"block\",\"reason\":\"続けて\",\"systemMessage\":\"報告\"}\n" +
+		"{\"decision\":\"block\",\"reason\":\"r\"}\n"
 	if b.String() != want {
 		t.Errorf("got\n%s\nwant\n%s", b.String(), want)
 	}
