@@ -12,7 +12,7 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/approval/wap"
 	"ccnavi/internal/tickets/model/ticket"
@@ -260,13 +260,13 @@ func TestMatchesGolden(t *testing.T) {
 func writeMarks(t *testing.T, dir string) {
 	t.Helper()
 	for _, failed := range []string{
-		marks.WriteMark(dir, "i0001", 1, marks.Requested, pyjson.NewObject("by", "cli", "名", "値")),
-		marks.WriteMark(dir, "i0001", 1, marks.Reviewed, pyjson.NewObject("at", "given", "by", "decide")),
-		marks.WriteMark(dir, "i0001", 2, marks.Pending, pyjson.NewObject("review", true)),
-		marks.WriteParent(dir, "i0001", marks.Ready, pyjson.NewObject("mr", 7)),
-		marks.WriteRecord(dir, "i0001", "i0001-01-01", marks.Risk, pyjson.NewObject("points", 3, "level", "中")),
-		marks.AddLedger(dir, "i0001", []*pyjson.Object{pyjson.NewObject("key", "u/7#t1", "version", 1), pyjson.NewObject("key", "u/7#t2", "at", "kept")}),
-		marks.AddLedger(dir, "i0001", []*pyjson.Object{pyjson.NewObject("key", "u/7#t1", "version", 2)}),
+		marks.WriteMark(dir, "i0001", 1, marks.Requested, jsonobj.NewObject("by", "cli", "名", "値")),
+		marks.WriteMark(dir, "i0001", 1, marks.Reviewed, jsonobj.NewObject("at", "given", "by", "decide")),
+		marks.WriteMark(dir, "i0001", 2, marks.Pending, jsonobj.NewObject("review", true)),
+		marks.WriteParent(dir, "i0001", marks.Ready, jsonobj.NewObject("mr", 7)),
+		marks.WriteRecord(dir, "i0001", "i0001-01-01", marks.Risk, jsonobj.NewObject("points", 3, "level", "中")),
+		marks.AddLedger(dir, "i0001", []*jsonobj.Object{jsonobj.NewObject("key", "u/7#t1", "version", 1), jsonobj.NewObject("key", "u/7#t2", "at", "kept")}),
+		marks.AddLedger(dir, "i0001", []*jsonobj.Object{jsonobj.NewObject("key", "u/7#t1", "version", 2)}),
 	} {
 		if failed != "" {
 			t.Fatal(failed)
@@ -277,7 +277,7 @@ func writeMarks(t *testing.T, dir string) {
 // toPlain は JSON の値を encoding/json で読んだ形（数は float64、マップは map[string]any）にする。
 func toPlain(v any) any {
 	switch x := v.(type) {
-	case *pyjson.Object:
+	case *jsonobj.Object:
 		if x == nil {
 			return nil
 		}

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
@@ -19,8 +19,8 @@ import (
 // JSONVersion は --templates の JSON の版。
 const JSONVersion = 1
 
-func problemJSON(p rules.Problem) *pyjson.Object {
-	return pyjson.NewObject("severity", string(p.Severity), "detail", p.Detail)
+func problemJSON(p rules.Problem) *jsonobj.Object {
+	return jsonobj.NewObject("severity", string(p.Severity), "detail", p.Detail)
 }
 
 func problemsJSON(list []rules.Problem) []any {
@@ -38,13 +38,13 @@ func itemsJSON(list []Item, first int) []any {
 		for k, n := range item.After {
 			after[k] = n
 		}
-		out = append(out, pyjson.NewObject("index", i+1, "number", first+i, "type", item.Type,
+		out = append(out, jsonobj.NewObject("index", i+1, "number", first+i, "type", item.Type,
 			"review", needJSON(item.Review), "deferred", item.Deferred, "after", after))
 	}
 	return out
 }
 
-func flowJSON(index int, body *yaml.Map) *pyjson.Object {
+func flowJSON(index int, body *yaml.Map) *jsonobj.Object {
 	nodes, _ := body.List("nodes")
 	kinds := map[string]int{}
 	for _, node := range nodes {
@@ -61,13 +61,13 @@ func flowJSON(index int, body *yaml.Map) *pyjson.Object {
 		names = append(names, k)
 	}
 	slices.Sort(names)
-	types := pyjson.NewObject()
+	types := jsonobj.NewObject()
 	for _, k := range names {
 		types.Set(k, kinds[k])
 	}
 	connections, _ := body.List("connections")
 	name, _ := body.String("name")
-	return pyjson.NewObject("index", index, "name", name, "nodes", len(nodes),
+	return jsonobj.NewObject("index", index, "name", name, "nodes", len(nodes),
 		"connections", len(connections), "node_types", types)
 }
 
@@ -75,11 +75,11 @@ func droppedJSON(e *Entry) any {
 	if e.dropped == dropNone {
 		return nil
 	}
-	return pyjson.NewObject("reason", string(e.dropped), "detail", e.droppedDetail)
+	return jsonobj.NewObject("reason", string(e.dropped), "detail", e.droppedDetail)
 }
 
 // EntryJSON は画面がそのまま描ける 1 本分の答え。
-func EntryJSON(e *Entry) *pyjson.Object {
+func EntryJSON(e *Entry) *jsonobj.Object {
 	t := e.Template
 	description, when := "", ""
 	plan, feedback, flows := []any{}, []any{}, []any{}
@@ -90,25 +90,25 @@ func EntryJSON(e *Entry) *pyjson.Object {
 			flows = append(flows, flowJSON(i, t.Flows[i]))
 		}
 	}
-	return pyjson.NewObject("name", e.Name, "layer", e.Layer, "path", e.Rel, "sha", e.SHA, "valid", t != nil,
+	return jsonobj.NewObject("name", e.Name, "layer", e.Layer, "path", e.Rel, "sha", e.SHA, "valid", t != nil,
 		"description", description, "when", when, "plan", plan, "feedback", feedback,
 		"has_flows", t != nil && len(t.Flows) > 0, "flows", flows,
 		"effective", e.effective, "usable", e.usable(), "dropped", droppedJSON(e), "writable", e.writable,
 		"problems", problemsJSON(e.Problems()))
 }
 
-func layerJSON(l *LayerRead) *pyjson.Object {
+func layerJSON(l *LayerRead) *jsonobj.Object {
 	entries := []any{}
 	for _, e := range l.Entries {
 		entries = append(entries, EntryJSON(e))
 	}
-	return pyjson.NewObject("name", l.Name, "path", l.rel, "exists", l.exists, "unreadable", l.Unreadable,
+	return jsonobj.NewObject("name", l.Name, "path", l.rel, "exists", l.exists, "unreadable", l.Unreadable,
 		"writable", l.writable, "problems", problemsJSON(l.problems), "templates", entries)
 }
 
 // AsJSON は ccnavi --templates --json の答え。templates は共通 + layer の統合結果（共通の側は統合結果のフェーズ
 // 定義で検査し直す。keywords で絞る）、layers は各設定の生の中身、sums は設定ごとの統合結果の索引。
-func AsJSON(conf *config.Settings, root string, s *Scan, layer string, keywords []string) *pyjson.Object {
+func AsJSON(conf *config.Settings, root string, s *Scan, layer string, keywords []string) *jsonobj.Object {
 	chosen := []any{}
 	for _, e := range s.checked(conf, root, layer) {
 		if Matches(e, keywords) {
@@ -123,10 +123,10 @@ func AsJSON(conf *config.Settings, root string, s *Scan, layer string, keywords 
 	for _, l := range s.layers {
 		rows := []any{}
 		for _, e := range s.adopted(l.Name) {
-			rows = append(rows, pyjson.NewObject("name", e.Name, "layer", e.Layer, "effective", e.effective,
+			rows = append(rows, jsonobj.NewObject("name", e.Name, "layer", e.Layer, "effective", e.effective,
 				"dropped", droppedJSON(e)))
 		}
-		sums = append(sums, pyjson.NewObject("name", l.Name, "layers", []any{config.LayerCommon, l.Name},
+		sums = append(sums, jsonobj.NewObject("name", l.Name, "layers", []any{config.LayerCommon, l.Name},
 			"templates", rows))
 	}
 	counts := map[rules.Severity]int{}
@@ -137,7 +137,7 @@ func AsJSON(conf *config.Settings, root string, s *Scan, layer string, keywords 
 	for i, k := range keywords {
 		words[i] = k
 	}
-	return pyjson.NewObject("version", JSONVersion, "root", root, "layer", layer, "keywords", words,
+	return jsonobj.NewObject("version", JSONVersion, "root", root, "layer", layer, "keywords", words,
 		"templates", chosen, "layers", layers, "sums", sums,
 		"errors", counts[rules.Error], "warns", counts[rules.Warn], "infos", counts[rules.Info])
 }
@@ -172,7 +172,7 @@ func UsableCount(conf *config.Settings, root string, s *Scan, layer string) int 
 // CheckFile は任意のパスのテンプレートを検査した答え（--templates --check-file）。書かない。名前の期待値は
 // ファイル名から拡張子を除いたもの。data は読んだ中身の写し（読めなければ null）で、呼び手が「書こうとした
 // 中身を実行ファイルがそのまま読んだか」を見るのに使う。types はこの設定で使えるフェーズ定義。
-func CheckFile(conf *config.Settings, root, path, layer string) *pyjson.Object {
+func CheckFile(conf *config.Settings, root, path, layer string) *jsonobj.Object {
 	base, stem := stemOf(path)
 	types := TypesFor(conf, root, layer)
 	var defs []*phases.PhaseType
@@ -182,9 +182,9 @@ func CheckFile(conf *config.Settings, root, path, layer string) *pyjson.Object {
 	slices.SortFunc(defs, func(a, b *phases.PhaseType) int { return strings.Compare(a.ID, b.ID) })
 	listed := []any{}
 	for _, p := range defs {
-		listed = append(listed, pyjson.NewObject("id", p.ID, "title", p.Title, "kind", string(p.Kind), "review", p.Review))
+		listed = append(listed, jsonobj.NewObject("id", p.ID, "title", p.Title, "kind", string(p.Kind), "review", p.Review))
 	}
-	answer := pyjson.NewObject("version", JSONVersion, "ok", true, "layer", layer, "name", stem, "sha", "",
+	answer := jsonobj.NewObject("version", JSONVersion, "ok", true, "layer", layer, "name", stem, "sha", "",
 		"valid", false, "problems", []any{}, "data", nil, "plans", []any{}, "types", listed)
 	raw, why := flow.ReadBytes(path, "")
 	if raw == nil {

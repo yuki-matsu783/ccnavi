@@ -1,6 +1,6 @@
 package ticket
 
-import "ccnavi/internal/infra/pyjson"
+import "ccnavi/internal/infra/jsonobj"
 
 // WorktreeState は承認した子のワークツリーの計画の状態。拡張は WorktreeCreate だけを実行する。
 type WorktreeState string
@@ -25,7 +25,7 @@ type WorktreePlan struct {
 }
 
 // JSON は承認の JSON の worktrees に載せる形（キーの順も拡張との契約）。
-func (p WorktreePlan) JSON() *pyjson.Object {
-	return pyjson.NewObject("ticket", p.Ticket, "parent", p.Parent, "path", p.Path, "branch", p.Branch,
+func (p WorktreePlan) JSON() *jsonobj.Object {
+	return jsonobj.NewObject("ticket", p.Ticket, "parent", p.Parent, "path", p.Path, "branch", p.Branch,
 		"base", p.Base, "state", string(p.State))
 }

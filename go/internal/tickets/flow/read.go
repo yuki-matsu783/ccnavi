@@ -12,9 +12,9 @@ import (
 	"sort"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
@@ -166,8 +166,8 @@ const (
 	markOther    markKind = "other"
 )
 
-func marked(kind markKind, kv ...any) *pyjson.Object {
-	return pyjson.NewObject(append([]any{jsonMark, string(kind)}, kv...)...)
+func marked(kind markKind, kv ...any) *jsonobj.Object {
+	return jsonobj.NewObject(append([]any{jsonMark, string(kind)}, kv...)...)
 }
 
 // AsJSON は読めた中身を JSON に載せる形にする（--lint --json --flow の flow.data）。拡張のフロー編集画面は
@@ -206,7 +206,7 @@ func AsJSON(v any) any {
 		return out
 	case *yaml.Map:
 		if keys, ok := x.StringKeys(); ok && !x.Has(jsonMark) {
-			out := pyjson.NewObject()
+			out := jsonobj.NewObject()
 			for _, k := range keys {
 				out.Set(k, AsJSON(x.Get(k)))
 			}

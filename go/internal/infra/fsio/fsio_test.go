@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // noSleep は打ち直しの待ちを消す。
@@ -142,7 +142,7 @@ func TestReadJSONRetriesOnlyTransientFailures(t *testing.T) {
 				t.Fatalf("err=%v calls=%d", err, calls)
 			}
 			if c.wantOK {
-				if got, _ := pyjson.Dumps(data, pyjson.Options{}); got != `{"given": ["a"]}` {
+				if got, _ := jsonobj.Dumps(data, jsonobj.Options{}); got != `{"given": ["a"]}` {
 					t.Fatalf("data=%s", got)
 				}
 			}
@@ -159,7 +159,7 @@ func TestReadJSONSeparatesMissingFromBroken(t *testing.T) {
 	broken := filepath.Join(dir, "broken.json")
 	os.WriteFile(broken, []byte("{ not json"), 0o644)
 	_, err = ReadJSON(broken)
-	var syntax *pyjson.DecodeError
+	var syntax *jsonobj.DecodeError
 	if !errors.As(err, &syntax) || errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("壊れているは DecodeError: %v", err)
 	}
@@ -632,7 +632,7 @@ func TestUnixSeconds(t *testing.T) {
 
 // 期待は json.dumps(d, ensure_ascii=…, indent=…) に "\n" を足し、改行の指定つきで書いたバイト列。
 func TestWriteJSONAs(t *testing.T) {
-	data := pyjson.NewObject("a", "日本", "b", []any{1, pyjson.NewObject()})
+	data := jsonobj.NewObject("a", "日本", "b", []any{1, jsonobj.NewObject()})
 	native := "\n"
 	if ospath.Windows {
 		native = "\r\n"

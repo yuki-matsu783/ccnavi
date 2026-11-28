@@ -6,7 +6,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/lifecycle/treegate"
 	"ccnavi/internal/tickets/sync/mirror"
@@ -56,7 +56,7 @@ func IsSHA(value string) bool {
 // その場合だけ、ミラー側が動いたもの（kindMirror）を見る。ワークスペースの親では、共通設定が本体なので、ずれとは言わない。
 //
 // ccnavi 自身の置き場（承認済みチケットと提案）だけを変えたコミットは、動いたと数えない。依頼のマーカーはそこに置かれ、親のブランチにコミットされる。数えると、依頼の直後に必ず動いたことになってしまうため。
-func MovedDetail(conf *config.Settings, requested *pyjson.Object, head string, changed []string, listed, project bool) Moved {
+func MovedDetail(conf *config.Settings, requested *jsonobj.Object, head string, changed []string, listed, project bool) Moved {
 	recorded := markText(requested, "head")
 	if recorded == "" {
 		// 記録が無ければ照合できない。通すと依頼の後のコミットが全部「ユーザが見たもの」になる。
@@ -92,7 +92,7 @@ func seenPaths(conf *config.Settings, paths []string) []string {
 
 // MovedInTree は、MovedDetail を親のワークツリーの git から読んで決める。動いていなくても、親のブランチの HEAD が push されていなければ止める。
 // ユーザがマージで見るのはリモートの HEAD のため。push の判定でも、置き場は数えない。
-func MovedInTree(conf *config.Settings, treeRoot string, requested *pyjson.Object, project bool) Moved {
+func MovedInTree(conf *config.Settings, treeRoot string, requested *jsonobj.Object, project bool) Moved {
 	head := git.Head(treeRoot, git.Options{Timeout: git.ReviewTimeout})
 	if head == "" {
 		return Moved{Text: msgHeadUnread}

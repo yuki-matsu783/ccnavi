@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/host"
 )
 
@@ -20,7 +20,7 @@ func defaultConf(t *testing.T) *config.Settings {
 	return conf
 }
 
-func obj(kv ...any) *pyjson.Object { return pyjson.NewObject(kv...) }
+func obj(kv ...any) *jsonobj.Object { return jsonobj.NewObject(kv...) }
 
 // 取得した結果を拒むときは、読めなかった理由の 1 行だけを出す。「結果にマージリクエストが無い」は、読めた結果に
 // mr が無いときだけ（読めなかったときにまで出すと、理由の後ろに誤った 2 行目が付く）。
@@ -38,7 +38,7 @@ func TestMatching(t *testing.T) {
 	const noMR = "ccnavi: 結果にマージリクエストがありません。\n"
 	cases := []struct {
 		name, path string
-		mark       *pyjson.Object
+		mark       *jsonobj.Object
 		ok         bool
 		said       string
 	}{
@@ -66,7 +66,7 @@ func TestMatching(t *testing.T) {
 // 照合できない依頼の記録（ホストか番号が無い）では通さない（別の MR のスレッドでレビュー済みにできる）。
 func TestMatchingProblems(t *testing.T) {
 	result := &host.Result{Host: host.GitHub, MR: &host.MergeRequest{Number: 7, URL: "u"}}
-	for _, mark := range []*pyjson.Object{obj("mr", 7), obj("host", "github"), obj()} {
+	for _, mark := range []*jsonobj.Object{obj("mr", 7), obj("host", "github"), obj()} {
 		if got := MatchingProblems(result, mark); len(got) != 1 || !strings.Contains(got[0], "依頼し直してください") {
 			t.Errorf("%v: %v", mark.Keys(), got)
 		}
@@ -126,7 +126,7 @@ func TestMovedDetail(t *testing.T) {
 	b := strings.Repeat("b", 40)
 	cases := []struct {
 		name    string
-		mark    *pyjson.Object
+		mark    *jsonobj.Object
 		head    string
 		changed []string
 		listed  bool
@@ -189,7 +189,7 @@ func TestReviewedMark(t *testing.T) {
 		{"", "", "T", `{"mr": 7, "accepted": ["u1"], "at": "T"}`},
 	}
 	for _, c := range cases {
-		got, _ := pyjson.Dumps(ReviewedMark(7, []string{"u1"}, c.account, c.route, c.stamp), pyjson.Options{})
+		got, _ := jsonobj.Dumps(ReviewedMark(7, []string{"u1"}, c.account, c.route, c.stamp), jsonobj.Options{})
 		if got != c.want {
 			t.Errorf("%+v: %s", c, got)
 		}

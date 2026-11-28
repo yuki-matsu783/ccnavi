@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/model/useronly"
 )
 
@@ -94,7 +94,7 @@ func (c *Checker) loadReported(session string) reported {
 		}
 		return none
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
 		return none
 	}
@@ -113,7 +113,7 @@ func (c *Checker) saveReported(session string, keys map[string]bool, announced b
 	if c.State == "" {
 		return
 	}
-	body := pyjson.NewObject(keyReported, sorted(keys), keyCaptured, true, keyAnnounce, announced)
+	body := jsonobj.NewObject(keyReported, sorted(keys), keyCaptured, true, keyAnnounce, announced)
 	if failed := fsio.WriteJSON(statePath(c.State, session, reportedSuffix), body); failed != "" {
 		fmt.Fprintf(c.Stderr, "ccnavi: 実行後チェックの記録を保存できませんでした: %s\n", failed)
 	}
@@ -146,7 +146,7 @@ func (c *Checker) saveAccepted(session string, accepted map[string]string) {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	body := pyjson.NewObject()
+	body := jsonobj.NewObject()
 	for _, k := range keys {
 		body.Set(k, accepted[k])
 	}
@@ -188,14 +188,14 @@ func (c *Checker) loadTurn(session string) turn {
 		}
 		return none
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
 		return none
 	}
 	if _, ok := obj.Value(keyBaseline).([]any); !ok {
 		return none
 	}
-	recorded, ok := obj.Value(keyHeads).(*pyjson.Object)
+	recorded, ok := obj.Value(keyHeads).(*jsonobj.Object)
 	if !ok {
 		return none
 	}
@@ -216,11 +216,11 @@ func (c *Checker) saveTurn(session string, baseline map[string]bool, h heads) {
 	keys = keys[:min(len(keys), baselineLimit)]
 	tops := slices.Clone(h.order)
 	sort.Strings(tops)
-	recorded := pyjson.NewObject()
+	recorded := jsonobj.NewObject()
 	for _, top := range tops {
 		recorded.Set(top, h.sha[top])
 	}
-	body := pyjson.NewObject(keyBaseline, keys, keyHeads, recorded)
+	body := jsonobj.NewObject(keyBaseline, keys, keyHeads, recorded)
 	if failed := fsio.WriteJSON(statePath(c.State, session, turnSuffix), body); failed != "" {
 		fmt.Fprintf(c.Stderr, "ccnavi: %sの基準を保存できませんでした: %s\n", useronly.TurnDefined, failed)
 	}

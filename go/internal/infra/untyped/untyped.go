@@ -13,7 +13,7 @@ import (
 	"unicode"
 )
 
-// Items は順序つきの map。yaml.Map と pyjson.Object が満たす。
+// Items は順序つきの map。yaml.Map と jsonobj.Object が満たす。
 type Items interface {
 	Len() int
 	All() iter.Seq2[any, any]

@@ -6,8 +6,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/marks"
@@ -40,7 +40,7 @@ type Judged struct {
 	Gathered *agree.Gathered
 	Text     string
 	Digest   string
-	Mismatch *pyjson.Object
+	Mismatch *jsonobj.Object
 	Code     string
 	v        verdict
 }
@@ -217,7 +217,7 @@ func ReviewableOf(conf *config.Settings, root, parentID string) []Reviewable {
 }
 
 // requestedMark は依頼のマーカー。親・フェーズ・依頼の記録のどれかが無ければ nil。
-func requestedMark(conf *config.Settings, root, parentID string, number int) *pyjson.Object {
+func requestedMark(conf *config.Settings, root, parentID string, number int) *jsonobj.Object {
 	parent := openParent(conf, root, parentID)
 	if parent == nil {
 		return nil

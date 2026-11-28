@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/hostreply"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 )
@@ -58,7 +58,7 @@ func readHost(from Source, kind Kind, n int, prefixes []string) host {
 	if !ok {
 		return host{reason: "ホストの結果を読めない"}
 	}
-	var mrs []*pyjson.Object
+	var mrs []*jsonobj.Object
 	for _, raw := range list {
 		if m, ok := mrOf(raw); ok {
 			mrs = append(mrs, m)
@@ -94,8 +94,8 @@ func apiFailed(what, failure string) string {
 }
 
 // mrOf は mrs の 1 件を出力の形に整える。番号が整数でないか、元ブランチが無ければ使わない。
-func mrOf(raw any) (*pyjson.Object, bool) {
-	m, ok := raw.(*pyjson.Object)
+func mrOf(raw any) (*jsonobj.Object, bool) {
+	m, ok := raw.(*jsonobj.Object)
 	if !ok {
 		return nil, false
 	}
@@ -110,7 +110,7 @@ func mrOf(raw any) (*pyjson.Object, bool) {
 		return nil, false
 	}
 	fork, _ := m.Value("fork").(bool)
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"number", number,
 		"branch", branch,
 		"state", clean(m.Value("state"), cleanStateLimit),
@@ -130,7 +130,7 @@ func hostMRs(hostKind string, kind Kind, n int, repo, pid string, value any, pre
 		list, ok := value.([]any)
 		return relatedPulls(list, n, repo, prefixes), ok
 	case hostKind == "github":
-		pr, ok := value.(*pyjson.Object)
+		pr, ok := value.(*jsonobj.Object)
 		if !ok {
 			return nil, false
 		}
@@ -143,13 +143,13 @@ func hostMRs(hostKind string, kind Kind, n int, repo, pid string, value any, pre
 		list, ok := value.([]any)
 		out := []any{}
 		for _, raw := range list {
-			if m, isMap := raw.(*pyjson.Object); isMap && m.Value("state") == "opened" {
+			if m, isMap := raw.(*jsonobj.Object); isMap && m.Value("state") == "opened" {
 				out = append(out, gitlabMR(m, pid))
 			}
 		}
 		return out, ok
 	}
-	m, ok := value.(*pyjson.Object)
+	m, ok := value.(*jsonobj.Object)
 	if !ok {
 		return nil, false
 	}
@@ -157,10 +157,10 @@ func hostMRs(hostKind string, kind Kind, n int, repo, pid string, value any, pre
 }
 
 // gitlabMR は GitLab の MR 1 本を mrs の形にする。
-func gitlabMR(m *pyjson.Object, pid string) *pyjson.Object {
+func gitlabMR(m *jsonobj.Object, pid string) *jsonobj.Object {
 	src, isInt := m.Value("source_project_id").(int)
 	want, err := strconv.Atoi(pid)
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"number", m.Value("iid"),
 		"branch", m.Value("source_branch"),
 		"state", m.Value("state"),
@@ -180,11 +180,11 @@ func relatedPulls(list []any, n int, repo string, prefixes []string) []any {
 	link := regexp.MustCompile(`issues/` + num + `([^0-9]|$)`)
 	out := []any{}
 	for _, raw := range list {
-		pr, ok := raw.(*pyjson.Object)
+		pr, ok := raw.(*jsonobj.Object)
 		if !ok {
 			continue
 		}
-		head, _ := pr.Value("head").(*pyjson.Object)
+		head, _ := pr.Value("head").(*jsonobj.Object)
 		said := text(pr, "title") + " " + text(pr, "body")
 		if !hash.MatchString(said) && !link.MatchString(said) && !namesNumber(text(head, "ref"), n, prefixes) {
 			continue
@@ -196,15 +196,15 @@ func relatedPulls(list []any, n int, repo string, prefixes []string) []any {
 
 // pullOf は GitHub の PR 1 本を mrs の形にする。フォークかは、元ブランチのリポジトリ（head.repo.full_name）が repo と
 // 違うかで決める（大文字小文字は区別しない）。
-func pullOf(pr *pyjson.Object, state any, repo string) *pyjson.Object {
-	head, _ := pr.Value("head").(*pyjson.Object)
-	base, _ := pr.Value("base").(*pyjson.Object)
+func pullOf(pr *jsonobj.Object, state any, repo string) *jsonobj.Object {
+	head, _ := pr.Value("head").(*jsonobj.Object)
+	base, _ := pr.Value("base").(*jsonobj.Object)
 	var from string
 	if head != nil {
-		fromRepo, _ := head.Value("repo").(*pyjson.Object)
+		fromRepo, _ := head.Value("repo").(*jsonobj.Object)
 		from = text(fromRepo, "full_name")
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"number", pr.Value("number"),
 		"branch", text(head, "ref"),
 		"state", state,
@@ -216,7 +216,7 @@ func pullOf(pr *pyjson.Object, state any, repo string) *pyjson.Object {
 }
 
 // text は o の key の文字列。o が無い・文字列でなければ空。
-func text(o *pyjson.Object, key string) string {
+func text(o *jsonobj.Object, key string) string {
 	if o == nil {
 		return ""
 	}

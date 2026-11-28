@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/model/ticket"
@@ -33,8 +33,8 @@ type refusal struct {
 	text   string
 }
 
-func (r refusal) json() *pyjson.Object {
-	return pyjson.NewObject("kind", string(r.kind), "number", r.number, "text", r.text)
+func (r refusal) json() *jsonobj.Object {
+	return jsonobj.NewObject("kind", string(r.kind), "number", r.number, "text", r.text)
 }
 
 // Order は計画ごとの、元の番号 → 直接の先行（元の番号）。渡さない計画は提案のまま。
@@ -80,11 +80,11 @@ var digits = regexp.MustCompile(`\A[0-9]+\z`)
 // 渡した計画は全部の番号の先行をそこから取る（書いていない番号は先行なし）。読めなければ (nil, 理由)。
 func ParseOrder(text string, parent *ticket.Ticket) (Order, string) {
 	// JSON の形を 1 階層ずつ確かめる。計画（plan・feedback）→ 番号 → 先行のリストの順で、範囲外・自分自身・非整数の先行は断る。
-	data, err := pyjson.Loads(text)
+	data, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil, "JSON として読めない（" + errorClass(err) + "）"
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
 		return nil, "`{\"plan\": {...}, \"feedback\": {...}}` の形で渡す"
 	}
@@ -102,7 +102,7 @@ func ParseOrder(text string, parent *ticket.Ticket) (Order, string) {
 		if !ok {
 			return nil, "提案にフィードバック計画（feedback）がありません。"
 		}
-		entries, ok := value.(*pyjson.Object)
+		entries, ok := value.(*jsonobj.Object)
 		if !ok {
 			return nil, "`" + string(key) + "` は番号 → 先行の番号のリストのマップで渡す"
 		}
@@ -147,12 +147,10 @@ func ParseOrder(text string, parent *ticket.Ticket) (Order, string) {
 
 // errorClass は JSON を読めなかった理由の分類名。利用者に見える文面に出る。
 func errorClass(err error) string {
-	var decode *pyjson.DecodeError
+	var decode *jsonobj.DecodeError
 	switch {
 	case errors.As(err, &decode):
 		return "JSONDecodeError"
-	case errors.Is(err, pyjson.ErrTooDeep):
-		return "RecursionError"
 	}
 	return "ValueError"
 }

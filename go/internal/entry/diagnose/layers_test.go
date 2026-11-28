@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -24,7 +24,7 @@ func TestRuleFormOfWhen(t *testing.T) {
 	if !strings.HasPrefix(f.written, "any(") {
 		t.Errorf("written %q", f.written)
 	}
-	got, _ := pyjson.Dumps(f.when, pyjson.Options{})
+	got, _ := jsonobj.Dumps(f.when, jsonobj.Options{})
 	want := `{"any": [{"glob": "*.pem"}, {"all": [{"glob": "*/secrets/*"}, {"not": {"glob": "*.md"}}]}]}`
 	if got != want {
 		t.Errorf("when %s", got)

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ticket"
@@ -198,7 +198,7 @@ func probs(ps []rules.Problem) [][]string {
 func jsonOf(v any) any {
 	switch x := v.(type) {
 	case *yaml.Map:
-		o := pyjson.NewObject()
+		o := jsonobj.NewObject()
 		for k, item := range x.All() {
 			o.Set(k.(string), jsonOf(item))
 		}
@@ -219,7 +219,7 @@ func show(t *testing.T, types *Types) []typeRow {
 	}
 	out := []typeRow{}
 	for p := range types.All() {
-		text, err := pyjson.Dumps(jsonOf(p.AsCopy()), pyjson.Options{RawUnicode: true})
+		text, err := jsonobj.Dumps(jsonOf(p.AsCopy()), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

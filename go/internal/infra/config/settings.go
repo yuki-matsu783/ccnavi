@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/env"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // 置き場の既定（ワークスペースルートからの相対）。env でも上書き設定でも動かない。
@@ -248,7 +248,7 @@ const (
 
 // readLocal は上書き設定を読む。不正なファイルは報告して読み飛ばす
 // （カンマ 1 つの書き損じでガードが消えないように）。
-func readLocal(root string) (*pyjson.Object, []string) {
+func readLocal(root string) (*jsonobj.Object, []string) {
 	// UTF-8 でないとき（ospath.errNotUTF8）、内部エラーにせず、読めないファイルとして報告して読み飛ばす。
 	text, err := ospath.ReadDiskText(filepath.Join(root, localFile))
 	if errors.Is(err, os.ErrNotExist) {
@@ -257,11 +257,11 @@ func readLocal(root string) (*pyjson.Object, []string) {
 	if err != nil {
 		return nil, []string{fmt.Sprintf(localUnreadable, localFile, err)}
 	}
-	conf, err := pyjson.Loads(text)
+	conf, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil, []string{fmt.Sprintf(localNotJSON, localFile, err)}
 	}
-	obj, ok := conf.(*pyjson.Object)
+	obj, ok := conf.(*jsonobj.Object)
 	if !ok {
 		return nil, []string{fmt.Sprintf(localNotObject, localFile)}
 	}
@@ -269,20 +269,20 @@ func readLocal(root string) (*pyjson.Object, []string) {
 }
 
 // readEnvBlock は Claude Code の設定ファイルの `env`。読めない・形が違うときは ok が偽。
-func readEnvBlock(path string) (*pyjson.Object, bool) {
+func readEnvBlock(path string) (*jsonobj.Object, bool) {
 	text, err := ospath.ReadDiskText(path)
 	if err != nil {
 		return nil, false
 	}
-	doc, err := pyjson.Loads(text)
+	doc, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil, false
 	}
-	obj, ok := doc.(*pyjson.Object)
+	obj, ok := doc.(*jsonobj.Object)
 	if !ok {
 		return nil, false
 	}
-	block, ok := obj.Value("env").(*pyjson.Object)
+	block, ok := obj.Value("env").(*jsonobj.Object)
 	return block, ok
 }
 

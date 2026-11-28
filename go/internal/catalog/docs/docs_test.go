@@ -15,7 +15,7 @@ import (
 	"ccnavi/internal/catalog/docindex"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -193,7 +193,7 @@ func TestRender(t *testing.T) {
 	eq(t, "count で切ったとき", out(Query{Format: formatCount, Limit: 1}, rows), "matched=5 shown=1 total=5\n")
 	eq(t, "path", out(Query{Format: formatPath, Types: []string{"guide"}}, rows), "README\ndocs/claude/worktree\n")
 	var list []any
-	if v, err := pyjson.Loads(out(Query{Format: FormatJSON}, rows)); err == nil {
+	if v, err := jsonobj.Loads(out(Query{Format: FormatJSON}, rows)); err == nil {
 		list, _ = v.([]any)
 	}
 	eq(t, "json", len(list), 5)
@@ -251,8 +251,8 @@ func TestProjectsAreSearchedWithPathsFromTheWorkspaceRoot(t *testing.T) {
 	eq(t, "code", code, 0)
 	var got [][2]string
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		v, _ := pyjson.Loads(line)
-		o := v.(*pyjson.Object)
+		v, _ := jsonobj.Loads(line)
+		o := v.(*jsonobj.Object)
 		got = append(got, [2]string{o.String("concept_id"), o.String("directory")})
 	}
 	eq(t, "rows", got, [][2]string{{"docs/w", "docs"}, {"projects/lib/docs/x", "projects/lib/docs"}})
@@ -435,7 +435,7 @@ func (w *workspace) hint(rel, text, tool, kind, base string) string {
 		testkit.Put(w.t, path, text)
 	}
 	in := hookio.Input{Event: hookio.PostToolUse, ToolName: tool, Cwd: base,
-		ToolInput: pyjson.NewObject("file_path", path), ToolResponse: pyjson.NewObject("type", kind, "filePath", path)}
+		ToolInput: jsonobj.NewObject("file_path", path), ToolResponse: jsonobj.NewObject("type", kind, "filePath", path)}
 	return MissingFrontmatter(w.conf(), w.root, in)
 }
 

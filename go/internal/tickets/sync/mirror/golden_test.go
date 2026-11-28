@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -101,9 +101,9 @@ func fullWorkspace(t *testing.T) string {
 	return root
 }
 
-func dumps(t *testing.T, v *pyjson.Object) string {
+func dumps(t *testing.T, v *jsonobj.Object) string {
 	t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{Indent: 1})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{Indent: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

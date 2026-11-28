@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/place"
@@ -117,7 +117,7 @@ func reorder(stdout, stderr io.Writer, conf *config.Settings, root, name string,
 		body.Set("source_sha", sha)
 		plans, _ := body.Value("plans").([]any)
 		for _, p := range plans {
-			if plan, ok := p.(*pyjson.Object); ok {
+			if plan, ok := p.(*jsonobj.Object); ok {
 				plan.Set("source_sha", sha)
 			}
 		}

@@ -6,10 +6,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -45,15 +45,15 @@ func (c candidates) names() []string {
 type Catalog struct{ agents, skills candidates }
 
 // Object は JSON に載せる形（{"agents": [{name, source}], "skills": [...]}）。
-func (c Catalog) Object() *pyjson.Object {
+func (c Catalog) Object() *jsonobj.Object {
 	list := func(items candidates) []any {
 		out := []any{}
 		for _, x := range items {
-			out = append(out, pyjson.NewObject("name", x.name, "source", x.source))
+			out = append(out, jsonobj.NewObject("name", x.name, "source", x.source))
 		}
 		return out
 	}
-	return pyjson.NewObject("agents", list(c.agents), "skills", list(c.skills))
+	return jsonobj.NewObject("agents", list(c.agents), "skills", list(c.skills))
 }
 
 // LoadCatalog はフローで選べるサブエージェントとスキルの名前。名前は frontmatter の name、無ければファイル

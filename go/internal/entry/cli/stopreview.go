@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/records/stopreview"
 	"ccnavi/internal/tickets/approval"
@@ -227,7 +227,7 @@ func stopReviewRecord(in *input, stdout io.Writer, conf *config.Settings, store 
 		}
 		text = string(raw)
 	}
-	result, err := pyjson.Loads(text)
+	result, err := jsonobj.Loads(text)
 	if err != nil {
 		result = nil
 	}

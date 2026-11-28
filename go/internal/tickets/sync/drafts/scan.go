@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -176,9 +176,9 @@ var draftKeys = []string{"name", "path", "sha", "valid", "description", "when", 
 // DraftJSON はボードのテンプレートの画面が下書きを並べる 1 本分の答え。path は下書き（ツリーからの相対）、target は
 // 取り込み先、layer は取り込み先の設定、checked_with は検査に使ったフェーズ定義がある設定、text は下書きの本文そのまま
 // （reveal はしない）、exists_in は同じ名前のテンプレートが在る設定。problems の深刻度は下書きの検査のまま。
-func DraftJSON(d *Draft, scanned *templates.Scan) *pyjson.Object {
+func DraftJSON(d *Draft, scanned *templates.Scan) *jsonobj.Object {
 	row := templates.EntryJSON(d.Entry)
-	out := pyjson.NewObject()
+	out := jsonobj.NewObject()
 	for _, k := range draftKeys {
 		out.Set(k, row.Value(k))
 	}

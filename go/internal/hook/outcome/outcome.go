@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 )
@@ -105,7 +105,7 @@ func Write(stateDir, session, who string, e Entry) string {
 	for i, p := range e.Paths {
 		paths[i] = p
 	}
-	data := pyjson.NewObject(
+	data := jsonobj.NewObject(
 		keyID, session+":"+who+":"+strconv.FormatInt(now.UnixMilli(), 10),
 		keySession, session,
 		keyAgentID, who,
@@ -127,11 +127,11 @@ func read(file, session string) *Outcome {
 	if !ok {
 		return nil
 	}
-	value, err := pyjson.Loads(text)
+	value, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil
 	}
-	data, ok := value.(*pyjson.Object)
+	data, ok := value.(*jsonobj.Object)
 	if !ok || !isText(data.Value(keySession), session) {
 		return nil
 	}
@@ -203,7 +203,7 @@ func floatOf(v any) (float64, bool) {
 		f, err := strconv.ParseFloat(s, 64)
 		return f, err == nil
 	}
-	return pyjson.Number(v, pyjson.BoolsAsNumbers)
+	return jsonobj.Number(v, jsonobj.BoolsAsNumbers)
 }
 
 // strs は v の要素を文字列に直して並べる。空とみなす値は空の並び。文字列は 1 字ずつ、マップはキーを並べる。
@@ -221,7 +221,7 @@ func strs(v any) ([]string, bool) {
 		for _, r := range x {
 			out = append(out, string(r))
 		}
-	case *pyjson.Object:
+	case *jsonobj.Object:
 		out = x.Keys()
 	default:
 		return nil, false

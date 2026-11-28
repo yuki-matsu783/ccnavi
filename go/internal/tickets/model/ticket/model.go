@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
@@ -145,7 +145,7 @@ func (p *PlanItem) Raw() any {
 	if !p.Review.Said() && !p.Deferred && len(p.After) == 0 {
 		return p.Type
 	}
-	raw := pyjson.NewObject("type", p.Type)
+	raw := jsonobj.NewObject("type", p.Type)
 	if p.Review.Said() {
 		raw.Set("review", p.Review == Needed)
 	}

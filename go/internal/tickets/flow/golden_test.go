@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 )
 
@@ -244,7 +244,7 @@ func TestFlowMatchesGolden(t *testing.T) {
 		data, why := ParseYAML(raw)
 		got := flowRow{Why: why}
 		if why == "" {
-			text, err := pyjson.Dumps(AsJSON(data), pyjson.Options{RawUnicode: true})
+			text, err := jsonobj.Dumps(AsJSON(data), jsonobj.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}

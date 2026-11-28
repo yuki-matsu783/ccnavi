@@ -11,7 +11,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/proposal/templates"
 )
@@ -165,7 +165,7 @@ func lay(t *testing.T, dir string) {
 func problemsJSON(ps []rules.Problem) []any {
 	out := []any{}
 	for _, p := range ps {
-		out = append(out, pyjson.NewObject("severity", string(p.Severity), "rule", p.Rule, "detail", p.Detail))
+		out = append(out, jsonobj.NewObject("severity", string(p.Severity), "rule", p.Rule, "detail", p.Detail))
 	}
 	return out
 }
@@ -180,11 +180,11 @@ func strs(in []string) []any {
 
 func dumped(t *testing.T, v any, root string) string {
 	t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{Indent: 1})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{Indent: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	esc, _ := pyjson.Dumps(root, pyjson.Options{})
+	esc, _ := jsonobj.Dumps(root, jsonobj.Options{})
 	return strings.ReplaceAll(text, esc[1:len(esc)-1], "ROOT")
 }
 
@@ -216,7 +216,7 @@ func goCall(t *testing.T, conf *config.Settings, root string, c call) string {
 	for _, d := range found.Drafts {
 		rows = append(rows, DraftJSON(d, scanned))
 	}
-	return dumped(t, pyjson.NewObject("drafts", rows, "lint", problemsJSON(LintProblems(found))), root)
+	return dumped(t, jsonobj.NewObject("drafts", rows, "lint", problemsJSON(LintProblems(found))), root)
 }
 
 func TestMatchesGolden(t *testing.T) {

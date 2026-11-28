@@ -9,7 +9,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/handoff"
 )
@@ -59,7 +59,7 @@ func runIdle(in *input, stdout, stderr io.Writer, conf *config.Settings, words [
 	usage := handoff.UsageOf(payload.TranscriptPath)
 	if verb == "notice" {
 		if text, ok := handoff.Notice(conf.State, payload.SessionID, usage, limit, conf.HandoffWaitSeconds); ok {
-			writeJSON(stdout, pyjson.NewObject("systemMessage", text), false, 0)
+			writeJSON(stdout, jsonobj.NewObject("systemMessage", text), false, 0)
 		}
 		return config.ExitOK
 	}

@@ -11,7 +11,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/records/stopreview"
 	"ccnavi/internal/tickets/testkit"
@@ -49,7 +49,7 @@ func reviewConf(t *testing.T) *config.Settings {
 
 func bash(event hookio.Event, command, id string) hookio.Input {
 	return hookio.Input{Event: event, SessionID: "s1", ToolName: config.ToolBash, ToolUseID: id,
-		ToolInput: pyjson.NewObject("command", command)}
+		ToolInput: jsonobj.NewObject("command", command)}
 }
 
 func names(t *testing.T, dir, prefix string) []string {
@@ -117,10 +117,10 @@ func TestTrackProposalsBindsResultAndWrites(t *testing.T) {
 		t.Fatalf("操作実績 %+v", ops)
 	}
 	write := hookio.Input{Event: hookio.PostToolUse, SessionID: "s1", ToolName: config.ToolWrite, ToolUseID: "tu2",
-		ToolInput: pyjson.NewObject("file_path", "/w/wip/proposals/todo/p2.md")}
+		ToolInput: jsonobj.NewObject("file_path", "/w/wip/proposals/todo/p2.md")}
 	trackProposals(conf, write)
 	failed := write
-	failed.Event, failed.ToolInput = hookio.PostToolUseFailure, pyjson.NewObject("file_path", "/w/wip/proposals/todo/p3.md")
+	failed.Event, failed.ToolInput = hookio.PostToolUseFailure, jsonobj.NewObject("file_path", "/w/wip/proposals/todo/p3.md")
 	trackProposals(conf, failed)
 	got := stopreview.TurnWrites(conf.State, "s1", time.Unix(0, 0))
 	if len(got) != 1 || got[0].Ident != "p2" {

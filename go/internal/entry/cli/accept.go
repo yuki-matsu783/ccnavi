@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/model/host"
 )
 
@@ -95,15 +95,15 @@ func acceptDecided(stdout, stderr io.Writer, path, issueURL, warning string) int
 	if strings.TrimSpace(string(data)) == "" {
 		return config.ExitOK
 	}
-	v, err := pyjson.Loads(string(data))
-	top, ok := v.(*pyjson.Object)
+	v, err := jsonobj.Loads(string(data))
+	top, ok := v.(*jsonobj.Object)
 	if err != nil || !ok {
 		fmt.Fprintf(stderr, "ccnavi: 置いた答え %s が JSON の表ではない\n", path)
 		return config.ExitError
 	}
 	top.Set("issue_url", issueURL)
 	top.Set("warning", warning)
-	text, err := pyjson.Dumps(top, pyjson.Options{Compact: true, RawUnicode: true})
+	text, err := jsonobj.Dumps(top, jsonobj.Options{})
 	if err != nil {
 		fmt.Fprintf(stderr, "ccnavi: 置いた答えを書き出せない（%s）\n", err)
 		return config.ExitError

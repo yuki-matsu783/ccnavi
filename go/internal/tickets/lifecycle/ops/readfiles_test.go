@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/reads"
 	"ccnavi/internal/tickets/model/fields"
 	"ccnavi/internal/tickets/model/ticket"
@@ -38,7 +38,7 @@ func TestNoteReadFilesWritesEachSession(t *testing.T) {
 	}
 	note := func(session, tool, file string) {
 		in := hookio.Input{Event: hookio.PostToolUse, ToolName: tool, SessionID: session, Cwd: root,
-			ToolInput: pyjson.NewObject("file_path", filepath.Join(root, file))}
+			ToolInput: jsonobj.NewObject("file_path", filepath.Join(root, file))}
 		reads.Note(conf.State, root, in, time.Now())
 	}
 	note("s0", config.ToolRead, filepath.Join(".claude", "worktrees", "i0001-01-01", "c.go"))

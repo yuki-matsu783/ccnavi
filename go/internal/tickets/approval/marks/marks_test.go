@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // 書く形（キーの順・indent・時刻の足し方）は、見本と突き合わせる approval のテストが見る。
@@ -98,7 +98,7 @@ func TestLedger(t *testing.T) {
 			t.Errorf("%s を読めた", text)
 		}
 		// 読めない台帳には書かない（読めなかった項目が消える）。
-		if failed := AddLedger(dir, "p", []*pyjson.Object{pyjson.NewObject("key", "k")}); failed == "" {
+		if failed := AddLedger(dir, "p", []*jsonobj.Object{jsonobj.NewObject("key", "k")}); failed == "" {
 			t.Errorf("%s に書いた", text)
 		}
 		if data, _ := os.ReadFile(path); string(data) != text {

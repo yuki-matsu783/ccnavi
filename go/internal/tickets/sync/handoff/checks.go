@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
@@ -207,7 +207,7 @@ func ruleRows(raw []byte) (map[ruleKey][]string, bool) {
 			return nil, false
 		}
 		for _, item := range items {
-			body, err := pyjson.Dumps(yamljson.ToJSON(item), pyjson.Options{RawUnicode: true, SortKeys: true})
+			body, err := jsonobj.Dumps(yamljson.ToJSON(item), jsonobj.Options{SortKeys: true})
 			if err != nil {
 				return nil, false
 			}
@@ -393,7 +393,7 @@ func checkDefense(e *Entry) {
 			e.Errors = append(e.Errors, why)
 		}
 	case base == settingsFile || base == settingsLocalFile:
-		if _, err := pyjson.Loads(string(e.raw)); err != nil {
+		if _, err := jsonobj.Loads(string(e.raw)); err != nil {
 			e.Errors = append(e.Errors, sprintf(msgNoJSON, line(err.Error())))
 		}
 	}

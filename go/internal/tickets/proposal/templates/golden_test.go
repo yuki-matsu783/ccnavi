@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/testkit"
@@ -222,7 +222,7 @@ func TestMatchesGolden(t *testing.T) {
 	conf, _ := config.Load(root)
 	s := Load(conf, root)
 	dump := func(v any) string {
-		text, err := pyjson.Dumps(v, pyjson.Options{Indent: 1})
+		text, err := jsonobj.Dumps(v, jsonobj.Options{Indent: 1})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -300,7 +300,7 @@ func probs(list []rules.Problem) [][3]string {
 func itemData(t *testing.T, list []Item) []any {
 	out := []any{}
 	for _, item := range list {
-		text, err := pyjson.Dumps(yamljson.ToJSON(item.asData(0)), pyjson.Options{})
+		text, err := jsonobj.Dumps(yamljson.ToJSON(item.asData(0)), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

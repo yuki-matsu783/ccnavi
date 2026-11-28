@@ -13,8 +13,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
@@ -232,16 +232,16 @@ func (s *Score) Lines() []string {
 }
 
 // Object は記録に書く形（points・level・hits・unmeasured）。
-func (s *Score) Object() *pyjson.Object {
+func (s *Score) Object() *jsonobj.Object {
 	hits := []any{}
 	for _, h := range s.hits {
-		hits = append(hits, pyjson.NewObject("id", h.id, "points", h.points, "detail", h.detail, "source", h.source))
+		hits = append(hits, jsonobj.NewObject("id", h.id, "points", h.points, "detail", h.detail, "source", h.source))
 	}
 	unmeasured := []any{}
 	for _, u := range s.unmeasured {
 		unmeasured = append(unmeasured, u)
 	}
-	return pyjson.NewObject("points", s.points, "level", string(s.Level), "hits", hits, "unmeasured", unmeasured)
+	return jsonobj.NewObject("points", s.points, "level", string(s.Level), "hits", hits, "unmeasured", unmeasured)
 }
 
 // scoped は項目の include・exclude で絞った差分。どちらも無ければ差分そのもの。
@@ -261,7 +261,7 @@ func scoped(d *Diff, f *Factor) *Diff {
 // Evaluate は差分と判定から点を出す。env は script: に足す環境変数。judgements は子の定性の判定の記録
 // （項目の id → {head, hit, reason}）で、いまの差分の head と同じ判定だけを使い、無ければ Pending に積む。
 // 測れなかった script: は配点の全部を加点する（0 と数えて軽い側へ倒さない）。
-func Evaluate(d *Definition, diff *Diff, root, worktree string, env map[string]string, judgements *pyjson.Object) *Score {
+func Evaluate(d *Definition, diff *Diff, root, worktree string, env map[string]string, judgements *jsonobj.Object) *Score {
 	score := &Score{}
 	// 項目を定義の順に当て、加点した項目（hits）と、測れなかった項目（unmeasured）、判定待ちの項目（Pending）を集める。
 	for _, f := range d.Factors {
@@ -321,7 +321,7 @@ func Evaluate(d *Definition, diff *Diff, root, worktree string, env map[string]s
 			}
 		// 定性の項目。判定の記録の head が、いまの差分の head と違えば古い判定なので使わず、判定待ちに回す。
 		case KindJudge:
-			verdict, _ := judgements.Value(f.ID).(*pyjson.Object)
+			verdict, _ := judgements.Value(f.ID).(*jsonobj.Object)
 			if head, ok := verdict.Value("head").(string); !ok || head != diff.Head {
 				score.Pending = append(score.Pending, f)
 				continue
@@ -378,8 +378,8 @@ func runScript(root, rel, worktree string, env map[string]string) (points int, n
 	if text == "" {
 		return 0, rel + " が何も出さなかった", false
 	}
-	data, _ := pyjson.Loads(text)
-	if obj, isObject := data.(*pyjson.Object); isObject {
+	data, _ := jsonobj.Loads(text)
+	if obj, isObject := data.(*jsonobj.Object); isObject {
 		if n, ok := nonNegative(obj.Value("points")); ok {
 			message := ""
 			if v := obj.Value("message"); untyped.Present(v) {

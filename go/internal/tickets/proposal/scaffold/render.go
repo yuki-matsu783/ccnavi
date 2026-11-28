@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/model/form"
@@ -115,7 +115,7 @@ func scalar(text string) string {
 
 // quote は YAML の二重引用符の文字列にする（JSON の文字列は YAML として読める）。
 func quote(text string) string {
-	out, _ := pyjson.Dumps(text, pyjson.Options{RawUnicode: true})
+	out, _ := jsonobj.Dumps(text, jsonobj.Options{})
 	return out
 }
 

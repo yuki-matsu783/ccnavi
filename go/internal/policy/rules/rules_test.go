@@ -9,7 +9,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -265,7 +265,7 @@ func TestGlobIsLinear(t *testing.T) {
 func TestSubjectOf(t *testing.T) {
 	cwd := t.TempDir()
 	in := func(tool string, kv ...any) hookio.Input {
-		return hookio.Input{ToolName: tool, ToolInput: pyjson.NewObject(kv...), Cwd: cwd}
+		return hookio.Input{ToolName: tool, ToolInput: jsonobj.NewObject(kv...), Cwd: cwd}
 	}
 	real, _ := filepath.EvalSymlinks(cwd)
 	for _, c := range []struct {

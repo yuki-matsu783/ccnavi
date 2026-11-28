@@ -9,7 +9,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 )
 
@@ -200,7 +200,7 @@ func itemsOf(items []PlanItem, planned bool) []pyItem {
 
 // jsonish は書き戻す形を encoding/json が出せる形にする。
 func jsonish(v any) any {
-	if o, ok := v.(*pyjson.Object); ok {
+	if o, ok := v.(*jsonobj.Object); ok {
 		m := map[string]any{}
 		for k, x := range o.All() {
 			m[fmt.Sprint(k)] = jsonish(x)

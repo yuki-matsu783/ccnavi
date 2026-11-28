@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // Decision はルールが置かれたタイプ。強い順に Deny・Ask・Allow。
@@ -86,11 +86,11 @@ type Exclusion struct {
 }
 
 // Written は書いた表記に戻した形（{"glob": …} か {"regex": …}）。
-func (e Exclusion) Written() *pyjson.Object {
+func (e Exclusion) Written() *jsonobj.Object {
 	if e.Glob != "" {
-		return pyjson.NewObject(string(WhenGlob), e.Glob)
+		return jsonobj.NewObject(string(WhenGlob), e.Glob)
 	}
-	return pyjson.NewObject(string(WhenRegex), e.Regex)
+	return jsonobj.NewObject(string(WhenRegex), e.Regex)
 }
 
 // Condition は when のノード 1 つ。Where は苦情と lint で名指しする位置（`when.any[1].not`）。
@@ -129,18 +129,18 @@ func (c *Condition) hits(subject string) bool {
 }
 
 // Written は書いた表記に戻した形。
-func (c *Condition) Written() *pyjson.Object {
+func (c *Condition) Written() *jsonobj.Object {
 	if c.IsLeaf() {
-		return pyjson.NewObject(string(c.Kind), c.text)
+		return jsonobj.NewObject(string(c.Kind), c.text)
 	}
 	if c.Kind == WhenNot {
-		return pyjson.NewObject(string(WhenNot), c.Children[0].Written())
+		return jsonobj.NewObject(string(WhenNot), c.Children[0].Written())
 	}
 	items := make([]any, len(c.Children))
 	for i, child := range c.Children {
 		items[i] = child.Written()
 	}
-	return pyjson.NewObject(string(c.Kind), items)
+	return jsonobj.NewObject(string(c.Kind), items)
 }
 
 // Key は比べるための形。個別条件は {root} を置き換えたあとの式で比べる（Rule.Key と同じ）。

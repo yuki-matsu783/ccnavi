@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/ticket"
 	"ccnavi/internal/tickets/testkit"
@@ -135,10 +135,10 @@ func TestMatchesGolden(t *testing.T) {
 	compare(t, got, want)
 }
 
-// plain は pyjson の値を encoding/json で比べられる形にする。
+// plain は jsonobj の値を encoding/json で比べられる形にする。
 func plain(t *testing.T, v any) any {
 	t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

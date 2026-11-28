@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/model/ticket"
@@ -89,7 +89,7 @@ func TestJSON(t *testing.T) {
 	th := thread("u1", "x")
 	th.LastCommentID, th.LastCommentAt, th.LastCommentAuthor = "c9", "T", "me"
 	data := JSON(decisionOf([]host.Thread{th}, 1))
-	text, _ := pyjson.Dumps(data, pyjson.Options{RawUnicode: true})
+	text, _ := jsonobj.Dumps(data, jsonobj.Options{})
 	want := `{"version": 2, "parent": "i0001", "phase": 1, "mr": {"number": 7, "url": "https://h/pr/7"}, "threads": [{"key": "u1", "url": "u1", "path": "a.py", "line": 3, "body": "x", "version": "` +
 		host.ThreadVersion(th) + `", "last_comment": {"id": "c9", "at": "T", "author": "me"}}], "digest": "`
 	if !strings.HasPrefix(text, want) || !strings.HasPrefix(data.String("digest"), "v2.") {
@@ -173,22 +173,22 @@ func TestIssueTexts(t *testing.T) {
 	}
 }
 
-func record(choices *pyjson.Object, stages []oplog.Stage) *oplog.Record {
+func record(choices *jsonobj.Object, stages []oplog.Stage) *oplog.Record {
 	return &oplog.Record{
 		ID: strings.Repeat("a", 32), Kind: oplog.KindDecide, Parent: "i0001", Phase: 2, MR: 7,
-		Repo: pyjson.NewObject("host", "gitlab", "mr_url", "https://h/mr/7"),
+		Repo: jsonobj.NewObject("host", "gitlab", "mr_url", "https://h/mr/7"),
 		Shown: []any{
-			pyjson.NewObject("key", "u1", "id", "d1", "url", "u1", "path", "a.py", "line", 3, "body", "指摘 1"),
-			pyjson.NewObject("key", "u2", "id", "d2", "url", "u2", "path", "", "line", 0, "body", "指摘 2"),
-			pyjson.NewObject("key", "u3", "id", "d3", "url", "u3", "path", "", "line", 0, "body", "指摘 3"),
+			jsonobj.NewObject("key", "u1", "id", "d1", "url", "u1", "path", "a.py", "line", 3, "body", "指摘 1"),
+			jsonobj.NewObject("key", "u2", "id", "d2", "url", "u2", "path", "", "line", 0, "body", "指摘 2"),
+			jsonobj.NewObject("key", "u3", "id", "d3", "url", "u3", "path", "", "line", 0, "body", "指摘 3"),
 		},
 		Choices: choices,
-		Applied: pyjson.NewObject("local", true, "followup", "i0001-02-03"),
+		Applied: jsonobj.NewObject("local", true, "followup", "i0001-02-03"),
 		Stages:  stages,
 	}
 }
 
-var allChoices = pyjson.NewObject("u1", "issue", "u2", "keep", "u3", "fix")
+var allChoices = jsonobj.NewObject("u1", "issue", "u2", "keep", "u3", "fix")
 
 // 保存した判断から、投稿の本文を作り直す（記録は本文を持たない）。
 func TestPostText(t *testing.T) {
@@ -210,9 +210,9 @@ func TestPostText(t *testing.T) {
 		t.Errorf("作った issue: %q", text)
 	}
 	for _, c := range []struct {
-		choices *pyjson.Object
+		choices *jsonobj.Object
 		stage   string
-	}{{allChoices, "nope"}, {allChoices, "issue-part-1"}, {allChoices, "issue-part-x"}, {pyjson.NewObject("u1", "keep"), "issue"}} {
+	}{{allChoices, "nope"}, {allChoices, "issue-part-1"}, {allChoices, "issue-part-x"}, {jsonobj.NewObject("u1", "keep"), "issue"}} {
 		if _, ok := PostText(record(c.choices, pending), c.stage); ok {
 			t.Errorf("%s: 本文を作った", c.stage)
 		}

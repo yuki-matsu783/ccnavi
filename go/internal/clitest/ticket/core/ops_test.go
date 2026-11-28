@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/harness/run"
 	"ccnavi/internal/harness/samples"
 	"ccnavi/internal/harness/ticketkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/oplog"
 )
 
@@ -38,7 +38,7 @@ func (o *opsTree) ccnavi(words ...string) run.Result {
 func (o *opsTree) begin() string {
 	o.t.Helper()
 	return samples.BeginRecord(o.t, o.state, oplog.KindDecide, oplog.Options{
-		Repo:   pyjson.NewObject("host", "github.com", "kind", "github", "path", "o/r"),
+		Repo:   jsonobj.NewObject("host", "github.com", "kind", "github", "path", "o/r"),
 		Parent: "i0001", Phase: 1,
 		Stages: []oplog.StageSpec{{ID: "reply", Kind: "reply"}, {ID: "issue", Kind: "issue"}},
 	})

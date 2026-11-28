@@ -1,15 +1,10 @@
-package pyjson
+package jsonobj
 
-import (
-	"math/big"
-)
-
-// Bools は Number が真偽を数として読むか。Python の isinstance(v, (int, float)) は真偽も通し、
-// 型を確かめて真偽だけを外す読み手もある。
+// Bools は Number が真偽を数として読むか。
 type Bools bool
 
 const (
-	// BoolsAsNumbers は真偽を 1・0 として読む（float(True) と同じ）。
+	// BoolsAsNumbers は真偽を 1・0 として読む。
 	BoolsAsNumbers Bools = true
 	// BoolsRejected は真偽を数として読まない。
 	BoolsRejected Bools = false
@@ -20,9 +15,6 @@ func Number(v any, bools Bools) (float64, bool) {
 	switch x := v.(type) {
 	case int:
 		return float64(x), true
-	case *big.Int:
-		f, _ := new(big.Float).SetInt(x).Float64()
-		return f, true
 	case float64:
 		return x, true
 	case bool:

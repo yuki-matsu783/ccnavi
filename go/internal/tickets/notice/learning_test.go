@@ -10,19 +10,19 @@ import (
 
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/wiki"
 	"ccnavi/internal/tickets/testkit"
 )
 
 func TestDecideLearning(t *testing.T) {
 	row := func(name string, count int) wiki.Row { return wiki.Row{Name: name, Target: "docs", Count: count} }
-	seen := func(kv ...any) *pyjson.Object { return pyjson.NewObject(kv...) }
+	seen := func(kv ...any) *jsonobj.Object { return jsonobj.NewObject(kv...) }
 	five := []wiki.Row{row("a", 1), row("b", 1), row("c", 1), row("d", 1), row("e", 1)}
 	for _, c := range []struct {
 		name string
 		rows []wiki.Row
-		seen *pyjson.Object
+		seen *jsonobj.Object
 		show bool
 		keep []string
 	}{

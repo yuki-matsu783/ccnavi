@@ -13,7 +13,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/review/request"
@@ -126,11 +126,11 @@ func TestFlowMatchesGolden(t *testing.T) {
 	})
 	threads := filepath.Join(logs, "threads.json")
 	shown := run("preview", func(o, e *bytes.Buffer) int { return Preview(o, e, conf, root, tree, 1, threads) })
-	value, err := pyjson.Loads(shown)
+	value, err := jsonobj.Loads(shown)
 	if err != nil {
 		t.Fatalf("preview: %v %q", err, shown)
 	}
-	digest := value.(*pyjson.Object).String("digest")
+	digest := value.(*jsonobj.Object).String("digest")
 	yes := func(choices, digest string) func(o, e *bytes.Buffer) int {
 		return func(o, e *bytes.Buffer) int {
 			return noErr(Yes(o, e, conf, root, tree, 1, threads, choices, digest, YesOptions{}))
@@ -209,7 +209,7 @@ func TestAskStopsOnAnUnknownAnswer(t *testing.T) {
 		t.Errorf("%v %q", ok, stderr.String())
 	}
 	choices, ok = ask(bufio.NewReader(strings.NewReader("k\nI\n")), &stdout, &stderr, d)
-	if text, _ := pyjson.Dumps(choices, pyjson.Options{}); !ok || text != `{"u1": "keep", "u2": "issue"}` {
+	if text, _ := jsonobj.Dumps(choices, jsonobj.Options{}); !ok || text != `{"u1": "keep", "u2": "issue"}` {
 		t.Errorf("%v %s", ok, text)
 	}
 	if !strings.Contains(stdout.String(), "[2/2] u2 a.py:3 y\n選択（k / f / i）: ") {
@@ -256,8 +256,8 @@ func TestYesInThreeSteps(t *testing.T) {
 	if Preview(&o, &e, conf, root, tree, 1, threads) != 0 {
 		t.Fatal(e.String())
 	}
-	value, _ := pyjson.Loads(o.String())
-	digest := value.(*pyjson.Object).String("digest")
+	value, _ := jsonobj.Loads(o.String())
+	digest := value.(*jsonobj.Object).String("digest")
 	plan := filepath.Join(root, "logs", "plan.json")
 	choices := `{"u1": "keep", "u2": "fix"}`
 	o.Reset()
@@ -284,8 +284,8 @@ func TestYesInThreeSteps(t *testing.T) {
 	if code, err := Yes(&o, &e, conf, root, tree, 1, resolved, choices, digest, YesOptions{PlanDone: plan}); code != 0 || err != nil {
 		t.Fatalf("置く段階: %q", e.String())
 	}
-	answer, _ := pyjson.Loads(o.String())
-	if got := answer.(*pyjson.Object); got.String("op") != planned.Op || got.String("followup") != "i0001-01-02" {
+	answer, _ := jsonobj.Loads(o.String())
+	if got := answer.(*jsonobj.Object); got.String("op") != planned.Op || got.String("followup") != "i0001-01-02" {
 		t.Errorf("答え: %s", o.String())
 	}
 	record, err := oplog.Load(conf.State, planned.Op)
@@ -300,8 +300,8 @@ func TestYesMismatchAfterTheHostKeepsTheReplies(t *testing.T) {
 	threads := filepath.Join(root, "logs", "threads.json")
 	var o, e bytes.Buffer
 	Preview(&o, &e, conf, root, tree, 1, threads)
-	value, _ := pyjson.Loads(o.String())
-	digest := value.(*pyjson.Object).String("digest")
+	value, _ := jsonobj.Loads(o.String())
+	digest := value.(*jsonobj.Object).String("digest")
 	plan := filepath.Join(root, "logs", "plan.json")
 	choices := `{"u1": "keep", "u2": "keep"}`
 	if code, _ := Yes(&o, &e, conf, root, tree, 1, threads, choices, digest, YesOptions{PlanOut: plan}); code != 0 {
@@ -317,7 +317,7 @@ func TestYesMismatchAfterTheHostKeepsTheReplies(t *testing.T) {
 		t.Fatalf("%q %q", o.String(), e.String())
 	}
 	record, _ := oplog.Load(conf.State, planned.Op)
-	if text, _ := pyjson.Dumps(record.Applied.Value(appliedOnHost), pyjson.Options{}); text != `["u1", "u2"]` {
+	if text, _ := jsonobj.Dumps(record.Applied.Value(appliedOnHost), jsonobj.Options{}); text != `["u1", "u2"]` {
 		t.Errorf("操作記録: %s", text)
 	}
 }

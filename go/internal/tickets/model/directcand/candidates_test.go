@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 
 	"ccnavi/internal/tickets/testkit"
 )
@@ -41,7 +41,7 @@ func (f fixture) write(t *testing.T, tool, path, cwd, session string, now time.T
 	if cwd == "" {
 		cwd = f.root
 	}
-	in := hookio.Input{Event: hookio.PostToolUse, ToolName: tool, ToolInput: pyjson.NewObject(field, path), SessionID: session, Cwd: cwd}
+	in := hookio.Input{Event: hookio.PostToolUse, ToolName: tool, ToolInput: jsonobj.NewObject(field, path), SessionID: session, Cwd: cwd}
 	Touch(f.conf, f.root, in, now)
 }
 
@@ -90,7 +90,7 @@ func TestRootReachedThroughASymlinkStillRegisters(t *testing.T) {
 	}
 	t.Cleanup(func() { os.Remove(link) })
 	in := hookio.Input{ToolName: config.ToolWrite, SessionID: "s1", Cwd: link,
-		ToolInput: pyjson.NewObject(fieldFilePath, filepath.Join(link, ".claude", "worktrees", "scratch", "a.py"))}
+		ToolInput: jsonobj.NewObject(fieldFilePath, filepath.Join(link, ".claude", "worktrees", "scratch", "a.py"))}
 	Touch(f.conf, link, in, time.Now())
 	if got := f.names(t); len(got) != 1 {
 		t.Errorf("候補: %v", got)

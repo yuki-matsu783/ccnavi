@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
@@ -60,12 +60,12 @@ func linkOf(t *ticket.Ticket) ticketLink {
 	return ticketLink{t.ID, t.State, t.State != place.Todo, t.Title, t.Issue}
 }
 
-func (t ticketLink) json() *pyjson.Object {
+func (t ticketLink) json() *jsonobj.Object {
 	var issue any
 	if t.issue != 0 {
 		issue = t.issue
 	}
-	return pyjson.NewObject("ticket", t.ticket, "state", string(t.state), "approved", t.approved, "title", t.title, "issue", issue)
+	return jsonobj.NewObject("ticket", t.ticket, "state", string(t.state), "approved", t.approved, "title", t.title, "issue", issue)
 }
 
 func (t ticketLink) label() string { return t.ticket + "(" + string(t.state) + ")" }
@@ -75,7 +75,7 @@ type candidate struct {
 	branch        string
 	local, origin bool
 	sources       []source
-	mrs           []*pyjson.Object
+	mrs           []*jsonobj.Object
 	worktrees     []string
 	tickets       []ticketLink
 }
@@ -86,7 +86,7 @@ func (c *candidate) addSource(s source) {
 	}
 }
 
-func (c *candidate) json() *pyjson.Object {
+func (c *candidate) json() *jsonobj.Object {
 	sources := []any{}
 	for _, s := range c.sources {
 		sources = append(sources, string(s))
@@ -103,7 +103,7 @@ func (c *candidate) json() *pyjson.Object {
 	for _, t := range c.tickets {
 		tickets = append(tickets, t.json())
 	}
-	return pyjson.NewObject("branch", c.branch, "local", c.local, "origin", c.origin, "sources", sources, "mrs", mrs,
+	return jsonobj.NewObject("branch", c.branch, "local", c.local, "origin", c.origin, "sources", sources, "mrs", mrs,
 		"worktrees", worktrees, "tickets", tickets)
 }
 
@@ -111,11 +111,11 @@ func (c *candidate) json() *pyjson.Object {
 type host struct {
 	checked            bool
 	reason, name, repo string
-	mrs                []*pyjson.Object
+	mrs                []*jsonobj.Object
 }
 
-func (h host) json() *pyjson.Object {
-	return pyjson.NewObject("checked", h.checked, "reason", h.reason, "name", h.name, "repo", h.repo)
+func (h host) json() *jsonobj.Object {
+	return jsonobj.NewObject("checked", h.checked, "reason", h.reason, "name", h.name, "repo", h.repo)
 }
 
 // clean はホストから来た表記を、改行や制御文字で行を割らせない形にする。
@@ -268,7 +268,7 @@ type found struct {
 	issueTickets   []ticketLink
 }
 
-func (f *found) json() *pyjson.Object {
+func (f *found) json() *jsonobj.Object {
 	candidates := []any{}
 	for _, c := range f.candidates {
 		candidates = append(candidates, c.json())
@@ -277,8 +277,8 @@ func (f *found) json() *pyjson.Object {
 	for _, t := range f.issueTickets {
 		tickets = append(tickets, t.json())
 	}
-	return pyjson.NewObject("kind", string(f.kind), "number", f.number,
-		"repo", pyjson.NewObject("project", f.project, "root", f.repoRoot),
+	return jsonobj.NewObject("kind", string(f.kind), "number", f.number,
+		"repo", jsonobj.NewObject("project", f.project, "root", f.repoRoot),
 		"host", f.host.json(), "tickets_checked", f.ticketsChecked, "candidates", candidates, "issue_tickets", tickets)
 }
 
@@ -499,7 +499,7 @@ func Report(stdout, stderr io.Writer, conf *config.Settings, root, cwd, kind, nu
 		return 1
 	}
 	if asJSON {
-		text, err := pyjson.Dumps(data.json(), pyjson.Options{RawUnicode: true})
+		text, err := jsonobj.Dumps(data.json(), jsonobj.Options{})
 		if err != nil {
 			fmt.Fprintf(stderr, "ccnavi: %s\n", err)
 			return 1

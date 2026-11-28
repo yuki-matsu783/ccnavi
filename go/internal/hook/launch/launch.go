@@ -8,9 +8,9 @@ import (
 	"ccnavi/internal/hook/agentkind"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
@@ -55,7 +55,7 @@ type Result struct {
 }
 
 // Apply は元の tool_input にプロンプトの差し替えを当てた写し。差し替えが無ければ nil。元は変えない。
-func (r Result) Apply(input *pyjson.Object) *pyjson.Object {
+func (r Result) Apply(input *jsonobj.Object) *jsonobj.Object {
 	if r.prompt == "" {
 		return nil
 	}

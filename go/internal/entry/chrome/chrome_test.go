@@ -8,8 +8,8 @@ import (
 
 	"ccnavi/internal/entry/version"
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 func TestHandleRefusesWithoutRunning(t *testing.T) {
@@ -56,14 +56,14 @@ func TestRelativeFoldsOnlyAtTheHeadOfAPath(t *testing.T) {
 
 func TestWritesOnlyToTheParentBranch(t *testing.T) {
 	for _, tc := range []struct {
-		changes *pyjson.Object
+		changes *jsonobj.Object
 		ok      bool
 	}{
-		{pyjson.NewObject("i0001", []any{}), true},
-		{pyjson.NewObject("i0001", []any{}, "i0003", []any{}), false},
-		{pyjson.NewObject("main", []any{}), false},
+		{jsonobj.NewObject("i0001", []any{}), true},
+		{jsonobj.NewObject("i0001", []any{}, "i0003", []any{}), false},
+		{jsonobj.NewObject("main", []any{}), false},
 	} {
-		err := oneBranch(pyjson.NewObject("changes", tc.changes), "i0001")
+		err := oneBranch(jsonobj.NewObject("changes", tc.changes), "i0001")
 		if (err == nil) != tc.ok {
 			t.Errorf("%v: %v", tc.changes.Keys(), err)
 		}

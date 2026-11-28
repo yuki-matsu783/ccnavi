@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/catalog/docindex"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/wiki"
@@ -146,7 +146,7 @@ func text(v any) string {
 			return "true"
 		}
 		return "false"
-	case *pyjson.Object, []any:
+	case *jsonobj.Object, []any:
 		s, err := docindex.Compact(x)
 		if err != nil {
 			return ""
@@ -180,7 +180,7 @@ func scalars(v any) []string {
 	var found []string
 	docindex.Walk(v, func(node any, _ int) bool {
 		switch node.(type) {
-		case *pyjson.Object, []any, nil:
+		case *jsonobj.Object, []any, nil:
 		default:
 			found = append(found, text(node))
 		}

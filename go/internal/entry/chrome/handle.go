@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 )
 
@@ -20,7 +20,7 @@ func refused(text string) error { return &refusal{text} }
 
 func refusedf(format string, args ...any) error { return &refusal{fmt.Sprintf(format, args...)} }
 
-type handler func(req *pyjson.Object, root string) (*pyjson.Object, error)
+type handler func(req *jsonobj.Object, root string) (*jsonobj.Object, error)
 
 var ops map[string]handler
 
@@ -52,35 +52,35 @@ func Handle(request, root string) string {
 	var r *refusal
 	switch {
 	case errors.As(err, &r):
-		body = pyjson.NewObject("error", r.text)
+		body = jsonobj.NewObject("error", r.text)
 	case err != nil:
-		body = pyjson.NewObject("error", "ccnavi: 想定外の失敗で止まった: "+err.Error())
+		body = jsonobj.NewObject("error", "ccnavi: 想定外の失敗で止まった: "+err.Error())
 	}
 	// schema を先頭のキーに置いて、本文のキーを続ける。拡張は schema で答えの形の版を確かめる。
-	out := pyjson.NewObject("schema", schema)
+	out := jsonobj.NewObject("schema", schema)
 	for _, k := range body.Keys() {
 		out.Set(k, body.Value(k))
 	}
 	// 日本語はエスケープせずそのまま出す（拡張の画面に出る文面で、JSON を読む側が変換し直さずに済む）。
-	text, err := pyjson.Dumps(out, pyjson.Options{RawUnicode: true})
+	text, err := jsonobj.Dumps(out, jsonobj.Options{})
 	if err != nil {
 		return fmt.Sprintf(`{"schema": %d, "error": "答えを JSON にできません"}`, schema)
 	}
 	return text
 }
 
-func answer(request, root string) (body *pyjson.Object, err error) {
+func answer(request, root string) (body *jsonobj.Object, err error) {
 	// 操作の中の panic は、WASM のプロセスごと落とさずに失敗の答えにする。
 	defer func() {
 		if r := recover(); r != nil {
 			body, err = nil, fmt.Errorf("%v", r)
 		}
 	}()
-	value, err := pyjson.Loads(request)
+	value, err := jsonobj.Loads(request)
 	if err != nil {
 		return nil, refused("要求を JSON として読めません")
 	}
-	req, ok := value.(*pyjson.Object)
+	req, ok := value.(*jsonobj.Object)
 	if !ok || !untyped.IsInt(req.Value("schema"), schema) {
 		return nil, refusedf("要求の形式の版が一致しません（拡張と ccnavi の組み立てがずれています。期待する版は %d です）", schema)
 	}
@@ -94,7 +94,7 @@ func answer(request, root string) (body *pyjson.Object, err error) {
 
 // 要求の値の読み手。JSON の型が違えば ok が偽。
 
-func text(req *pyjson.Object, key string) (string, bool) {
+func text(req *jsonobj.Object, key string) (string, bool) {
 	v, ok := req.Value(key).(string)
 	return v, ok
 }

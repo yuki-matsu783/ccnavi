@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/oplog"
 )
@@ -82,16 +82,16 @@ func oprecord(args []string) error {
 	if err != nil {
 		return err
 	}
-	data, err := pyjson.Loads(string(text))
+	data, err := jsonobj.Loads(string(text))
 	if err != nil {
 		return err
 	}
-	spec, ok := data.(*pyjson.Object)
+	spec, ok := data.(*jsonobj.Object)
 	if !ok {
 		return fmt.Errorf("%s: 形が合わない", specPath)
 	}
-	begin, _ := spec.Value("begin").(*pyjson.Object)
-	plan, _ := spec.Value("plan").(*pyjson.Object)
+	begin, _ := spec.Value("begin").(*jsonobj.Object)
+	plan, _ := spec.Value("plan").(*jsonobj.Object)
 	if begin == nil || plan == nil {
 		return fmt.Errorf("%s: begin と plan が要る", specPath)
 	}
@@ -117,14 +117,14 @@ func oprecord(args []string) error {
 	if err != nil {
 		return err
 	}
-	out, err := pyjson.Dumps(plan.With("op", id), pyjson.Options{})
+	out, err := jsonobj.Dumps(plan.With("op", id), jsonobj.Options{})
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(planPath, []byte(out), 0o644)
 }
 
-func objectOf(o *pyjson.Object, key string) *pyjson.Object {
-	v, _ := o.Value(key).(*pyjson.Object)
+func objectOf(o *jsonobj.Object, key string) *jsonobj.Object {
+	v, _ := o.Value(key).(*jsonobj.Object)
 	return v
 }

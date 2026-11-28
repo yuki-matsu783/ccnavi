@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -40,7 +40,7 @@ func slug(text string) string {
 // name は候補の id の元。
 type shaped struct {
 	spelled string
-	form    *pyjson.Object
+	form    *jsonobj.Object
 	name    string
 }
 
@@ -58,7 +58,7 @@ func shapeOf(tool, subject, root string) (shaped, bool) {
 			return shaped{}, false
 		}
 		spelled := scheme + "://" + netloc + "/*"
-		return shaped{spelled, pyjson.NewObject(string(rules.WhenGlob), spelled), "fetch-" + netloc}, true
+		return shaped{spelled, jsonobj.NewObject(string(rules.WhenGlob), spelled), "fetch-" + netloc}, true
 	}
 	return shaped{}, false
 }
@@ -92,7 +92,7 @@ func bashShape(subject string) (shaped, bool) {
 		pattern += `\s+` + regexp.QuoteMeta(sub)
 	}
 	pattern += `(\s|$)`
-	return shaped{spelled, pyjson.NewObject(string(rules.WhenRegex), pattern), spelled}, true
+	return shaped{spelled, jsonobj.NewObject(string(rules.WhenRegex), pattern), spelled}, true
 }
 
 // pathShape はパスのツールの呼び出しを、置かれたディレクトリの下全部を指す glob の形にする。
@@ -117,7 +117,7 @@ func pathShape(tool, subject, root string) (shaped, bool) {
 	if name == "" {
 		name = "root"
 	}
-	return shaped{spelled, pyjson.NewObject(string(rules.WhenGlob), spelled), tool + "-" + name}, true
+	return shaped{spelled, jsonobj.NewObject(string(rules.WhenGlob), spelled), tool + "-" + name}, true
 }
 
 // schemeChars は URL の scheme に書ける字。

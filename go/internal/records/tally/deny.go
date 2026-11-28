@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/audit"
 )
@@ -80,13 +80,13 @@ func CountDeny(stateDir string, r *audit.Record) int {
 	path := denyPath(stateDir, r.Session)
 	data, ok := fsio.ReadObject(path)
 	if !ok {
-		data = pyjson.NewObject()
+		data = jsonobj.NewObject()
 	}
 	rule := RuleOf(r)
 	key := keyOf(rule, r.Subject)
-	entry, isObject := data.Value(key).(*pyjson.Object)
+	entry, isObject := data.Value(key).(*jsonobj.Object)
 	if !isObject {
-		entry = pyjson.NewObject("rule", rule, "tool", r.Tool, "count", 0, "told", 0)
+		entry = jsonobj.NewObject("rule", rule, "tool", r.Tool, "count", 0, "told", 0)
 	}
 	count, ok := recordedInt(entry.Value("count"))
 	if !ok {
@@ -123,7 +123,7 @@ func DenyReport(stateDir, session string, n int) string {
 	}
 	var lines []string
 	for _, key := range data.Keys() {
-		entry, isObject := data.Value(key).(*pyjson.Object)
+		entry, isObject := data.Value(key).(*jsonobj.Object)
 		if !isObject {
 			continue
 		}

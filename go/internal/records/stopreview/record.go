@@ -7,8 +7,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 )
 
@@ -68,11 +68,11 @@ type Return struct {
 var OKReturn = Return{ok: true}
 
 // Object は返り値の JSON。
-func (r Return) Object() *pyjson.Object {
+func (r Return) Object() *jsonobj.Object {
 	if r.ok {
-		return pyjson.NewObject("ok", true)
+		return jsonobj.NewObject("ok", true)
 	}
-	return pyjson.NewObject("ok", false, "reason", r.reason)
+	return jsonobj.NewObject("ok", false, "reason", r.reason)
 }
 
 // rejected は判定結果を受理しない理由。検証が付ける拒否の文か、判定役の誤出力で起きた型エラーの名前。
@@ -86,7 +86,7 @@ const typeError rejected = "TypeError"
 // unhashable は集合の要素にできない JSON の値（列とオブジェクト）か。
 func unhashable(v any) bool {
 	switch v.(type) {
-	case []any, *pyjson.Object:
+	case []any, *jsonobj.Object:
 		return true
 	}
 	return false
@@ -100,8 +100,8 @@ type unit struct {
 // validate は判定結果の構造を確かめる。指摘が正しいことは確かめない。受け取るのは
 // `{"attempt_id", "classification", "results": [{criterion, target, result, locations: [{kind, text}],
 // mismatch, fixes: [{kind, text}]}]}`。受理した形（本文の無い版への余分な R2 を除いたもの）を返す。
-func validate(result any, plan Plan) (*pyjson.Object, error) {
-	obj, ok := result.(*pyjson.Object)
+func validate(result any, plan Plan) (*jsonobj.Object, error) {
+	obj, ok := result.(*jsonobj.Object)
 	if !ok {
 		return nil, rejected("結果がオブジェクトではない")
 	}
@@ -120,7 +120,7 @@ func validate(result any, plan Plan) (*pyjson.Object, error) {
 	// 記録ごと拒否すると、ほかの基準の結果まで失う。実機で余分な行を出す例があった。
 	kept := []any{}
 	for _, r := range rows {
-		if row, ok := r.(*pyjson.Object); ok && row.Value("criterion") == string(r2) {
+		if row, ok := r.(*jsonobj.Object); ok && row.Value("criterion") == string(r2) {
 			target := row.Value("target")
 			if unhashable(target) {
 				return nil, typeError
@@ -155,7 +155,7 @@ func validate(result any, plan Plan) (*pyjson.Object, error) {
 }
 
 // classifiedAs は判定役の分類。文字列でなければ空。
-func classifiedAs(obj *pyjson.Object) classification {
+func classifiedAs(obj *jsonobj.Object) classification {
 	text, _ := obj.Value("classification").(string)
 	return classification(text)
 }
@@ -176,7 +176,7 @@ func required(plan Plan) []unit {
 }
 
 func checkRow(r any, plan Plan, seen map[unit]bool) error {
-	row, ok := r.(*pyjson.Object)
+	row, ok := r.(*jsonobj.Object)
 	if !ok {
 		return rejected("結果の行がオブジェクトではない")
 	}
@@ -227,7 +227,7 @@ func checkEntries(value any, kinds []entryKind, label string) error {
 		return rejected(label + "が無い")
 	}
 	for _, item := range items {
-		obj, ok := item.(*pyjson.Object)
+		obj, ok := item.(*jsonobj.Object)
 		if !ok {
 			return rejected(label + "の形が不正")
 		}
@@ -245,11 +245,11 @@ func checkEntries(value any, kinds []entryKind, label string) error {
 }
 
 // resultRows は受理した結果の行（validate が形を確かめたもの）。
-func resultRows(valid *pyjson.Object) []*pyjson.Object {
+func resultRows(valid *jsonobj.Object) []*jsonobj.Object {
 	items, _ := valid.Value("results").([]any)
-	rows := make([]*pyjson.Object, 0, len(items))
+	rows := make([]*jsonobj.Object, 0, len(items))
 	for _, item := range items {
-		rows = append(rows, item.(*pyjson.Object))
+		rows = append(rows, item.(*jsonobj.Object))
 	}
 	return rows
 }
@@ -260,7 +260,7 @@ func resultRows(valid *pyjson.Object) []*pyjson.Object {
 //  3. R1・R2・R4 に受理された不備がある → 不備検出
 //  4. 必要な基準に判定不能がある → 未検査
 //  5. それ以外 → 終了可
-func classify(valid *pyjson.Object, plan Plan, insufficient bool) Final {
+func classify(valid *jsonobj.Object, plan Plan, insufficient bool) Final {
 	if classifiedAs(valid) == notTicketWork {
 		return FinalOutOfScope
 	}
@@ -285,12 +285,12 @@ func classify(valid *pyjson.Object, plan Plan, insufficient bool) Final {
 }
 
 // rebuke は差し戻しの文。試行 ID、基準 ID・問題箇所・修正、問いを書き直す一文を必ず含める。
-func rebuke(aid string, valid *pyjson.Object) string {
+func rebuke(aid string, valid *jsonobj.Object) string {
 	lines := []string{"Stop の AI 判定（試行 " + aid + "）が提案の不備を見つけました。直してから終えてください。"}
-	entries := func(row *pyjson.Object, key, label string) {
+	entries := func(row *jsonobj.Object, key, label string) {
 		items, _ := row.Value(key).([]any)
 		for _, item := range items {
-			obj := item.(*pyjson.Object)
+			obj := item.(*jsonobj.Object)
 			lines = append(lines, "  - "+label+"（"+obj.String("kind")+"）: "+ospath.Strip(obj.String("text")))
 		}
 	}
@@ -311,7 +311,7 @@ func rebuke(aid string, valid *pyjson.Object) string {
 
 // AcceptInput は record が受け取ったものと、受理の条件。
 type AcceptInput struct {
-	Result any // 判定役が出した JSON（pyjson.Loads の値）。読めなければ nil
+	Result any // 判定役が出した JSON（jsonobj.Loads の値）。読めなければ nil
 	// effective は Stop の AI 判定の実効値。空なら計画に残した値、それも無ければ dry-run。
 	effective config.Mode
 	// MaterialVersion は今の材料の版。計画の版と違えば材料が変わったとして拒否する。
@@ -385,7 +385,7 @@ func (s Store) Accept(key string, in AcceptInput) Return {
 }
 
 // check は材料の版・結果の形・承認状態を確かめる。どれかに当たれば拒否の理由を返す。
-func (s Store) check(plan Plan, in AcceptInput) (*pyjson.Object, error) {
+func (s Store) check(plan Plan, in AcceptInput) (*jsonobj.Object, error) {
 	if plan.MaterialVersion != in.MaterialVersion {
 		return nil, rejected("材料の版が変わった")
 	}

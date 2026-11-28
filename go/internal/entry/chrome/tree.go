@@ -10,9 +10,9 @@ import (
 	"unicode"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/lookaround"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/model/ids"
@@ -156,7 +156,7 @@ func write(base, rel, text string) error {
 
 // preview は仮のツリーで `--agree --preview --json [<絞り>...]` を出す。答えは終了コード・本文（出せなければ nil）・
 // 標準エラー。
-func preview(root string, only []string) (int, *pyjson.Object, string) {
+func preview(root string, only []string) (int, *jsonobj.Object, string) {
 	conf, _ := config.Load(root)
 	var out, errOut bytes.Buffer
 	code := config.ExitOK
@@ -167,8 +167,8 @@ func preview(root string, only []string) (int, *pyjson.Object, string) {
 		return code, nil, errOut.String()
 	}
 	// core.Preview が書いた JSON を読み戻して、拡張へ返すオブジェクトにする。
-	value, err := pyjson.Loads(out.String())
-	body, ok := value.(*pyjson.Object)
+	value, err := jsonobj.Loads(out.String())
+	body, ok := value.(*jsonobj.Object)
 	if err != nil || !ok {
 		return code, nil, errOut.String()
 	}
@@ -176,7 +176,7 @@ func preview(root string, only []string) (int, *pyjson.Object, string) {
 }
 
 // entry は一覧の 1 行に、ブランチの上の相対パスと本文（Markdown）を添える。
-func entry(root string, e *pyjson.Object) *pyjson.Object {
+func entry(root string, e *jsonobj.Object) *jsonobj.Object {
 	path, _ := e.Value("path").(string)
 	body := ""
 	if path != "" {
@@ -184,7 +184,7 @@ func entry(root string, e *pyjson.Object) *pyjson.Object {
 			body = t.Body
 		}
 	}
-	out := pyjson.NewObject()
+	out := jsonobj.NewObject()
 	for _, k := range e.Keys() {
 		if k != "path" {
 			out.Set(k, e.Value(k))

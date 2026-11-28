@@ -11,8 +11,8 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
@@ -204,7 +204,7 @@ func Requested(stdout, stderr io.Writer, conf *config.Settings, root, cwd string
 	}
 	// since はホストの時計。手元の時計と比べると、依頼直後の指摘が「依頼より前」と判定されて除かれる。
 	// poster は GitLab で ccnavi の投稿のスレッドを見分けるのに使う（分からなければ書かず、見分けずに数える）。
-	data := pyjson.NewObject("head", strings.TrimSpace(head), "mr", result.MR.Number, "url", result.URL,
+	data := jsonobj.NewObject("head", strings.TrimSpace(head), "mr", result.MR.Number, "url", result.URL,
 		"host", string(result.Host), "since", result.CreatedAt)
 	if result.Author != "" {
 		data.Set("poster", result.Author)

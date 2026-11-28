@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/useronly"
@@ -18,7 +18,7 @@ import (
 // writeJSON は答えの JSON を 1 つ書く。asciiOnly が真なら ensure_ascii=True にし、
 // indent は indent=N に合わせる（0 なら 1 行）。
 func writeJSON(stdout io.Writer, v any, asciiOnly bool, indent int) error {
-	return pyjson.Write(stdout, v, pyjson.Options{RawUnicode: !asciiOnly, Indent: indent})
+	return jsonobj.Write(stdout, v, jsonobj.Options{Indent: indent})
 }
 
 // writeAnswer は拡張が読む答え（ensure_ascii=True・indent=1）を書く。
@@ -70,7 +70,7 @@ func sidewaysRoute(in *input, conf *config.Settings, stderr io.Writer, a opts, o
 // failAnswer は失敗の答えを書く。`--json` なら標準出力に JSON を、でなければ標準エラーに 1 行を書く。
 func failAnswer(stdout, stderr io.Writer, asJSON bool, version int, text string) int {
 	if asJSON {
-		writeAnswer(stdout, pyjson.NewObject("version", version, "ok", false, "error", text))
+		writeAnswer(stdout, jsonobj.NewObject("version", version, "ok", false, "error", text))
 	} else {
 		fmt.Fprintf(stderr, "ccnavi: %s\n", text)
 	}

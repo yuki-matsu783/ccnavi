@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 func decodeText(t *testing.T, text string) (Input, error) {
@@ -77,7 +77,7 @@ func TestDecodeReplacesBrokenUTF8(t *testing.T) {
 
 func prompt(t *testing.T, text string, extra string) Input {
 	t.Helper()
-	body, _ := pyjson.Dumps(pyjson.NewObject("hook_event_name", "UserPromptSubmit", "session_id", "s1", "prompt", text), pyjson.Options{})
+	body, _ := jsonobj.Dumps(jsonobj.NewObject("hook_event_name", "UserPromptSubmit", "session_id", "s1", "prompt", text), jsonobj.Options{})
 	if extra != "" {
 		body = strings.TrimSuffix(body, "}") + ", " + extra + "}"
 	}
@@ -140,8 +140,8 @@ func TestWriters(t *testing.T) {
 		}
 	}
 	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Deny, Reason: "理由\"", Context: "文"}))
-	must(WritePreToolUse(&b, PreToolUseResponse{Context: "文", UpdatedInput: pyjson.NewObject("prompt", "p", "b", []any{1.0})}))
-	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Ask, Reason: "r", UpdatedInput: pyjson.NewObject("prompt", "p")}))
+	must(WritePreToolUse(&b, PreToolUseResponse{Context: "文", UpdatedInput: jsonobj.NewObject("prompt", "p", "b", []any{1.0})}))
+	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Ask, Reason: "r", UpdatedInput: jsonobj.NewObject("prompt", "p")}))
 	must(WritePreToolUse(&b, PreToolUseResponse{}))
 	must(WriteContext(&b, SessionStart, "a\nb", "</>"))
 	must(WriteContext(&b, PostToolUse, "x", ""))

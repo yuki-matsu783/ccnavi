@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/config/phases"
@@ -27,13 +27,13 @@ type Phase struct {
 	Tickets []*ticket.Ticket
 	// States は子の識別子 → 置き場（状態）。
 	States map[string]place.State
-	Marks  map[marks.Kind]*pyjson.Object
+	Marks  map[marks.Kind]*jsonobj.Object
 	// 計画があるときだけ。Item は計画のステップ、Type は定義、Owner は親の承認済みチケット。
 	Item  *ticket.PlanItem
 	Type  *phases.PhaseType
 	owner *ticket.Ticket
 	// risks は子の識別子 → クローズするときに数えた実績のリスクの記録。
-	risks map[string]*pyjson.Object
+	risks map[string]*jsonobj.Object
 	// coveredReviews は延期を引き受けた前のフェーズが、定義として宣言している「レビューが要るか」。
 	coveredReviews []bool
 }
@@ -42,8 +42,8 @@ func newPhase(parent string, number int) *Phase {
 	return &Phase{
 		parent: parent, Number: number,
 		States: map[string]place.State{},
-		Marks:  map[marks.Kind]*pyjson.Object{},
-		risks:  map[string]*pyjson.Object{},
+		Marks:  map[marks.Kind]*jsonobj.Object{},
+		risks:  map[string]*jsonobj.Object{},
 	}
 }
 
@@ -53,8 +53,8 @@ func (p *Phase) has(kind marks.Kind) bool {
 }
 
 // Risk はこのフェーズの実績のリスク（子の最大。同点なら子の並びで先のもの）。無ければ nil。
-func (p *Phase) Risk() *pyjson.Object {
-	var best *pyjson.Object
+func (p *Phase) Risk() *jsonobj.Object {
+	var best *jsonobj.Object
 	for _, t := range p.Tickets {
 		record, ok := p.risks[t.ID]
 		if !ok {
@@ -68,7 +68,7 @@ func (p *Phase) Risk() *pyjson.Object {
 }
 
 // points は記録の点。読めない値と無い値は 0。
-func points(record *pyjson.Object) int {
+func points(record *jsonobj.Object) int {
 	n, _ := untyped.Int(record.Value("points"))
 	return n
 }
@@ -103,7 +103,7 @@ func (p *Phase) RiskBody() string {
 	var hits []string
 	if list, ok := record.Value("hits").([]any); ok {
 		for _, h := range list {
-			if hit, ok := h.(*pyjson.Object); ok {
+			if hit, ok := h.(*jsonobj.Object); ok {
 				detail := ""
 				if v := hit.Value("detail"); untyped.Present(v) {
 					detail = untyped.Text(v)
@@ -120,7 +120,7 @@ func (p *Phase) RiskBody() string {
 }
 
 // orDefault は record の key の値を文字列にする。key が無ければ fallback を使う。
-func orDefault(record *pyjson.Object, key string, fallback any) string {
+func orDefault(record *jsonobj.Object, key string, fallback any) string {
 	if v, ok := record.Get(key); ok {
 		return untyped.Text(v)
 	}

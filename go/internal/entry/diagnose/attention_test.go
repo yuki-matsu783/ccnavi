@@ -4,13 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/config/risk"
 )
 
 // calmRow は要対応を決めるのに要る欄だけを持つ、順調なチケット 1 件（作業中でワークツリーがある）。
 func calmRow(id, parent string, phase int, change func(*ticketRow)) *ticketRow {
-	r := &ticketRow{obj: pyjson.NewObject(), id: id, parent: parent, phase: phase, status: statusOpen, worktree: true}
+	r := &ticketRow{obj: jsonobj.NewObject(), id: id, parent: parent, phase: phase, status: statusOpen, worktree: true}
 	if change != nil {
 		change(r)
 	}
@@ -64,7 +64,7 @@ func TestAttention(t *testing.T) {
 			name   string
 			change func(*ticketRow)
 			want   bool
-		}{"リスク " + string(level), func(r *ticketRow) { r.risk = pyjson.NewObject("points", 70, "level", string(level)) },
+		}{"リスク " + string(level), func(r *ticketRow) { r.risk = jsonobj.NewObject("points", 70, "level", string(level)) },
 			risk.Escalates(level)})
 	}
 	for _, c := range cases {

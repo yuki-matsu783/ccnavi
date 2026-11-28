@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 )
 
@@ -91,9 +91,9 @@ type AcceptItem struct {
 func WriteAcceptPlan(path string, items []AcceptItem, digest, op string) string {
 	threads := make([]any, 0, len(items))
 	for _, it := range items {
-		threads = append(threads, pyjson.NewObject("id", it.Thread.ID, "key", ThreadKey(it.Thread), "reply", it.Reply))
+		threads = append(threads, jsonobj.NewObject("id", it.Thread.ID, "key", ThreadKey(it.Thread), "reply", it.Reply))
 	}
-	body := pyjson.NewObject("version", acceptPlanVersion, "digest", digest, "op", op, "threads", threads)
+	body := jsonobj.NewObject("version", acceptPlanVersion, "digest", digest, "op", op, "threads", threads)
 	return fsio.WriteJSONAs(path, body, fsio.JSONFormat{FinalNewline: true, Newline: fsio.LF})
 }
 

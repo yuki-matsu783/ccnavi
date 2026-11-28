@@ -7,8 +7,8 @@ import (
 	"unicode"
 
 	"ccnavi/internal/catalog/docindex"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 )
 
@@ -73,7 +73,7 @@ func render(out io.Writer, hits []docindex.Row, matched, total int, f Format) {
 		for i, r := range hits {
 			list[i] = r.JSON()
 		}
-		s, _ := pyjson.Dumps(list, pyjson.Options{RawUnicode: true, Indent: jsonIndent})
+		s, _ := jsonobj.Dumps(list, jsonobj.Options{Indent: jsonIndent})
 		b.WriteString(s + "\n")
 	case formatDetail:
 		for _, r := range hits {

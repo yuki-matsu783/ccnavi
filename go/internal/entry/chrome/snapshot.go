@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -47,10 +47,10 @@ type snapshot struct {
 
 // readBranch は files・binary・links を読む。files が無い・本文が文字列でなければ断る。
 func readBranch(name string, v any) (*branch, error) {
-	obj, _ := v.(*pyjson.Object)
-	var files *pyjson.Object
+	obj, _ := v.(*jsonobj.Object)
+	var files *jsonobj.Object
 	if obj != nil {
-		files, _ = obj.Value("files").(*pyjson.Object)
+		files, _ = obj.Value("files").(*jsonobj.Object)
 	}
 	if files == nil {
 		return nil, refusedf("ブランチ %s の files がありません", name)
@@ -86,13 +86,13 @@ func listOf(v any) []any {
 
 // readSnapshot は要求の snapshot を読む。統合先の中身が無いもの、パスが仮のツリーの外へ出るもの、プロジェクト名が
 // 不正なものは断る。
-func readSnapshot(req *pyjson.Object) (*snapshot, error) {
-	raw, ok := req.Value("snapshot").(*pyjson.Object)
+func readSnapshot(req *jsonobj.Object) (*snapshot, error) {
+	raw, ok := req.Value("snapshot").(*jsonobj.Object)
 	if !ok {
 		return nil, refused("snapshot がありません")
 	}
-	integ, ok1 := raw.Value("integration").(*pyjson.Object)
-	branches, ok2 := raw.Value("branches").(*pyjson.Object)
+	integ, ok1 := raw.Value("integration").(*jsonobj.Object)
+	branches, ok2 := raw.Value("branches").(*jsonobj.Object)
 	if !ok1 || !ok2 {
 		return nil, refused("snapshot の形式が正しくありません（integration と branches が必要です）")
 	}
@@ -122,10 +122,10 @@ func readSnapshot(req *pyjson.Object) (*snapshot, error) {
 		if config.IsReservedLayerName(text) {
 			return nil, refusedf("プロジェクト名 %s は設定の名前として予約されています（common・self）", text)
 		}
-		ws, _ := raw.Value("workspace").(*pyjson.Object)
-		var wsInteg *pyjson.Object
+		ws, _ := raw.Value("workspace").(*jsonobj.Object)
+		var wsInteg *jsonobj.Object
 		if ws != nil {
-			wsInteg, _ = ws.Value("integration").(*pyjson.Object)
+			wsInteg, _ = ws.Value("integration").(*jsonobj.Object)
 		}
 		if wsInteg == nil {
 			return nil, refused("プロジェクトのリポジトリには、ワークスペースの統合先（workspace）の指定が必要です")
@@ -342,7 +342,7 @@ func (s *snapshot) closed() []string {
 }
 
 // hintsOf は要求か snapshot の hints（識別子 → 親のブランチ名）。読むブランチの見当にだけ使う。
-func hintsOf(req *pyjson.Object, s *snapshot) (map[string]string, error) {
+func hintsOf(req *jsonobj.Object, s *snapshot) (map[string]string, error) {
 	raw, given := req.Get("hints")
 	if !given || raw == nil {
 		raw = s.hints
@@ -350,7 +350,7 @@ func hintsOf(req *pyjson.Object, s *snapshot) (map[string]string, error) {
 	if raw == nil {
 		return map[string]string{}, nil
 	}
-	obj, ok := raw.(*pyjson.Object)
+	obj, ok := raw.(*jsonobj.Object)
 	if !ok {
 		return nil, refused("hints は識別子からブランチ名への対応")
 	}

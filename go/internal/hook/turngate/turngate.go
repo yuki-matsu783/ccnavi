@@ -12,8 +12,8 @@ import (
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
@@ -292,11 +292,11 @@ func entries(state, session string) ([]entry, []string, string) {
 	for _, name := range names {
 		path := ospath.Join(state, name)
 		data, err := fsio.ReadJSON(path)
-		if obj, ok := data.(*pyjson.Object); err == nil && ok {
+		if obj, ok := data.(*jsonobj.Object); err == nil && ok {
 			if obj.Value("session") != session {
 				continue
 			}
-			at, isNumber := pyjson.Number(obj.Value("at"), pyjson.BoolsRejected)
+			at, isNumber := jsonobj.Number(obj.Value("at"), jsonobj.BoolsRejected)
 			gate, isGate := obj.Value("gate").(string)
 			key, isKey := obj.Value("key").(string)
 			if isNumber && isGate && isKey {
@@ -444,7 +444,7 @@ func Note(gates []*Gate, commands []string, state, session, call string, now tim
 			if err := fsio.MakeDirs(state); err != nil {
 				return &Stop{g, unwritable, shown(h.raw), fsio.ErrorText(err)}, nil
 			}
-			record := pyjson.NewObject("session", session, "gate", g.id, "key", h.key, "at", fsio.UnixSeconds(now), "call", call)
+			record := jsonobj.NewObject("session", session, "gate", g.id, "key", h.key, "at", fsio.UnixSeconds(now), "call", call)
 			if failed := fsio.WriteJSON(ospath.Join(state, entryName(session, g.id, h.key, token)), record); failed != "" {
 				return &Stop{g, unwritable, shown(h.raw), failed}, nil
 			}

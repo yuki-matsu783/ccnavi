@@ -17,7 +17,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
@@ -126,7 +126,7 @@ func Before(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 
 	// サブエージェントの起動。担当が決まらないときはここで止める。担当が決まったときの入力の更新（担当の案内）は、
 	// 最後の応答に合わせるため持ったまま判定を進める。ルールには、書き足す前の入力を当てる。
-	var updated *pyjson.Object
+	var updated *jsonobj.Object
 	if slices.Contains(config.AgentTools(), in.ToolName) {
 		r := launch.Decide(conf, root, in, raw)
 		if r.Stop != nil {
@@ -422,7 +422,7 @@ type viaLayer struct {
 //  3. ワークスペースルート直下への書き込みと、チケットの範囲を合わせる（強い側を採る）
 //  4. 文脈を集め、allow・渡す・止める・聞くのどれかで応答を書く
 func (j *judgement) byRules(ruleSet *rules.RuleSet, source rules.Origin, subject, bare string, inner []layer, notices []string,
-	target, dest *tree.Tree, index map[string]*ticket.Ticket, updated *pyjson.Object, deadline time.Time) (int, error) {
+	target, dest *tree.Tree, index map[string]*ticket.Ticket, updated *jsonobj.Object, deadline time.Time) (int, error) {
 	conf, root, in, record := j.conf, j.root, j.in, j.record
 	tool := in.ToolName
 	degraded := shell.Reason(record.Degraded)

@@ -11,7 +11,7 @@ import (
 	"ccnavi/internal/hook/reasons"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/builtin"
@@ -69,7 +69,7 @@ type judgement struct {
 type refusal struct {
 	kind     config.HoldKind
 	context  string
-	updated  *pyjson.Object
+	updated  *jsonobj.Object
 	checkAsk bool
 }
 
@@ -146,7 +146,7 @@ func (j *judgement) builtinRefusal(notices []string, code, ruleID, text string, 
 }
 
 // writePass は通す・渡す回の応答。判定（permissionDecision）は付けない（付けると allow で権限の確認を飛ばす）。
-func writePass(stdout io.Writer, text string, updated *pyjson.Object) error {
+func writePass(stdout io.Writer, text string, updated *jsonobj.Object) error {
 	if updated == nil {
 		return hookio.WriteContext(stdout, hookio.PreToolUse, text, "")
 	}
@@ -229,7 +229,7 @@ func askContextRefusal(record *audit.Record, subject, text string) string {
 func askSubject(in hookio.Input) string {
 	if in.ToolInput != nil {
 		if questions, ok := in.ToolInput.Value("questions").([]any); ok && len(questions) > 0 {
-			if first, ok := questions[0].(*pyjson.Object); ok {
+			if first, ok := questions[0].(*jsonobj.Object); ok {
 				if text, ok := first.Value("question").(string); ok && text != "" {
 					return redact.Redact(text)
 				}

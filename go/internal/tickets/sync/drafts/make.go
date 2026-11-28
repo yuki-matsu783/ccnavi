@@ -8,9 +8,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/ruleload"
@@ -298,7 +298,7 @@ type Made struct {
 }
 
 // AnswerJSON は `--templates --draft --json` の答え。made が nil（止まった）のときは理由 why を error に入れる。
-func AnswerJSON(made *Made, why string) *pyjson.Object {
+func AnswerJSON(made *Made, why string) *jsonobj.Object {
 	shown := made
 	if shown == nil {
 		shown = &Made{}
@@ -309,9 +309,9 @@ func AnswerJSON(made *Made, why string) *pyjson.Object {
 	}
 	problems := []any{}
 	for _, p := range shown.Problems {
-		problems = append(problems, pyjson.NewObject("severity", string(p.Severity), "detail", p.Detail))
+		problems = append(problems, jsonobj.NewObject("severity", string(p.Severity), "detail", p.Detail))
 	}
-	return pyjson.NewObject("version", templates.JSONVersion, "ok", made != nil, "error", why,
+	return jsonobj.NewObject("version", templates.JSONVersion, "ok", made != nil, "error", why,
 		"name", shown.Name, "path", shown.Rel, "target", shown.Target, "layer", shown.Layer, "sha", shown.SHA,
 		"tree", shown.Tree, "notes", notes, "problems", problems)
 }

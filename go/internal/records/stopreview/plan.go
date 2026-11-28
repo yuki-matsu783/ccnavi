@@ -3,8 +3,8 @@ package stopreview
 import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"slices"
 	"strings"
@@ -161,16 +161,16 @@ func (s Store) ReadPlan(key string) (Plan, bool) {
 	return parsePlan(obj), true
 }
 
-func (p Plan) object() *pyjson.Object {
+func (p Plan) object() *jsonobj.Object {
 	proposals := make([]any, 0, len(p.Proposals))
 	for _, x := range p.Proposals {
 		proposals = append(proposals, x.object())
 	}
 	submitted := make([]any, 0, len(p.Submitted))
 	for _, x := range p.Submitted {
-		submitted = append(submitted, pyjson.NewObject("ident", x.Ident, "approved", x.Approved, "in_progress", x.InProgress))
+		submitted = append(submitted, jsonobj.NewObject("ident", x.Ident, "approved", x.Approved, "in_progress", x.InProgress))
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"is_candidate", p.IsCandidate,
 		"reason", string(p.Reason),
 		"final", string(p.Final),
@@ -190,8 +190,8 @@ func (p Plan) object() *pyjson.Object {
 	)
 }
 
-func (x Proposal) object() *pyjson.Object {
-	return pyjson.NewObject("key", x.Key, "ident", x.Ident, "route", string(x.Route), "commit", x.Commit, "files", filesList(x.Files))
+func (x Proposal) object() *jsonobj.Object {
+	return jsonobj.NewObject("key", x.Key, "ident", x.Ident, "route", string(x.Route), "commit", x.Commit, "files", filesList(x.Files))
 }
 
 func list(items []string) []any {
@@ -202,7 +202,7 @@ func list(items []string) []any {
 	return out
 }
 
-func parsePlan(obj *pyjson.Object) Plan {
+func parsePlan(obj *jsonobj.Object) Plan {
 	p := Plan{
 		IsCandidate:     untyped.Present(obj.Value("is_candidate")),
 		Reason:          Reason(obj.String("reason")),
@@ -221,7 +221,7 @@ func parsePlan(obj *pyjson.Object) Plan {
 	}
 	items, _ := obj.Value("proposals").([]any)
 	for _, item := range items {
-		if x, ok := item.(*pyjson.Object); ok {
+		if x, ok := item.(*jsonobj.Object); ok {
 			p.Proposals = append(p.Proposals, Proposal{
 				Key: x.String("key"), Ident: x.String("ident"), Route: Route(x.String("route")),
 				Commit: x.String("commit"), Files: parseFiles(x.Value("files")),
@@ -230,7 +230,7 @@ func parsePlan(obj *pyjson.Object) Plan {
 	}
 	items, _ = obj.Value("submitted").([]any)
 	for _, item := range items {
-		if x, ok := item.(*pyjson.Object); ok {
+		if x, ok := item.(*jsonobj.Object); ok {
 			p.Submitted = append(p.Submitted, Submitted{
 				Ident: x.String("ident"), Approved: untyped.Present(x.Value("approved")),
 				InProgress: untyped.Present(x.Value("in_progress")),

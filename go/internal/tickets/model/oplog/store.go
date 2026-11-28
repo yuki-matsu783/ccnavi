@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 )
 
@@ -25,14 +25,14 @@ const (
 
 // Options は Begin に渡す中身。ID を渡すとその ID で作る（復旧で同じ ID を使い回す）。
 type Options struct {
-	Repo        *pyjson.Object
+	Repo        *jsonobj.Object
 	Parent      string
 	Phase       int
 	MR          int
 	RequestHead string
 	Shown       []any
-	Choices     *pyjson.Object
-	Plan        *pyjson.Object
+	Choices     *jsonobj.Object
+	Plan        *jsonobj.Object
 	Stages      []StageSpec
 	ID          string
 }
@@ -58,7 +58,7 @@ func Begin(state string, kind Kind, o Options) (string, error) {
 	r := &Record{
 		ID: id, Kind: kind, Repo: orEmpty(o.Repo), Parent: o.Parent, Phase: o.Phase, MR: o.MR,
 		requestHead: o.RequestHead, Shown: o.Shown, Choices: orEmpty(o.Choices), Plan: orEmpty(o.Plan),
-		Applied: pyjson.NewObject(), createdAt: stamp, updatedAt: stamp,
+		Applied: jsonobj.NewObject(), createdAt: stamp, updatedAt: stamp,
 	}
 	for _, spec := range o.Stages {
 		r.Stages = append(r.Stages, newStage(spec))
@@ -106,11 +106,11 @@ func Load(state, id string) (*Record, error) {
 	if !ok {
 		return nil, nil
 	}
-	data, err := pyjson.Loads(text)
+	data, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil, fail(msgNotJSON, id)
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
 		return nil, fail(msgBadShape, id)
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/ticket"
 	"ccnavi/internal/tickets/proposal/candidates"
 	"ccnavi/internal/tickets/testkit"
@@ -46,7 +46,7 @@ func raws(t *testing.T, items []ticket.PlanItem) any {
 	t.Helper()
 	out := []any{}
 	for i := range items {
-		text, err := pyjson.Dumps(items[i].Raw(), pyjson.Options{})
+		text, err := jsonobj.Dumps(items[i].Raw(), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

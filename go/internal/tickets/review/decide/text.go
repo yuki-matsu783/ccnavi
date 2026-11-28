@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
@@ -260,7 +260,7 @@ func decidedByLine() string {
 }
 
 // pick は選択ごとの指摘（見せた並びのまま）。
-func pick(threads []host.Thread, choices *pyjson.Object) map[Choice][]host.Thread {
+func pick(threads []host.Thread, choices *jsonobj.Object) map[Choice][]host.Thread {
 	picked := map[Choice][]host.Thread{}
 	for _, t := range threads {
 		if c, ok := choices.Value(host.ThreadKey(t)).(string); ok {
@@ -351,7 +351,7 @@ func decidedPrompt(root string, d *Decision, picked map[Choice][]host.Thread, fo
 }
 
 // recordText は記録の欄を文字列で読む。値が無い・偽（空・0 など）なら空。
-func recordText(o *pyjson.Object, key string) string {
+func recordText(o *jsonobj.Object, key string) string {
 	v := o.Value(key)
 	if !untyped.Present(v) {
 		return ""
@@ -364,7 +364,7 @@ func recordText(o *pyjson.Object, key string) string {
 func fromRecord(r *oplog.Record) (*Decision, map[Choice][]host.Thread) {
 	var threads []host.Thread
 	for _, item := range r.Shown {
-		row, _ := item.(*pyjson.Object)
+		row, _ := item.(*jsonobj.Object)
 		line, _ := untyped.Int(row.Value("line"))
 		threads = append(threads, host.Thread{
 			ID: recordText(row, "id"), URL: recordText(row, "url"), Path: recordText(row, "path"),
@@ -460,7 +460,7 @@ func ResumePlan(r *oplog.Record, outPath string) int {
 	why := AcceptWhy(strconv.Itoa(r.Phase))
 	var items []host.AcceptItem
 	for _, item := range r.Shown {
-		row, _ := item.(*pyjson.Object)
+		row, _ := item.(*jsonobj.Object)
 		key, ok := row.Value("key").(string)
 		if !ok {
 			continue

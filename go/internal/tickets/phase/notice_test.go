@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/config/phases"
@@ -26,7 +26,7 @@ func phaseWith(number int, states []place.State, kinds ...marks.Kind) *Phase {
 		p.States[id] = s
 	}
 	for _, k := range kinds {
-		p.Marks[k] = pyjson.NewObject()
+		p.Marks[k] = jsonobj.NewObject()
 	}
 	p.owner = &ticket.Ticket{ID: "p"}
 	return p
@@ -98,7 +98,7 @@ func TestNextHintOffersAnEarlierBranchWithoutChildren(t *testing.T) {
 		if n == 1 || n == 3 {
 			c := &ticket.Ticket{ID: "c", Parent: "i0001", ReviewRequired: ticket.Unneeded}
 			p.Tickets, p.States = []*ticket.Ticket{c}, map[string]place.State{"c": place.Done}
-			p.Marks[marks.Skipped] = pyjson.NewObject()
+			p.Marks[marks.Skipped] = jsonobj.NewObject()
 		}
 		list = append(list, p)
 	}
@@ -161,7 +161,7 @@ func TestAssessManualWithoutGit(t *testing.T) {
 	yes := true
 	reviewPhase := func(children ...*ticket.Ticket) *Phase {
 		p := gateCase{Type: &yes}.phase()
-		p.Marks[marks.Requested] = pyjson.NewObject()
+		p.Marks[marks.Requested] = jsonobj.NewObject()
 		for _, c := range children {
 			p.Tickets = append(p.Tickets, c)
 			p.States[c.ID] = c.State

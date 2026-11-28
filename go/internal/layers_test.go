@@ -51,7 +51,7 @@ var subTiers = map[string]map[string]int{
 		// 1: 土台だけを読む
 		"pathcase":    1,
 		"isotime":     1, // ISO 8601 の日時を読む
-		"pyjson":      1,
+		"jsonobj":     1,
 		"platformtag": 1,
 		"yaml":        1,
 		// 2: ファイル・設定・入出力・照合
@@ -61,7 +61,7 @@ var subTiers = map[string]map[string]int{
 		"pathmatch": 2,
 		"shell":     2,
 		"tree":      2,
-		"yamljson":  2, // YAML の値と JSON の値の写し替え（yaml と pyjson を読む）
+		"yamljson":  2, // YAML の値と JSON の値の写し替え（yaml と jsonobj を読む）
 		// 3: fsio の上に立つ
 		"git": 3,
 	},

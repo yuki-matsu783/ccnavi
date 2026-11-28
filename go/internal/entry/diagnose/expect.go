@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
@@ -90,8 +90,8 @@ type expectationResult struct {
 }
 
 // object は `--test-expectations --json` の expectations の 1 件。
-func (r expectationResult) object() *pyjson.Object {
-	return pyjson.NewObject("expected", string(r.expected), "tool", r.expectation.tool,
+func (r expectationResult) object() *jsonobj.Object {
+	return jsonobj.NewObject("expected", string(r.expected), "tool", r.expectation.tool,
 		"subject", r.expectation.subject, "resolved_subject", r.resolvedSubject, "why", r.why,
 		"known", r.known, "verdict", r.verdict, "code", r.code, "reason", r.reason, "rules", hitObjects(r.Rules),
 		"ok", r.ok, "skipped", r.skipped)
@@ -165,18 +165,18 @@ func (b *expectations) tally() (mismatches, skipped int) {
 }
 
 // object は `--test-expectations --json` の本文。
-func (b *expectations) object() *pyjson.Object {
-	counts := pyjson.NewObject()
+func (b *expectations) object() *jsonobj.Object {
+	counts := jsonobj.NewObject()
 	for _, want := range rules.Sections() {
 		ok, total := b.count(want)
-		counts.Set(string(want), pyjson.NewObject("ok", ok, "total", total))
+		counts.Set(string(want), jsonobj.NewObject("ok", ok, "total", total))
 	}
 	mismatches, skipped := b.tally()
 	results := make([]any, len(b.results))
 	for i, r := range b.results {
 		results[i] = r.object()
 	}
-	return pyjson.NewObject("version", testVersion, "root", b.root, "rules_path", b.rulesPath,
+	return jsonobj.NewObject("version", testVersion, "root", b.root, "rules_path", b.rulesPath,
 		"expectations_path", b.path, "counts", counts, "mismatches", mismatches, "skipped", skipped,
 		"expectations", results)
 }

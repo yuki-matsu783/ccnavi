@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -64,7 +64,7 @@ func (e *sceneEnv) say(name, out string) {
 
 func (e *sceneEnv) dump(v any) string {
 	e.t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		e.t.Fatal(err)
 	}

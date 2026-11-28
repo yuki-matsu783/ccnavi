@@ -11,7 +11,7 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/records/stopreview"
 )
@@ -27,7 +27,7 @@ var material = "sh .ccnavi/scripts/ccnavi-launcher.sh stop-review material s1 " 
 func payload(command, tool, agentID string) hookio.Input {
 	return hookio.Input{
 		Event: hookio.PreToolUse, SessionID: "s1", Cwd: "/w", ToolName: tool,
-		ToolInput: pyjson.NewObject("command", command), AgentID: agentID,
+		ToolInput: jsonobj.NewObject("command", command), AgentID: agentID,
 	}
 }
 
@@ -42,11 +42,11 @@ func before(t *testing.T, state string, in hookio.Input, mode config.Mode, regis
 
 func decision(t *testing.T, out string) string {
 	t.Helper()
-	v, err := pyjson.Loads(out)
+	v, err := jsonobj.Loads(out)
 	if err != nil {
 		t.Fatalf("%v: %q", err, out)
 	}
-	return v.(*pyjson.Object).Value("hookSpecificOutput").(*pyjson.Object).String("permissionDecision")
+	return v.(*jsonobj.Object).Value("hookSpecificOutput").(*jsonobj.Object).String("permissionDecision")
 }
 
 func tainted(state string) bool {

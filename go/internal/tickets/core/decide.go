@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/model/host"
@@ -45,21 +45,21 @@ const (
 type DecidePreview struct {
 	Problems []string
 	Code     string
-	Preview  *pyjson.Object
+	Preview  *jsonobj.Object
 }
 
 // Decided は Decide の答え。通らなければ Changes と HostPlan が nil で、Code に種別。Reviewed はレビュー済みの
 // マーカーを置くか、Followup は起こす続きの子（無ければ空）、PendingExtra は見せたあとに増えた指摘のキー。
 type Decided struct {
 	Checked
-	HostPlan     *pyjson.Object
+	HostPlan     *jsonobj.Object
 	Reviewed     bool
 	Followup     string
 	PendingExtra []string
-	Mismatch     *pyjson.Object
+	Mismatch     *jsonobj.Object
 }
 
-func refusedDecided(c code, problems []string, mismatch *pyjson.Object) Decided {
+func refusedDecided(c code, problems []string, mismatch *jsonobj.Object) Decided {
 	return Decided{Checked: Checked{Problems: refused(c, problems), Code: string(c)}, Mismatch: mismatch, PendingExtra: []string{}}
 }
 
@@ -117,7 +117,7 @@ func DecidePreviewOf(conf *config.Settings, root, parentID string, number int, r
 // 送るだけ）, "issues": [{key, op, title, body, comments}], "replies": [{key, thread_id, body}],
 // "resolves": [{key, thread_id}], "comment"}。書く順は steps（issue と続きのコメント、返信、解決。changes のコミットのあとに comment）。
 // 続きの子（fix）の識別子は親のブランチ上の既存のチケットだけを見て決め、直す指摘も追加分も無ければマーカーを置く。
-func Decide(conf *config.Settings, root string, actor Actor, stamp, parentID string, number int, result host.Result, changed string, moved request.Moved, choices *pyjson.Object, shownDigest string, carry []string) (Decided, error) {
+func Decide(conf *config.Settings, root string, actor Actor, stamp, parentID string, number int, result host.Result, changed string, moved request.Moved, choices *jsonobj.Object, shownDigest string, carry []string) (Decided, error) {
 	// 1. 決められる状態か（decision）と、ユーザに見せた内容（ダイジェスト・選択）が読めるか。
 	//    どれかが欠ければ、何も積まずに断る。
 	d, stop := decision(conf, root, parentID, number, result, changed, moved, carry)
@@ -149,7 +149,7 @@ func Decide(conf *config.Settings, root string, actor Actor, stamp, parentID str
 		}
 	}
 	if differs := decide.ChangedSinceShown(d, shown); len(differs) > 0 {
-		mismatch := pyjson.NewObject("digest", pyjson.NewObject("expected", shownDigest, "current", decide.Digest(d)), "changed", differs)
+		mismatch := jsonobj.NewObject("digest", jsonobj.NewObject("expected", shownDigest, "current", decide.Digest(d)), "changed", differs)
 		return refusedDecided(codeDecideMismatch, []string{"ccnavi: 見せた指摘と今の指摘が違います。何も積んでいません"}, mismatch), nil
 	}
 	// 見せた指摘だけを決める対象にする。見せたあとに増えた未解決の指摘は Extra に回し、今回は決めない（レビュー済みにはならない）。
@@ -249,7 +249,7 @@ func Decide(conf *config.Settings, root string, actor Actor, stamp, parentID str
 	}, nil
 }
 
-func validChoices(choices *pyjson.Object) bool {
+func validChoices(choices *jsonobj.Object) bool {
 	if choices == nil {
 		return false
 	}
@@ -262,7 +262,7 @@ func validChoices(choices *pyjson.Object) bool {
 	return true
 }
 
-func choiceOf(choices *pyjson.Object, key string) decide.Choice {
+func choiceOf(choices *jsonobj.Object, key string) decide.Choice {
 	c, _ := choices.Value(key).(string)
 	return decide.Choice(c)
 }
@@ -371,12 +371,12 @@ func issueTitle(head string, t host.Thread) string {
 }
 
 // issuePlan は指摘 1 件の issue の計画。本文の頭に、操作ID の隠しコメントを入れる。
-func issuePlan(d *decide.Decision, t host.Thread) (*pyjson.Object, host.IssueWrite) {
+func issuePlan(d *decide.Decision, t host.Thread) (*jsonobj.Object, host.IssueWrite) {
 	key := host.ThreadKey(t)
 	op := oplog.IDFor(opDecideIssue, d.Parent.ID, strconv.Itoa(d.Phase.Number), key, host.ThreadVersion(t))
 	main, parts := decide.IssueTexts(d, []host.Thread{t}, op)
 	head, rest, _ := strings.Cut(main, "\n")
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"key", key, "op", op, "title", issueTitle(head, t),
 		"body", host.IssueMarker(op)+"\n\n"+strings.TrimLeft(rest, "\n"),
 		"comments", list(parts),
@@ -384,7 +384,7 @@ func issuePlan(d *decide.Decision, t host.Thread) (*pyjson.Object, host.IssueWri
 }
 
 // hostPlan はホストへの書き込みの計画。返信と解決は accepted（ホストにまだ書いていない受け入れ）からだけ組む。
-func hostPlan(d *decide.Decision, accepted []accepting, picked map[decide.Choice][]host.Thread, followup string) *pyjson.Object {
+func hostPlan(d *decide.Decision, accepted []accepting, picked map[decide.Choice][]host.Thread, followup string) *jsonobj.Object {
 	why := decide.AcceptWhy(strconv.Itoa(d.Phase.Number))
 	byKey := map[string]host.Thread{}
 	for _, t := range d.Unresolved {
@@ -406,10 +406,10 @@ func hostPlan(d *decide.Decision, accepted []accepting, picked map[decide.Choice
 		if a.choice == decide.Issue {
 			url = issueURLSlot
 		}
-		replies = append(replies, pyjson.NewObject("key", a.key, "thread_id", a.threadID, "body", host.AcceptReply(why, a.choice == decide.Issue, url)))
+		replies = append(replies, jsonobj.NewObject("key", a.key, "thread_id", a.threadID, "body", host.AcceptReply(why, a.choice == decide.Issue, url)))
 	}
 	for _, a := range accepted {
-		resolves = append(resolves, pyjson.NewObject("key", a.key, "thread_id", a.threadID))
+		resolves = append(resolves, jsonobj.NewObject("key", a.key, "thread_id", a.threadID))
 	}
 	comment := decide.CommentText(d, picked, followup)
 	if len(issues) > 0 {
@@ -417,7 +417,7 @@ func hostPlan(d *decide.Decision, accepted []accepting, picked map[decide.Choice
 	}
 	steps := []any{}
 	for _, st := range host.WriteOrder(writes, threads, comment != "") {
-		steps = append(steps, pyjson.NewObject("kind", string(st.Kind), "key", st.Key, "part", st.Part, "after_commit", st.AfterCommit()))
+		steps = append(steps, jsonobj.NewObject("kind", string(st.Kind), "key", st.Key, "part", st.Part, "after_commit", st.AfterCommit()))
 	}
-	return pyjson.NewObject("steps", steps, "issues", issues, "replies", replies, "resolves", resolves, "comment", comment)
+	return jsonobj.NewObject("steps", steps, "issues", issues, "replies", replies, "resolves", resolves, "comment", comment)
 }

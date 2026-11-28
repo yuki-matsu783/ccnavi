@@ -16,10 +16,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -471,16 +471,16 @@ func TreeHead(treeRoot, rev string) string {
 	return git.Commit(treeRoot, rev, git.Options{})
 }
 
-func readReady(root, project, name string) *pyjson.Object {
+func readReady(root, project, name string) *jsonobj.Object {
 	held, ok := ArchivedBytes(root, project, place.ReadyDir+"/"+name)
 	if !ok || !utf8.Valid(held) {
 		return nil
 	}
-	v, err := pyjson.Loads(string(held))
+	v, err := jsonobj.Loads(string(held))
 	if err != nil {
 		return nil
 	}
-	obj, _ := v.(*pyjson.Object)
+	obj, _ := v.(*jsonobj.Object)
 	return obj
 }
 
@@ -550,8 +550,8 @@ func noteReady(root, project, parent, treeRoot string, rels []string, head strin
 	for _, f := range sortedKeys(merged, func(string) bool { return true }) {
 		files = append(files, f)
 	}
-	payload := pyjson.NewObject("parent", parent, "tree", key, "head", head, "files", files)
-	body, err := pyjson.Dumps(payload, pyjson.Options{RawUnicode: true, Indent: 1})
+	payload := jsonobj.NewObject("parent", parent, "tree", key, "head", head, "files", files)
+	body, err := jsonobj.Dumps(payload, jsonobj.Options{Indent: 1})
 	if err != nil {
 		return err.Error()
 	}

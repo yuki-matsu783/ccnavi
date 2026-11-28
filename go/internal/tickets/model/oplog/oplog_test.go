@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/prune"
 )
 
@@ -59,10 +59,10 @@ func isOpError(err error) bool {
 func TestRecordFileShape(t *testing.T) {
 	state := stateDir(t)
 	id := begin(t, state, Options{
-		Repo:   pyjson.NewObject("host", "github.com", "kind", "github", "path", "o/r"),
+		Repo:   jsonobj.NewObject("host", "github.com", "kind", "github", "path", "o/r"),
 		Parent: "i0001", Phase: 1, MR: 7,
-		Shown:   []any{pyjson.NewObject("key", "k", "body", "指摘")},
-		Choices: pyjson.NewObject("k", "keep"),
+		Shown:   []any{jsonobj.NewObject("key", "k", "body", "指摘")},
+		Choices: jsonobj.NewObject("k", "keep"),
 	})
 	if !validID(id) {
 		t.Fatalf("ID の形: %q", id)
@@ -115,7 +115,7 @@ func TestRecordFileShape(t *testing.T) {
 		t.Errorf("末尾の形:\n%s", text)
 	}
 	// 読んで書き戻すと同じバイト列になる（ops show の出力が記録と食い違わない）
-	again, _ := pyjson.Dumps(r.Object(), pyjson.Options{RawUnicode: true, Indent: 1})
+	again, _ := jsonobj.Dumps(r.Object(), jsonobj.Options{Indent: 1})
 	if again+"\n" != text {
 		t.Errorf("読み戻しが違う:\n%s", again)
 	}
@@ -199,8 +199,8 @@ func TestResumeLines(t *testing.T) {
 	state := stateDir(t)
 	id := begin(t, state, Options{
 		Parent: "i0001", Phase: 2, MR: 7,
-		Choices: pyjson.NewObject("u1", "issue", "u2", "keep", "u3", "issue"),
-		Plan:    pyjson.NewObject("digest", "d0"),
+		Choices: jsonobj.NewObject("u1", "issue", "u2", "keep", "u3", "issue"),
+		Plan:    jsonobj.NewObject("digest", "d0"),
 	})
 	stageSet(t, state, id, "reply", StateSent, "", "")
 	got := load(t, state, id).ResumeLines()

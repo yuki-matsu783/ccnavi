@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 func user(text string) string {
-	return dumpsRaw(pyjson.NewObject("type", "user", "message", pyjson.NewObject("content", text)))
+	return dumpsRaw(jsonobj.NewObject("type", "user", "message", jsonobj.NewObject("content", text)))
 }
 
 func dumpsRaw(v any) string {
-	s, _ := pyjson.Dumps(v, pyjson.Options{})
+	s, _ := jsonobj.Dumps(v, jsonobj.Options{})
 	return s
 }
 

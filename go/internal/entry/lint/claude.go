@@ -11,8 +11,8 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/stopreview"
@@ -53,8 +53,8 @@ func readSettingsFile(root, rel string) (any, error) {
 
 // objectOf は JSON の値をオブジェクトとして読む。オブジェクトでなければ nil（nil への Value は nil を返すので、
 // 呼び手は形の違いを確かめずに辿れる）。
-func objectOf(v any) *pyjson.Object {
-	o, _ := v.(*pyjson.Object)
+func objectOf(v any) *jsonobj.Object {
+	o, _ := v.(*jsonobj.Object)
 	return o
 }
 
@@ -65,7 +65,7 @@ func listOf(v any) []any {
 }
 
 // readableSettings は `.claude/settings.json` の中身。無い・読めない・形が違うときは nil（診断が壊れた設定で落ちない）。
-func readableSettings(root string) *pyjson.Object {
+func readableSettings(root string) *jsonobj.Object {
 	path := ospath.Join(root, projectSettingsRel)
 	if !ospath.IsFile(path) {
 		return nil

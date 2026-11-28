@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/reply"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
@@ -102,7 +102,7 @@ const (
 type passed struct {
 	parent    *ticket.Ticket
 	phase     *phase.Phase
-	requested *pyjson.Object
+	requested *jsonobj.Object
 }
 
 // gate は decide の、ホストに聞かずに分かる前提を検査する。確かめるのは次の 3 つである。親とフェーズがあること。依頼の記録があること。依頼のあとに見せたものが動いていないこと。
@@ -137,7 +137,7 @@ func refused(stderr io.Writer, root string, number int) {
 }
 
 // parseChoices は `--yes` の選択とダイジェストの形を検める。何も置かない。断ったときは `次:` を足す。
-func parseChoices(stderr io.Writer, root string, number int, choicesText, digest string) (Shown, *pyjson.Object, bool) {
+func parseChoices(stderr io.Writer, root string, number int, choicesText, digest string) (Shown, *jsonobj.Object, bool) {
 	shown, choices, ok := parseChoicesRaw(stderr, choicesText, digest)
 	if !ok {
 		refused(stderr, root, number)
@@ -145,7 +145,7 @@ func parseChoices(stderr io.Writer, root string, number int, choicesText, digest
 	return shown, choices, ok
 }
 
-func parseChoicesRaw(stderr io.Writer, choicesText, digest string) (Shown, *pyjson.Object, bool) {
+func parseChoicesRaw(stderr io.Writer, choicesText, digest string) (Shown, *jsonobj.Object, bool) {
 	digest = ospath.Strip(digest)
 	if digest == "" {
 		fmt.Fprint(stderr, msgNoDigest)
@@ -156,12 +156,12 @@ func parseChoicesRaw(stderr io.Writer, choicesText, digest string) (Shown, *pyjs
 		fmt.Fprint(stderr, msgBadDigest)
 		return Shown{}, nil, false
 	}
-	value, err := pyjson.Loads(choicesText)
+	value, err := jsonobj.Loads(choicesText)
 	if err != nil {
 		fmt.Fprint(stderr, msgBadChoicesJSON)
 		return Shown{}, nil, false
 	}
-	choices, ok := value.(*pyjson.Object)
+	choices, ok := value.(*jsonobj.Object)
 	if ok {
 		for _, key := range choices.Keys() {
 			if c, isText := choices.Value(key).(string); !isText || !slices.Contains(choiceOrder, Choice(c)) {
@@ -226,7 +226,7 @@ func decision(stderr io.Writer, conf *config.Settings, root, cwd string, number 
 }
 
 func dumpLine(stdout io.Writer, v any) {
-	text, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err == nil {
 		fmt.Fprintln(stdout, text)
 	}
@@ -253,7 +253,7 @@ func Reviewed(stdin *bufio.Reader, stdout, stderr io.Writer, conf *config.Settin
 	if d == nil {
 		return config.ExitError, nil
 	}
-	choices := pyjson.NewObject()
+	choices := jsonobj.NewObject()
 	if len(d.Unresolved) == 0 {
 		// 選ぶものが無い。選び方の案内は出さず、レビュー済みにするだけ。
 		fmt.Fprintf(stdout, msgNoThreads, number, d.Parent.ID)
@@ -278,7 +278,7 @@ func Choose(stdin *bufio.Reader, stdout, stderr io.Writer, conf *config.Settings
 	if d == nil {
 		return config.ExitError
 	}
-	choices := pyjson.NewObject()
+	choices := jsonobj.NewObject()
 	if len(d.Unresolved) > 0 {
 		fmt.Fprintf(stdout, msgThreads, number, d.Parent.ID, len(d.Unresolved))
 		var ok bool
@@ -289,7 +289,7 @@ func Choose(stdin *bufio.Reader, stdout, stderr io.Writer, conf *config.Settings
 		fmt.Fprintf(stdout, msgNoThreads, number, d.Parent.ID)
 	}
 	// sh が jq を使わずに読む 1 行 1 項目（`choices <1 行の JSON>`・`digest <ダイジェスト>`）。選択は置く呼び出しへそのまま渡す
-	compact, _ := pyjson.Dumps(choices, pyjson.Options{Compact: true, RawUnicode: true})
+	compact, _ := jsonobj.Dumps(choices, jsonobj.Options{})
 	var chosen reply.Lines
 	chosen.Val("choices", compact)
 	chosen.Val("digest", Digest(d))
@@ -301,12 +301,12 @@ func Choose(stdin *bufio.Reader, stdout, stderr io.Writer, conf *config.Settings
 }
 
 // ask は残った指摘の行き先を 1 件ずつターミナルで選ばせる。決めなければ偽。
-func ask(stdin *bufio.Reader, stdout, stderr io.Writer, d *Decision) (*pyjson.Object, bool) {
+func ask(stdin *bufio.Reader, stdout, stderr io.Writer, d *Decision) (*jsonobj.Object, bool) {
 	fmt.Fprint(stdout, msgAskHead)
 	for _, k := range choiceKeys {
 		fmt.Fprintf(stdout, "  %s  %s\n", k.letter, choiceLabels[k.choice])
 	}
-	choices := pyjson.NewObject()
+	choices := jsonobj.NewObject()
 	for i, t := range d.Unresolved {
 		fmt.Fprintf(stdout, msgAskItem, i+1, len(d.Unresolved), request.ThreadLabel(t))
 		fmt.Fprint(stdout, msgAskPrompt)
@@ -361,8 +361,8 @@ func Yes(stdout, stderr io.Writer, conf *config.Settings, root, cwd string, numb
 			// ホストに書いたあとに外れた。返信・解決は効いたユーザの選択なので記録に残す（取り消さない）。
 			_ = oplog.AppliedSet(conf.State, planned.Op, appliedOnHost, append([]string{}, planned.Keys...))
 		}
-		dumpLine(stdout, pyjson.NewObject("version", version, "ok", false, "mismatch", true,
-			"digest", pyjson.NewObject("expected", digest, "current", current), "changed", changed))
+		dumpLine(stdout, jsonobj.NewObject("version", version, "ok", false, "mismatch", true,
+			"digest", jsonobj.NewObject("expected", digest, "current", current), "changed", changed))
 		fmt.Fprint(stderr, msgMismatch)
 		return config.ExitError, nil
 	}
@@ -413,7 +413,7 @@ func Yes(stdout, stderr io.Writer, conf *config.Settings, root, cwd string, numb
 		}
 	}
 	summary.Set("op", op)
-	answer := pyjson.NewObject("version", version, "ok", true)
+	answer := jsonobj.NewObject("version", version, "ok", true)
 	for _, key := range summary.Keys() {
 		answer.Set(key, summary.Value(key))
 	}
@@ -457,7 +457,7 @@ func knownOp(stderr io.Writer, conf *config.Settings, op string) bool {
 }
 
 // acceptedThreads は受け入れる指摘（keep・issue）と、スレッドに残す返信の本文。
-func acceptedThreads(d *Decision, choices *pyjson.Object) []host.AcceptItem {
+func acceptedThreads(d *Decision, choices *jsonobj.Object) []host.AcceptItem {
 	why := AcceptWhy(strconv.Itoa(d.Phase.Number))
 	var out []host.AcceptItem
 	for _, t := range d.Unresolved {
@@ -471,7 +471,7 @@ func acceptedThreads(d *Decision, choices *pyjson.Object) []host.AcceptItem {
 
 // planProblem は計画と、sh が取り直した結果が合うか。受け入れる指摘と計画のスレッドが同じで、全部がホストで
 // 解決済みであること（ホストの実状態で確かめる）。合わなければ説明。
-func planProblem(d *Decision, choices *pyjson.Object, planned *host.AcceptPlan) string {
+func planProblem(d *Decision, choices *jsonobj.Object, planned *host.AcceptPlan) string {
 	var want []string
 	for _, item := range acceptedThreads(d, choices) {
 		want = append(want, host.ThreadKey(item.Thread))
@@ -502,7 +502,7 @@ func planProblem(d *Decision, choices *pyjson.Object, planned *host.AcceptPlan) 
 
 // beginOp はユーザの判断を操作記録に保存する（返信・解決の前）。保存できなければ空。記録は構造化した中身だけを
 // 持ち（見せた指摘・選択・予定した段階）、送る本文は送るたびに shown・choices から作り直す。
-func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *pyjson.Object, shownDigest string) string {
+func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *jsonobj.Object, shownDigest string) string {
 	if conf.State == "" {
 		fmt.Fprint(stderr, msgNoStateOp)
 		return ""
@@ -522,7 +522,7 @@ func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *pyjs
 	stages := stageSpecs(host.WriteOrder(issues, accepted, true))
 	shown := make([]any, 0, len(d.Unresolved))
 	for _, t := range d.Unresolved {
-		shown = append(shown, pyjson.NewObject(
+		shown = append(shown, jsonobj.NewObject(
 			"key", host.ThreadKey(t), "id", t.ID, "url", t.URL, "path", t.Path, "line", t.Line,
 			"version", host.ThreadVersion(t), "body", t.Body,
 			"last_comment_id", t.LastCommentID, "last_comment_at", t.LastCommentAt, "last_comment_author", t.LastCommentAuthor,
@@ -534,14 +534,14 @@ func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *pyjs
 	}
 	// 3. 記録を開始し、同じ親・フェーズの触られていない古い記録は捨てる。
 	op, err := oplog.Begin(conf.State, oplog.KindDecide, oplog.Options{
-		Repo:        pyjson.NewObject("host", string(d.Result.Host), "mr_url", d.Result.MR.URL),
+		Repo:        jsonobj.NewObject("host", string(d.Result.Host), "mr_url", d.Result.MR.URL),
 		Parent:      d.Parent.ID,
 		Phase:       d.Phase.Number,
 		MR:          d.Result.MR.Number,
 		RequestHead: head,
 		Shown:       shown,
 		Choices:     choices,
-		Plan:        pyjson.NewObject("digest", shownDigest),
+		Plan:        jsonobj.NewObject("digest", shownDigest),
 		Stages:      stages,
 	})
 	if err != nil {
@@ -553,7 +553,7 @@ func beginOp(stderr io.Writer, conf *config.Settings, d *Decision, choices *pyjs
 }
 
 // writePlan は受け入れの計画を書く。受け入れる指摘が無くても空の計画を書く（sh は何もしない）。
-func writePlan(stderr io.Writer, d *Decision, choices *pyjson.Object, outPath, digest, op string) int {
+func writePlan(stderr io.Writer, d *Decision, choices *jsonobj.Object, outPath, digest, op string) int {
 	items := acceptedThreads(d, choices)
 	threads := make([]host.Thread, len(items))
 	for i, item := range items {
@@ -616,7 +616,7 @@ func partPath(issuePath string, n int) string {
 //   - keep・issue: 受け入れる。返信と解決は、置く前に sh が済ませてある。次の confirm は、ホストで解決済みのスレッドを数えない。
 //   - fix: 続きの子を同じ番号で doing/ に起こす。フェーズは再び開かれ、レビュー済みのマーカーは置かない。
 //   - どれも直さず、見せたあとに追加された指摘も無いなら、レビュー済みのマーカーを置く。
-func apply(stdout, stderr io.Writer, conf *config.Settings, root string, d *Decision, choices *pyjson.Object, op string) (*pyjson.Object, error) {
+func apply(stdout, stderr io.Writer, conf *config.Settings, root string, d *Decision, choices *jsonobj.Object, op string) (*jsonobj.Object, error) {
 	parent, p := d.Parent, d.Phase
 	home, err := approval.HomeDir(conf, root, parent.ID, "", parent.Project)
 	if err != nil {
@@ -679,7 +679,7 @@ func apply(stdout, stderr io.Writer, conf *config.Settings, root string, d *Deci
 	default:
 		fmt.Fprintf(stdout, msgOKNone, p.Number)
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"parent", parent.ID, "phase", p.Number, "reviewed", followup == "" && len(d.Extra) == 0,
 		"pending_extra", keyList(d.Extra), "followup", followup,
 		"kept", keyList(picked[Keep]), "fix", keyList(fix), "issue", keyList(picked[Issue]),

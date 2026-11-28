@@ -3,7 +3,7 @@ package yamljson
 import (
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -22,7 +22,7 @@ func TestToJSONMatchesExpected(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := pyjson.Dumps(ToJSON(v), pyjson.Options{RawUnicode: true})
+		got, err := jsonobj.Dumps(ToJSON(v), jsonobj.Options{})
 		if err != nil || got != want {
 			t.Errorf("ToJSON(%q) = %s, %v, want %s", src, got, err, want)
 		}
@@ -31,7 +31,7 @@ func TestToJSONMatchesExpected(t *testing.T) {
 
 // JSON の形で組んだ値は、順を保ったまま yaml.Dump に渡せる形になる。
 func TestFromJSON(t *testing.T) {
-	v := FromJSON([]any{"a", pyjson.NewObject("type", "x", "after", []any{1, 2}, "review", true)})
+	v := FromJSON([]any{"a", jsonobj.NewObject("type", "x", "after", []any{1, 2}, "review", true)})
 	got, err := yaml.Dump(v, yaml.DumpOptions{})
 	if err != nil {
 		t.Fatal(err)

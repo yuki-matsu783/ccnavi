@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/records/redact"
 )
 
@@ -15,7 +15,7 @@ import (
 func SaveMaterial(logDir, attemptID, criteria, rendered string) int {
 	shown := redact.Redact(rendered)
 	changed := max(strings.Count(shown, redact.Stars)-strings.Count(rendered, redact.Stars), 0)
-	row := pyjson.NewObject(
+	row := jsonobj.NewObject(
 		"attempt_id", attemptID,
 		"extractor", extractorVersion,
 		"criteria_version", shortKey(criteria),

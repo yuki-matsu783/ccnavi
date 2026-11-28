@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -148,7 +148,7 @@ func goAnswers(t *testing.T, root string) map[string]any {
 				continue
 			}
 		}
-		body, err := pyjson.Dumps(Reorder(s, order).Body(), pyjson.Options{RawUnicode: true})
+		body, err := jsonobj.Dumps(Reorder(s, order).Body(), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

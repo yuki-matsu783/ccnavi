@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/host"
@@ -90,7 +90,7 @@ func opsStep(stdout, stderr io.Writer, state string, words []string) (code int, 
 		if r == nil {
 			return config.ExitError, true, err
 		}
-		if err := pyjson.Write(stdout, r.Object(), pyjson.Options{RawUnicode: true}); err != nil {
+		if err := jsonobj.Write(stdout, r.Object(), jsonobj.Options{}); err != nil {
 			return 0, true, err
 		}
 		return config.ExitOK, true, nil

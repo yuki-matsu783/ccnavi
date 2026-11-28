@@ -9,7 +9,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -71,14 +71,14 @@ func tailLines(path string) ([]string, error) {
 	return lines, err
 }
 
-func isToolResult(row *pyjson.Object) bool {
-	message, _ := row.Value("message").(*pyjson.Object)
+func isToolResult(row *jsonobj.Object) bool {
+	message, _ := row.Value("message").(*jsonobj.Object)
 	content, ok := message.Value("content").([]any)
 	if !ok {
 		return false
 	}
 	for _, block := range content {
-		if b, ok := block.(*pyjson.Object); ok && b.Value("type") == "tool_result" {
+		if b, ok := block.(*jsonobj.Object); ok && b.Value("type") == "tool_result" {
 			return true
 		}
 	}
@@ -99,11 +99,11 @@ func stepText(path, toolUseID string) (string, bool, error) {
 	written := false
 	// 記録を末尾から遡り、最後のユーザの発言まで（その発言より後）のアシスタントの text を集める。
 	for i := len(lines) - 1; i >= 0; i-- {
-		data, err := pyjson.Loads(lines[i])
+		data, err := jsonobj.Loads(lines[i])
 		if err != nil {
 			continue
 		}
-		row, ok := data.(*pyjson.Object)
+		row, ok := data.(*jsonobj.Object)
 		if !ok || untyped.Present(row.Value("isSidechain")) || untyped.Present(row.Value("isMeta")) {
 			continue
 		}
@@ -118,13 +118,13 @@ func stepText(path, toolUseID string) (string, bool, error) {
 		if kind != "assistant" {
 			continue
 		}
-		message, _ := row.Value("message").(*pyjson.Object)
+		message, _ := row.Value("message").(*jsonobj.Object)
 		content, ok := message.Value("content").([]any)
 		if !ok {
 			continue
 		}
 		for _, block := range content {
-			b, ok := block.(*pyjson.Object)
+			b, ok := block.(*jsonobj.Object)
 			if !ok {
 				continue
 			}

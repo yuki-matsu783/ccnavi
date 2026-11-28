@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/ticket"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -120,7 +120,7 @@ func goAnswers(t *testing.T, root string) map[string]any {
 		if err != nil {
 			t.Fatal(err)
 		}
-		body, err := pyjson.Dumps(PreviewBody(conf, root, g, d), pyjson.Options{RawUnicode: true})
+		body, err := jsonobj.Dumps(PreviewBody(conf, root, g, d), jsonobj.Options{})
 		restore()
 		if err != nil {
 			t.Fatal(err)

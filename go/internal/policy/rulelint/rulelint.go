@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/rules"
@@ -518,7 +518,7 @@ func alternatives(regex string) int {
 // inert は match に並んだツール名のうち、判定が対象を取り出せないものを返す。一覧を写さず、rules.SubjectOf を
 // 実際に呼んで確かめる。判定がツールを増やしたときに、こちらが気づかないうちに古くならないようにするため。
 func inert(match string) []string {
-	probe := pyjson.NewObject()
+	probe := jsonobj.NewObject()
 	for _, f := range rules.SubjectFields() {
 		probe.Set(f.Field, "x")
 	}

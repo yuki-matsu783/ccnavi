@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"ccnavi/internal/hostreply"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // opCopy は、拡張の service worker が取ってきた MR のスレッドとレビューの応答（replies）から、取ってきた時点の状態
@@ -14,14 +14,14 @@ import (
 //
 // replies は {host, mr: {number, url}, threads: [ページ...], reviews: [レビュー...], fetched_at}。threads は、GitHub なら
 // GraphQL の reviewThreads の応答をページごとに、GitLab なら全ページを繋いだ discussions を 1 つだけ並べる。
-func opCopy(req *pyjson.Object, _ string) (*pyjson.Object, error) {
-	r, ok := req.Value("replies").(*pyjson.Object)
+func opCopy(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
+	r, ok := req.Value("replies").(*jsonobj.Object)
 	if !ok {
 		return nil, refused("replies がありません")
 	}
 	kind, _ := text(r, "host")
 	form := map[string]hostreply.ThreadsForm{"github": hostreply.FormGraphQL, "gitlab": hostreply.FormDiscussions}[kind]
-	mr, _ := r.Value("mr").(*pyjson.Object)
+	mr, _ := r.Value("mr").(*jsonobj.Object)
 	var number int
 	var url string
 	if mr != nil {
@@ -35,13 +35,13 @@ func opCopy(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	}
 	threads := make([][]byte, 0, len(pages))
 	for _, p := range pages {
-		b, err := pyjson.Dumps(p, pyjson.Options{RawUnicode: true})
+		b, err := jsonobj.Dumps(p, jsonobj.Options{})
 		if err != nil {
 			return nil, err
 		}
 		threads = append(threads, []byte(b))
 	}
-	reviews, err := pyjson.Dumps(r.Value("reviews"), pyjson.Options{RawUnicode: true})
+	reviews, err := jsonobj.Dumps(r.Value("reviews"), jsonobj.Options{})
 	if err != nil {
 		return nil, err
 	}
@@ -49,17 +49,17 @@ func opCopy(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, refusedf("取ってきたマージリクエスト（%s）のスレッドかレビューを読めません（%s）", url, err)
 	}
-	out, err := pyjson.Loads(got.JSON())
+	out, err := jsonobj.Loads(got.JSON())
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.NewObject("copy", out), nil
+	return jsonobj.NewObject("copy", out), nil
 }
 
 // opWriteInfo は decide の書く前の確かめの材料を、service worker が取ってきた応答（replies。形は
 // hostreply.WriteReplies）から読む。答えは {info: <hostreply.WriteInfo>}。
-func opWriteInfo(req *pyjson.Object, _ string) (*pyjson.Object, error) {
-	raw, err := pyjson.Dumps(req.Value("replies"), pyjson.Options{RawUnicode: true})
+func opWriteInfo(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
+	raw, err := jsonobj.Dumps(req.Value("replies"), jsonobj.Options{})
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func opWriteInfo(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 
 // opPrecheck は decide の書く計画（plan。decide の host_plan）と書く前の確かめの材料（info。write-info の答え）を
 // 突き合わせる。答えは {precheck: <hostreply.PrecheckResult>}。
-func opPrecheck(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opPrecheck(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	var plan hostreply.WritePlan
 	var info hostreply.WriteInfo
 	if err := valueAs(req.Value("plan"), &plan); err != nil {
@@ -86,7 +86,7 @@ func opPrecheck(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 
 // valueAs は要求の値を Go の型に読む（JSON を経由する）。
 func valueAs(v any, out any) error {
-	raw, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	raw, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		return err
 	}
@@ -94,22 +94,22 @@ func valueAs(v any, out any) error {
 }
 
 // answerOf は Go の値を答えの key に置く（JSON を経由する）。
-func answerOf(key string, v any) (*pyjson.Object, error) {
+func answerOf(key string, v any) (*jsonobj.Object, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
-	got, err := pyjson.Loads(string(raw))
+	got, err := jsonobj.Loads(string(raw))
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.NewObject(key, got), nil
+	return jsonobj.NewObject(key, got), nil
 }
 
 // opCloses は「始める」の、開いた MR の本文のそれぞれが issue を閉じるか（sh の start の代わりの読み方と同じ
 // hostreply.ClosesIssue を、ホストの種類の書き方で読む）。要求は {host: "github"|"gitlab", repo: "<owner>/<repo>",
 // issue: <番号>, bodies: [本文か null...]}、答えは {closes: [真偽...]}（bodies と同じ順）。
-func opCloses(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opCloses(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	kind, _ := text(req, "host")
 	repo, okRepo := text(req, "repo")
 	issue, okIssue := integer(req.Value("issue"))
@@ -122,5 +122,5 @@ func opCloses(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		body, _ := b.(string)
 		out = append(out, hostreply.ClosesIssue(kind, repo, issue, body))
 	}
-	return pyjson.NewObject("closes", out), nil
+	return jsonobj.NewObject("closes", out), nil
 }

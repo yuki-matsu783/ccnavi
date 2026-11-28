@@ -17,9 +17,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
@@ -245,8 +245,8 @@ func (d *Definition) levelOf(points int) Level {
 type Thresholds struct{ Medium, High, Critical int }
 
 // Object は JSON に載せる形（{"medium", "high", "critical"}）。
-func (t Thresholds) Object() *pyjson.Object {
-	return pyjson.NewObject(Medium.key(), t.Medium, High.key(), t.High, Critical.key(), t.Critical)
+func (t Thresholds) Object() *jsonobj.Object {
+	return jsonobj.NewObject(Medium.key(), t.Medium, High.key(), t.High, Critical.key(), t.Critical)
 }
 
 // EffectiveLevels は書かれた閾値に既定を足した、実際に使われる閾値。

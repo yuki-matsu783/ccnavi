@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 )
@@ -143,11 +143,11 @@ func TurnMaterial(transcript string) (Material, error) {
 		return Material{}, err
 	}
 	// 1. 行を読む。compact の境目より前は要約なので捨てる。サイドチェーン・メタ行・要約行も使わない。
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	compacted := false
 	for _, line := range strings.Split(text, "\n") {
-		value, err := pyjson.Loads(line)
-		row, ok := value.(*pyjson.Object)
+		value, err := jsonobj.Loads(line)
+		row, ok := value.(*jsonobj.Object)
 		if err != nil || !ok {
 			continue
 		}
@@ -222,15 +222,15 @@ func TurnMaterial(transcript string) (Material, error) {
 }
 
 // textOf はユーザ・アシスタントの行の本文。ツールの結果だけの行は false。
-func textOf(row *pyjson.Object) (string, bool) {
-	message, _ := row.Value("message").(*pyjson.Object)
+func textOf(row *jsonobj.Object) (string, bool) {
+	message, _ := row.Value("message").(*jsonobj.Object)
 	switch content := message.Value("content").(type) {
 	case string:
 		return content, true
 	case []any:
 		var parts []string
 		for _, block := range content {
-			b, ok := block.(*pyjson.Object)
+			b, ok := block.(*jsonobj.Object)
 			if !ok || b.Value("type") != "text" {
 				continue
 			}

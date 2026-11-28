@@ -16,7 +16,7 @@ import (
 
 	"ccnavi/internal/harness/samples"
 	"ccnavi/internal/harness/ticketkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/oplog"
 )
 
@@ -199,7 +199,7 @@ func (tr *Tree) pending() []string {
 func (tr *Tree) leaveAnUnfinishedDecide() string {
 	tr.T.Helper()
 	op := samples.BeginRecord(tr.T, tr.State, oplog.KindDecide, oplog.Options{
-		Repo: pyjson.NewObject("host", "fixture", "mr_url", "u/7"), Parent: "i0001", Phase: 1, MR: 7,
+		Repo: jsonobj.NewObject("host", "fixture", "mr_url", "u/7"), Parent: "i0001", Phase: 1, MR: 7,
 		Stages: []oplog.StageSpec{{ID: "reply", Kind: oplog.StageReply}, {ID: "note", Kind: oplog.StageComment}},
 	})
 	tr.stageSet(op, "reply", "sent")
@@ -245,7 +245,7 @@ func TestTheCleanupRemovesOnlyTheFinishedRecordsOfTheParent(t *testing.T) {
 	t.Parallel()
 	tr := newTree(t)
 	done := samples.BeginRecord(t, tr.State, oplog.Kind("comment"), oplog.Options{
-		Repo: pyjson.NewObject(), Parent: "i0001", Stages: []oplog.StageSpec{{ID: "c", Kind: oplog.StageComment}},
+		Repo: jsonobj.NewObject(), Parent: "i0001", Stages: []oplog.StageSpec{{ID: "c", Kind: oplog.StageComment}},
 	})
 	tr.stageSet(done, "c", "sent")
 	left := tr.leaveAnUnfinishedDecide()

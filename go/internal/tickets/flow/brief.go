@@ -8,8 +8,8 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
@@ -56,7 +56,7 @@ func digestRecordPath(conf *config.Settings, root string, child *ticket.Ticket) 
 // （着手のあとに現れたことも知らせるため）。
 func RecordDigest(conf *config.Settings, root string, child *ticket.Ticket) (string, string) {
 	file, base, _ := Resolve(conf, root, child)
-	data := pyjson.NewObject(
+	data := jsonobj.NewObject(
 		"fingerprint", fingerprint(file, base),
 		"path", FlowRel(conf, child.ID),
 		"at", child.StartedAt,

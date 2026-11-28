@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
@@ -149,7 +149,7 @@ func ResultWithMR(stderr io.Writer, path string) (host.Result, bool) {
 }
 
 // Matching は依頼したのと同じマージリクエストを取得した結果か。違うもので先へ進めない。
-func Matching(stderr io.Writer, path string, requested *pyjson.Object) (host.Result, bool) {
+func Matching(stderr io.Writer, path string, requested *jsonobj.Object) (host.Result, bool) {
 	result, ok := ReadResult(stderr, path)
 	if !ok {
 		return host.Result{}, false
@@ -163,7 +163,7 @@ func Matching(stderr io.Writer, path string, requested *pyjson.Object) (host.Res
 
 // MatchingProblems は依頼したのと同じマージリクエストを取得した結果か。違えばその説明（標準エラーの行）。
 // 照合できない依頼の記録（ホストか番号が無い）で通すと、別の MR のスレッドでレビュー済みにできる。
-func MatchingProblems(result *host.Result, requested *pyjson.Object) []string {
+func MatchingProblems(result *host.Result, requested *jsonobj.Object) []string {
 	if result == nil || result.MR == nil {
 		return []string{msgNoMR}
 	}
@@ -231,7 +231,7 @@ func lastFeedbackReview(parent *ticket.Ticket, number int) bool {
 }
 
 // LedgerOf は親の受け入れ台帳の項目。読めなければ空（読めない台帳で未解決を隠さない）。
-func LedgerOf(conf *config.Settings, root string, parent *ticket.Ticket) []*pyjson.Object {
+func LedgerOf(conf *config.Settings, root string, parent *ticket.Ticket) []*jsonobj.Object {
 	home := approval.HomeDirRead(conf, root, parent.ID, "", parent.Project)
 	entries, problem := marks.ReadLedger(home, parent.ID)
 	if problem != "" {
@@ -250,7 +250,7 @@ func poster(conf *config.Settings, root string, parent *ticket.Ticket, number in
 }
 
 // markText は記録の欄を文字列で読む。値が無い・偽（空・0 など）なら空。
-func markText(mark *pyjson.Object, key string) string {
+func markText(mark *jsonobj.Object, key string) string {
 	v := mark.Value(key)
 	if !untyped.Present(v) {
 		return ""
@@ -259,7 +259,7 @@ func markText(mark *pyjson.Object, key string) string {
 }
 
 // Mark はフェーズのマーカーを置く。置けなければ言って偽。
-func Mark(stderr io.Writer, approvedDir, parentID string, number int, kind marks.Kind, data *pyjson.Object) bool {
+func Mark(stderr io.Writer, approvedDir, parentID string, number int, kind marks.Kind, data *jsonobj.Object) bool {
 	if failed := marks.WriteMark(approvedDir, parentID, number, kind, data); failed != "" {
 		fmt.Fprintf(stderr, msgMarkFailed, failed)
 		return false
@@ -268,7 +268,7 @@ func Mark(stderr io.Writer, approvedDir, parentID string, number int, kind marks
 }
 
 // ParentMark は親のマーカーを置く。置けなければ言って偽。
-func ParentMark(stderr io.Writer, approvedDir, parentID string, name marks.Parent, data *pyjson.Object) bool {
+func ParentMark(stderr io.Writer, approvedDir, parentID string, name marks.Parent, data *jsonobj.Object) bool {
 	if failed := marks.WriteParent(approvedDir, parentID, name, data); failed != "" {
 		fmt.Fprintf(stderr, msgMarkFailed, failed)
 		return false
@@ -279,8 +279,8 @@ func ParentMark(stderr io.Writer, approvedDir, parentID string, name marks.Paren
 // ReviewedMark は、レビュー済みのマーカーの中身を組む（欄の順は mr・accepted・actor・via・at）。actor と via は分かるときだけ書く。
 // at は、stamp が空なら書かない（marks.WriteMark が今の時刻を入れる）。accepted は、受け入れた指摘のキーの記録である。確認はホストの状態だけを数える。
 // 受け入れた指摘は、ホストで解決済みにしてあるため。
-func ReviewedMark(mr int, accepted []string, account, route, stamp string) *pyjson.Object {
-	mark := pyjson.NewObject("mr", mr, "accepted", append([]string{}, accepted...))
+func ReviewedMark(mr int, accepted []string, account, route, stamp string) *jsonobj.Object {
+	mark := jsonobj.NewObject("mr", mr, "accepted", append([]string{}, accepted...))
 	if account != "" {
 		mark.Set("actor", account)
 	}
@@ -335,7 +335,7 @@ func settledByConfirm() string {
 
 // SettleAndMark は、レビュー済みで書くもの（子を done/ へ、受け入れ台帳、レビュー済みのマーカー）を溜める段階に並べる。順番は SettleChildren、マーカーである。
 // 子を先に動かし、台帳はマーカーより先に書く。マーカーだけが置かれて、受け入れた指摘が数えられる形を作らないため。止まったら、その理由を返す。書き手は `ccnavi: <理由>` を言って止まる。
-func SettleAndMark(stage *fsio.Stage, conf *config.Settings, root string, parent *ticket.Ticket, p *phase.Phase, mark *pyjson.Object, ledger []*pyjson.Object) (string, error) {
+func SettleAndMark(stage *fsio.Stage, conf *config.Settings, root string, parent *ticket.Ticket, p *phase.Phase, mark *jsonobj.Object, ledger []*jsonobj.Object) (string, error) {
 	restore := fsio.SetPolicy(func(po *fsio.Policy) {
 		po.OnFail, po.Ticket, po.Message, po.Prefix, po.Undo, po.Places = fsio.FailStop, "", "{reason}", "", nil, ""
 	})

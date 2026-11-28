@@ -7,8 +7,8 @@ import (
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/textutil"
 )
 
@@ -61,8 +61,8 @@ func names(dir string) []string {
 }
 
 // records は dir の中の prefix で始まる JSON の記録を、名前の順に読む。読めない・空のものは飛ばす。
-func records(dir, prefix string) []*pyjson.Object {
-	var out []*pyjson.Object
+func records(dir, prefix string) []*jsonobj.Object {
+	var out []*jsonobj.Object
 	for _, name := range names(dir) {
 		if !strings.HasPrefix(name, prefix) || !strings.HasSuffix(name, fsio.JSONExt) {
 			continue
@@ -75,7 +75,7 @@ func records(dir, prefix string) []*pyjson.Object {
 }
 
 // readObject は記録を読む。読めなければ nil。
-func readObject(path string) *pyjson.Object {
+func readObject(path string) *jsonobj.Object {
 	obj, ok := fsio.ReadObject(path)
 	if !ok {
 		return nil
@@ -90,7 +90,7 @@ func shortKey(text string) string { return digest.Hex(digest.SHA1, text, keyLeng
 
 // moment は記録の UNIX 秒を時刻として読む（真偽値も数として読む）。数でなければ fallback。
 func moment(v any, fallback time.Time) time.Time {
-	if n, ok := pyjson.Number(v, pyjson.BoolsAsNumbers); ok {
+	if n, ok := jsonobj.Number(v, jsonobj.BoolsAsNumbers); ok {
 		return fsio.FromUnixSeconds(n)
 	}
 	return fallback

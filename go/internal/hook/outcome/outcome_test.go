@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/prune"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -118,16 +118,16 @@ func TestWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	value, err := pyjson.Loads(string(text))
+	value, err := jsonobj.Loads(string(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys := value.(*pyjson.Object).Keys()
+	keys := value.(*jsonobj.Object).Keys()
 	order := []string{"id", "session", "agent_id", "child", "outcome", "bounces", "paths", "final", "notified", "nudged", "at"}
 	if !slices.Equal(keys, order) {
 		t.Errorf("欄の並び %v", keys)
 	}
-	if id := value.(*pyjson.Object).String("id"); !strings.HasPrefix(id, "s1:a/b:") {
+	if id := value.(*jsonobj.Object).String("id"); !strings.HasPrefix(id, "s1:a/b:") {
 		t.Errorf("id %q", id)
 	}
 	o := Of(dir, "s1", "a/b")

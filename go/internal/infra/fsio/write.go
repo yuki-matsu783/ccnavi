@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // How は書き方。
@@ -112,9 +112,9 @@ func WriteJSON(path string, data any) string {
 	return WriteJSONAs(path, data, JSONFormat{How: Atomic})
 }
 
-// WriteJSONAs は data を pyjson.Dumps の JSON にして f の書き方で書く。書けたら空文字、JSON にできない・書けないときは理由。
+// WriteJSONAs は data を jsonobj.Dumps の JSON にして f の書き方で書く。書けたら空文字、JSON にできない・書けないときは理由。
 func WriteJSONAs(path string, data any, f JSONFormat) string {
-	text, err := pyjson.Dumps(data, pyjson.Options{RawUnicode: !f.ASCII, Indent: int(f.Indent)})
+	text, err := jsonobj.Dumps(data, jsonobj.Options{Indent: int(f.Indent)})
 	if err != nil {
 		return err.Error()
 	}

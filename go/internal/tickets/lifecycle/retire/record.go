@@ -12,9 +12,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
@@ -106,27 +106,27 @@ func closedChildren(conf *config.Settings, root, parent string) []child {
 
 // heldRecord は前の回の記録と、読めなかった理由。無いのは普通なので空の記録と空の理由。あるのに読めない（壊れて
 // いる・マップでない）ものは、上書きすると前の回の子の一覧と MR の番号を失うので、呼び手は書かずに止める。
-func heldRecord(path string) (*pyjson.Object, string) {
+func heldRecord(path string) (*jsonobj.Object, string) {
 	data, err := fsio.ReadJSON(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return &pyjson.Object{}, ""
+			return &jsonobj.Object{}, ""
 		}
-		return &pyjson.Object{}, err.Error()
+		return &jsonobj.Object{}, err.Error()
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
-		return &pyjson.Object{}, "JSON のマップではない"
+		return &jsonobj.Object{}, "JSON のマップではない"
 	}
 	if v, has := obj.Get(keyChildren); has {
 		if _, list := v.([]any); !list {
-			return &pyjson.Object{}, "children が配列ではない"
+			return &jsonobj.Object{}, "children が配列ではない"
 		}
 	}
 	return obj, ""
 }
 
-func heldEmpty() *pyjson.Object { return &pyjson.Object{} }
+func heldEmpty() *jsonobj.Object { return &jsonobj.Object{} }
 
 // mrText は MR の番号。正の整数だけ数える（無い・形が違うなら空）。
 func mrText(value any) string {
@@ -193,7 +193,7 @@ func Note(conf *config.Settings, root, parent, project, treeRoot string, mr any)
 	children := map[string]any{}
 	if list, ok := held.Value(keyChildren).([]any); ok {
 		for _, c := range list {
-			if obj, isObj := c.(*pyjson.Object); isObj {
+			if obj, isObj := c.(*jsonobj.Object); isObj {
 				if id, has := obj.Get(keyTicket); has {
 					if name, isText := id.(string); isText {
 						children[name] = obj
@@ -203,7 +203,7 @@ func Note(conf *config.Settings, root, parent, project, treeRoot string, mr any)
 		}
 	}
 	for _, c := range closedChildren(conf, root, parent) {
-		children[c.ticket] = pyjson.NewObject(keyTicket, c.ticket, keyKind, string(c.kind), keyMerged, c.mergedSHA, keyProject, c.project)
+		children[c.ticket] = jsonobj.NewObject(keyTicket, c.ticket, keyKind, string(c.kind), keyMerged, c.mergedSHA, keyProject, c.project)
 	}
 	// 3. 親のブランチ名は、親のツリーの今のブランチを優先し、読めなければ前の回の値を保つ。
 	var branch any = ""
@@ -223,7 +223,7 @@ func Note(conf *config.Settings, root, parent, project, treeRoot string, mr any)
 	for _, k := range slices.Sorted(maps.Keys(children)) {
 		list = append(list, children[k])
 	}
-	data := pyjson.NewObject(keyParent, parent, keyProject, project, keyBranch, branch, keyChildren, list)
+	data := jsonobj.NewObject(keyParent, parent, keyProject, project, keyBranch, branch, keyChildren, list)
 	// 4. MR の番号は今回の値を優先し、無ければ前の回の値を保つ。整数に収まらない桁でも壊さず big.Int のまま書く。
 	kept := mrText(mr)
 	if kept == "" {
@@ -326,11 +326,11 @@ func RunAbandon(stdout, stderr io.Writer, conf *config.Settings, root, parent st
 }
 
 // childrenFrom は記録の子の一覧のうち、識別子と種類が読めるもの。
-func childrenFrom(record *pyjson.Object) []child {
+func childrenFrom(record *jsonobj.Object) []child {
 	var out []child
 	list, _ := record.Value(keyChildren).([]any)
 	for _, c := range list {
-		obj, ok := c.(*pyjson.Object)
+		obj, ok := c.(*jsonobj.Object)
 		if !ok || !untyped.Present(obj.Value(keyTicket)) {
 			continue
 		}

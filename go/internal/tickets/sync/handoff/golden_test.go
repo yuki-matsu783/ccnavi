@@ -11,7 +11,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // ワークスペースを読ませ、見るだけの JSON（ハッシュ・差分・断る理由）、取り込みの JSON、取り込んだあとの
@@ -231,13 +231,13 @@ func listFiles(t *testing.T, root string) map[string]string {
 	return out
 }
 
-func dumped(t *testing.T, o *pyjson.Object, root string) string {
+func dumped(t *testing.T, o *jsonobj.Object, root string) string {
 	t.Helper()
-	text, err := pyjson.Dumps(o, pyjson.Options{Indent: 1})
+	text, err := jsonobj.Dumps(o, jsonobj.Options{Indent: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	esc, _ := pyjson.Dumps(root, pyjson.Options{})
+	esc, _ := jsonobj.Dumps(root, jsonobj.Options{})
 	return strings.ReplaceAll(text, esc[1:len(esc)-1], "ROOT")
 }
 

@@ -4,12 +4,12 @@ import (
 	"math"
 	"math/big"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
-// ToJSON は YAML から読んだ値を JSON の値にする（json.dumps(v, default=str) を読み直したときと同じ形）。マップは *pyjson.Object
+// ToJSON は YAML から読んだ値を JSON の値にする（json.dumps(v, default=str) を読み直したときと同じ形）。マップは *jsonobj.Object
 // （キーは json.dumps がキーに書く文字列）、並び（タプルも）は []any にし、JSON に無い値（日付・集合・バイト列）は
 // str() の文字列にする。
 func ToJSON(v any) any {
@@ -17,7 +17,7 @@ func ToJSON(v any) any {
 	case nil, bool, string, int, *big.Int, float64:
 		return x
 	case *yaml.Map:
-		out := pyjson.NewObject()
+		out := jsonobj.NewObject()
 		for k, inner := range x.All() {
 			out.Set(jsonKey(k), ToJSON(inner))
 		}
@@ -58,11 +58,11 @@ func jsonKey(k any) string {
 	return untyped.Text(k)
 }
 
-// FromJSON は上の層が JSON の形（*pyjson.Object と []any）で組んだ値を、yaml.Dump に渡せる形（*yaml.Map）にする。
+// FromJSON は上の層が JSON の形（*jsonobj.Object と []any）で組んだ値を、yaml.Dump に渡せる形（*yaml.Map）にする。
 // キーと値の順は保つ。
 func FromJSON(v any) any {
 	switch x := v.(type) {
-	case *pyjson.Object:
+	case *jsonobj.Object:
 		m := &yaml.Map{}
 		for k, val := range x.All() {
 			m.Put(k, FromJSON(val))

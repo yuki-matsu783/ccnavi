@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/untyped"
 )
 
@@ -86,16 +86,15 @@ func LoadResult(path string) Result {
 }
 
 func isDecodeError(err error) bool {
-	var j *pyjson.DecodeError
+	var j *jsonobj.DecodeError
 	var u *fsio.DecodeError
-	return errors.As(err, &j) || errors.As(err, &u) ||
-		errors.Is(err, pyjson.ErrTooDeep) || errors.Is(err, pyjson.ErrIntDigits)
+	return errors.As(err, &j) || errors.As(err, &u)
 }
 
 // ResultOf は読んだ JSON の値から組む。Chrome 拡張は sh と同じ形の結果を組んで渡す。マップでない項目は
 // 読み飛ばし、値は文字列・整数・真偽に整える。
 func ResultOf(data any) Result {
-	top, ok := data.(*pyjson.Object)
+	top, ok := data.(*jsonobj.Object)
 	if !ok {
 		return Result{Error: msgNotMap}
 	}
@@ -111,7 +110,7 @@ func ResultOf(data any) Result {
 		Author:    text(top.Value("author")),
 	}
 	// MR の番号が 0 や無しなら、MR は無いものとして nil にする。
-	if mr, ok := top.Value("mr").(*pyjson.Object); ok && untyped.Present(mr.Value("number")) {
+	if mr, ok := top.Value("mr").(*jsonobj.Object); ok && untyped.Present(mr.Value("number")) {
 		number, _ := untyped.Int(mr.Value("number"))
 		r.MR = &MergeRequest{Number: number, URL: text(mr.Value("url")), Draft: boolean(mr.Value("draft"))}
 	}
@@ -162,11 +161,11 @@ func boolean(v any) *bool {
 }
 
 // objects は列の中のマップだけを返す。列でなければ空。
-func objects(v any) []*pyjson.Object {
+func objects(v any) []*jsonobj.Object {
 	items, _ := v.([]any)
-	var out []*pyjson.Object
+	var out []*jsonobj.Object
 	for _, item := range items {
-		if o, ok := item.(*pyjson.Object); ok {
+		if o, ok := item.(*jsonobj.Object); ok {
 			out = append(out, o)
 		}
 	}

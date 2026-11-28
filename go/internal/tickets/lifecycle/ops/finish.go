@@ -9,8 +9,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -161,11 +161,11 @@ func closeParent(stdout, stderr io.Writer, conf *config.Settings, root string, f
 		fmt.Fprintf(stderr, "ccnavi: クローズ済みの記録を保存できませんでした: %s\n", err)
 		return
 	}
-	reviews := pyjson.NewObject()
+	reviews := jsonobj.NewObject()
 	for _, ph := range phase.Phases(conf, root, found.ID, nil) {
 		reviews.Set(strconv.Itoa(ph.Number), ph.ReviewRequired())
 	}
-	if failed := marks.WriteParent(where, found.ID, marks.Closed, pyjson.NewObject("reviews", reviews)); failed != "" {
+	if failed := marks.WriteParent(where, found.ID, marks.Closed, jsonobj.NewObject("reviews", reviews)); failed != "" {
 		fmt.Fprintf(stderr, "ccnavi: クローズ済みの記録を保存できませんでした: %s\n", failed)
 	}
 	if _, ok := marks.ReadFilledParent(where, found.ID, marks.Ready); ok {
