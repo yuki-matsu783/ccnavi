@@ -103,7 +103,7 @@ func TestScriptWritesTable(t *testing.T) {
 	for _, c := range []swCase{
 		// 外れるもの。サブコマンドが書いたと読める。
 		{"着手の欄だけの書き足し", doing(swBase), doing(swTicket("i0001", `started_at: "`+swStartedT+`"`)), []string{swDoing}},
-		{"マーカーの設置（どちらの版も範囲を宣言しない）", doing(swBase), map[string]string{swMarker: `{"mr": 1}` + "\n"}, []string{swMarker}},
+		{"マーカーの設置（どちらの版も範囲を宣言しない）", doing(swBase), map[string]string{swMarker: `{"mr":1}` + "\n"}, []string{swMarker}},
 		{"finish の移動（作業中からレビュー待ち）", doing(swBase), map[string]string{swDoing: "-", swReview: swFinished}, []string{swDoing, swReview}},
 		{"着手済みのチケットをクローズして動かす", doing(swStarted), map[string]string{swDoing: "-", swReview: swStartedFinished}, []string{swDoing, swReview}},
 		{"空の欄を持つチケットをクローズして動かす", doing(swPlaced), map[string]string{swDoing: "-", swReview: swPlacedRun}, []string{swDoing, swReview}},
@@ -126,7 +126,7 @@ func TestScriptWritesTable(t *testing.T) {
 		{"行き先に同じ内容が 2 つあるときも外さない", doing(swBase),
 			map[string]string{swDoing: "-", swReview: swFinished, "wip/proposals/review/i0001-copy.md": swFinished}, nil},
 		// コミット済みの版を読めなければ外さない。
-		{"コミット済みの版が無いリポジトリのマーカー", nil, map[string]string{swMarker: `{"mr": 1}` + "\n"}, nil},
+		{"コミット済みの版が無いリポジトリのマーカー", nil, map[string]string{swMarker: `{"mr":1}` + "\n"}, nil},
 	} {
 		t.Run(c.name, c.run)
 	}

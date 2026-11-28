@@ -165,7 +165,7 @@ func reviewWorkspace(t *testing.T) string {
 	logs := filepath.Join(root, "logs")
 	testkit.Put(t, filepath.Join(logs, "posted.json"), `{`+mr+`, "url": "https://h/pr/7#c1", `+
 		`"created_at": "2026-01-05T01:00:00Z", "author": "bot", "threads": [], "reviews": []}`)
-	testkit.Put(t, filepath.Join(logs, "other.json"), `{"host": "github", "mr": {"number": 8, "url": "https://h/pr/8"}, "threads": [], "reviews": []}`)
+	testkit.Put(t, filepath.Join(logs, "other.json"), `{"host":"github","mr":{"number":8,"url":"https://h/pr/8"},"threads":[],"reviews":[]}`)
 	testkit.Put(t, filepath.Join(logs, "threads.json"), `{`+mr+`, "threads": [{"id": "d1", "url": "u1", "path": "src/a.go", "line": 1, `+
 		`"body": "指摘 1", "last_id": "c1"}, {"id": "d3", "url": "u3", "resolved": true, "body": "済み"}], "reviews": []}`)
 	testkit.Put(t, filepath.Join(logs, "changes.json"), `{`+mr+`, "threads": [], "reviews": [{"state": "CHANGES_REQUESTED", `+

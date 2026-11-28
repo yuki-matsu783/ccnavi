@@ -291,7 +291,7 @@ func TestMainTreeMatchesGolden(t *testing.T) {
 	}, many...)
 	s.Steps = append(s.Steps, bash("python gen.py", "disable", true), call("at_stop"),
 		// レビューの依頼のマーカー（どちらの版も範囲を宣言しない）は外す。偽の新規チケットと、承認待ちへの移動は報告して戻す。
-		write(".ccnavi/approved/phases/t1/1.requested", `{"mr": 1}`+"\n"),
+		write(".ccnavi/approved/phases/t1/1.requested", `{"mr":1}`+"\n"),
 		bash("ccnavi review-request t1", "enable", true),
 		write(".ccnavi/approved/doing/t3.md", testkit.ParentText("t3", nil)),
 		bash("sed -i s/src/x/ t3.md", "enable", true),

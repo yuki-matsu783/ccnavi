@@ -54,7 +54,7 @@ func agreeWorkspace(t *testing.T) string {
 	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0002"), "doing", "i0002.md"), approved)
 	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0002"), "done", "i0002-01-01.md"),
 		testkit.ProposalChild("i0002-01-01", "i0002", "1", []string{"wip/research/*"}, `completed_at: "2026-01-01T00:00:00+0900"`))
-	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0002"), "phases", "i0002", "1.skipped"), `{"tickets": ["i0002-01-01"]}`)
+	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0002"), "phases", "i0002", "1.skipped"), `{"tickets":["i0002-01-01"]}`)
 	revised := strings.Replace(testkit.ProposalParent("i0002", plan3), "allow:\n", "allow:\n  - match: Write|Edit\n    glob: \"tests/*\"\n", 1)
 	todo("i0002", "i0002", revised)
 	todo("i0002", "i0002-02-01", testkit.ProposalChild("i0002-02-01", "i0002", "2", []string{"wip/design/*"}))

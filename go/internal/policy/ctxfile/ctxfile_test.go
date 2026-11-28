@@ -132,7 +132,7 @@ func TestEveryAndOnce(t *testing.T) {
 		}
 	}
 	// 数えは刻みか once を持つルールだけ。キーの順に並べて書く。
-	if s := readGiven(t, oncePath(state, "s1", "")); s != `{"given": {"r": 7}}` {
+	if s := readGiven(t, oncePath(state, "s1", "")); s != `{"given":{"r":7}}` {
 		t.Errorf("%s", s)
 	}
 	// サブエージェントは別の文脈で数える。
@@ -158,7 +158,7 @@ func TestUnreadableStateIsKept(t *testing.T) {
 	if text, _ := Deliver(&stderr, state, input("s1", ""), []*rules.Rule{onceRule()}, Options{}); text != "1 度だけの文。" {
 		t.Fatalf("%q", text)
 	}
-	if s := readGiven(t, path); s != `{"given": {"note": 1}}` {
+	if s := readGiven(t, path); s != `{"given":{"note":1}}` {
 		t.Fatalf("%s", s)
 	}
 	write(t, path, "{壊れた")
@@ -174,7 +174,7 @@ func TestUnreadableStateIsKept(t *testing.T) {
 	if text, _ := Deliver(&stderr, state, input("s1", ""), []*rules.Rule{onceRule()}, Options{}); text != "" {
 		t.Errorf("%q", text)
 	}
-	if s := readGiven(t, path); s != `{"given": {"note": 2}}` {
+	if s := readGiven(t, path); s != `{"given":{"note":2}}` {
 		t.Errorf("%s", s)
 	}
 }

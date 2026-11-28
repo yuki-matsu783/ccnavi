@@ -184,9 +184,9 @@ func TestReviewedMark(t *testing.T) {
 	cases := []struct {
 		account, route, stamp, want string
 	}{
-		{"", "", "", `{"mr": 7, "accepted": ["u1"]}`},
-		{"me", "cli", "", `{"mr": 7, "accepted": ["u1"], "actor": "me", "via": "cli"}`},
-		{"", "", "T", `{"mr": 7, "accepted": ["u1"], "at": "T"}`},
+		{"", "", "", `{"mr":7,"accepted":["u1"]}`},
+		{"me", "cli", "", `{"mr":7,"accepted":["u1"],"actor":"me","via":"cli"}`},
+		{"", "", "T", `{"mr":7,"accepted":["u1"],"at":"T"}`},
 	}
 	for _, c := range cases {
 		got, _ := jsonobj.Dumps(ReviewedMark(7, []string{"u1"}, c.account, c.route, c.stamp), jsonobj.Options{})

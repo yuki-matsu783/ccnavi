@@ -186,8 +186,8 @@ func TestSelfGuardPathExecutable(t *testing.T) {
 	exeDir := filepath.ToSlash(filepath.Dir(exe))
 	checkGuardRows(t, root, onPath, "default", []guardRow{
 		// 名指しのツールは、どの組み込みが当たったかではなく止まることを見る。
-		{config.ToolWrite, exe, true, `"permissionDecision": "deny"`},
-		{config.ToolEdit, exe, true, `"permissionDecision": "deny"`},
+		{config.ToolWrite, exe, true, `"permissionDecision":"deny"`},
+		{config.ToolEdit, exe, true, `"permissionDecision":"deny"`},
 		{config.ToolBash, "cp /tmp/x " + exeDir + "/ccnavi", true, settingFiles},
 		{config.ToolBash, "cp /tmp/x ./bin/ccnavi", false, settingFiles},
 	})

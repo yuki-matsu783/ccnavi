@@ -1,5 +1,7 @@
 package jsonobj
 
+import "math/big"
+
 // Bools は Number が真偽を数として読むか。
 type Bools bool
 
@@ -17,6 +19,9 @@ func Number(v any, bools Bools) (float64, bool) {
 		return float64(x), true
 	case float64:
 		return x, true
+	case *big.Int:
+		f, _ := new(big.Float).SetInt(x).Float64()
+		return f, true
 	case bool:
 		if !bools {
 			return 0, false

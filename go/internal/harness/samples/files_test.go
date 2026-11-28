@@ -51,8 +51,8 @@ func TestOprecordMainWritesARecordTheExecutableTypeReadsAndAPlanWithItsID(t *tes
 	if op := data.(*jsonobj.Object).String("op"); op != ids[0] {
 		t.Errorf("計画の op = %q, 記録 = %q", op, ids[0])
 	}
-	if string(raw) != `{"version": 1, "digest": "d0", "op": "`+ids[0]+`"}` {
-		t.Errorf("計画は Python の json.dump の形: %s", raw)
+	if string(raw) != `{"version":1,"digest":"d0","op":"`+ids[0]+`"}` {
+		t.Errorf("計画は JSON の形: %s", raw)
 	}
 	var again strings.Builder
 	if code := OprecordMain([]string{state}, &again); code != 1 || again.Len() == 0 {

@@ -101,7 +101,7 @@ Python の実装と答えを突き合わせていたテストは、Python を外
 | 正規表現の `\s`・`\w`・`\d`・`\b`・`$` | RE2 では ASCII だけ、`$` は文字列の終わりだけ（末尾の改行の手前には当たらない）。Python の re は Unicode で、`$` は末尾の改行の手前にも当たる。文字列の終わりと末尾の改行を読む保護の式は `\n?\z`（`selfguard` の `eol`）で書く |
 | YAML（PyYAML の SafeLoader、YAML 1.1） | `gopkg.in/yaml.v3` は libyaml の写しで、1.1 の真偽・8 進・時刻の読みも、読める・読めないの境界も違う。そこで PyYAML の純 Python の読み手を `infra/yaml` に写した。上の層は `*yaml.Map` の取り出し（`Text`・`Map` など）で値を読む。壊れた YAML の苦情の文は純 Python の読み手（SafeLoader）に合わせる。libyaml（CSafeLoader）の文とは違う。書き出し（`yaml.safe_dump`）は純 Python の書き手を写した `yaml.Dump`（80 字の折り返しも同じ） |
 | 辞書の順序 | Python の dict は入れた順。JSON を出すところは順序を保つ型で組む |
-| JSON の出力 | Python の `json.dumps` の既定（`ensure_ascii`・区切りの空白）に合わせる。呼び出しごとに引数を確かめる |
+| JSON の出力 | `infra/jsonobj`（encoding/json の上にキーの順を保つ Object）で書く。区切りは `,` と `:`、字は UTF-8 のまま。バイト列を比べるのは golden だけ |
 | 文字列の長さ・切り出し | Python は符号位置で数える。Go の `len` はバイト。`[]rune` か `utf8` で数える |
 
 ## 進み具合

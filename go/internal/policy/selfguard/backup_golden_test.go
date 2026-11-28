@@ -36,7 +36,7 @@ func workspace(t *testing.T) (root string) {
 	}
 	root = filepath.Join(ospath.Realpath(t.TempDir()), "ws")
 	for rel, text := range map[string]string{
-		".claude/settings.json":                         `{"hooks": {}}`,
+		".claude/settings.json":                         `{"hooks":{}}`,
 		".ccnavi/config/common/rules.yml":               "version: 1\n",
 		".ccnavi/config/common/phases.yml":              "phases: []\n",
 		".ccnavi/config/project/rules.yml":              "version: 1\n",
@@ -257,7 +257,7 @@ func TestStepsMatchGolden(t *testing.T) {
 			{Op: "remove", Path: settings}, step("before", "enable", "s1"), step("after", "enable", "s1"),
 			{Op: "remove", Path: settings}, {Op: "remove", Path: binRel}, step("accept", "enable", "s1"),
 			step("before", "enable", "s1"), step("after", "enable", "s1"),
-			{Op: "write", Path: settings, Text: `{"again": 1}`}, {Op: "write", Path: binRel, Text: "ELF 3", Mtime: 1_700_000_300},
+			{Op: "write", Path: settings, Text: `{"again":1}`}, {Op: "write", Path: binRel, Text: "ELF 3", Mtime: 1_700_000_300},
 			step("after", "enable", "s1"), step("before", "enable", "s1"),
 			{Op: "write", Path: settings, Text: "{}"}, {Op: "write", Path: binRel, Text: "ELF 4", Mtime: 1_700_000_400},
 			step("after", "enable", "s1"),

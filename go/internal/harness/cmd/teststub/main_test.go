@@ -74,7 +74,7 @@ func TestOprecordThroughTheStub(t *testing.T) {
 	if r, err := oplog.Load(state, ids[0]); err != nil || r == nil || r.Parent != "i0001" {
 		t.Errorf("Load: %+v, %v", r, err)
 	}
-	if raw, err := os.ReadFile(plan); err != nil || string(raw) != `{"version": 1, "op": "`+ids[0]+`"}` {
+	if raw, err := os.ReadFile(plan); err != nil || string(raw) != `{"version":1,"op":"`+ids[0]+`"}` {
 		t.Errorf("計画 = %q, %v", raw, err)
 	}
 	stderr.Reset()

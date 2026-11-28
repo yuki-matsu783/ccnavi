@@ -127,7 +127,7 @@ func TestRoute(t *testing.T) {
 }
 
 func TestRouteRefusesAnUnreadableCandidateList(t *testing.T) {
-	for _, data := range []string{"not json", `{"host": 1, "candidates": []}`, `{"host": {}, "candidates": {}}`} {
+	for _, data := range []string{"not json", `{"host":1,"candidates":[]}`, `{"host":{},"candidates":{}}`} {
 		if out, code := Route(t.TempDir(), []byte(data), RouteArgs{What: "issue"}); code != unreadable || out != "" {
 			t.Errorf("%s: %q（%d）", data, out, code)
 		}

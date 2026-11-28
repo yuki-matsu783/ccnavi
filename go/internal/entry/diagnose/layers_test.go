@@ -25,7 +25,7 @@ func TestRuleFormOfWhen(t *testing.T) {
 		t.Errorf("written %q", f.written)
 	}
 	got, _ := jsonobj.Dumps(f.when, jsonobj.Options{})
-	want := `{"any": [{"glob": "*.pem"}, {"all": [{"glob": "*/secrets/*"}, {"not": {"glob": "*.md"}}]}]}`
+	want := `{"any":[{"glob":"*.pem"},{"all":[{"glob":"*/secrets/*"},{"not":{"glob":"*.md"}}]}]}`
 	if got != want {
 		t.Errorf("when %s", got)
 	}

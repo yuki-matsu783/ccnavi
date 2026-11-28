@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -60,14 +62,27 @@ func encode(v any, sorted bool) ([]byte, error) {
 	if o, ok := v.(*Object); ok && sorted {
 		return o.marshal(true)
 	}
-	if l, ok := v.([]any); ok && sorted {
+	// 空の列・表は null でなく [] と {} で出す。
+	if rv := reflect.ValueOf(v); rv.IsValid() {
+		switch rv.Kind() {
+		case reflect.Slice:
+			if rv.IsNil() && rv.Type().Elem().Kind() != reflect.Uint8 {
+				return []byte("[]"), nil
+			}
+		case reflect.Map:
+			if rv.IsNil() {
+				return []byte("{}"), nil
+			}
+		}
+	}
+	if l, ok := v.([]any); ok {
 		var b bytes.Buffer
 		b.WriteByte('[')
 		for i, item := range l {
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			ib, err := encode(item, true)
+			ib, err := encode(item, sorted)
 			if err != nil {
 				return nil, err
 			}
@@ -118,7 +133,7 @@ func (e *DecodeError) Error() string { return e.err.Error() }
 func (e *DecodeError) Unwrap() error { return e.err }
 
 // Loads は JSON の文字列を読む。値は nil・bool・int・float64・string・[]any・*Object。
-// 整数は int に収まれば int、それ以外の数は float64。
+// 整数は int に収まれば int、収まらない整数は *big.Int、小数は float64。
 func Loads(text string) (any, error) {
 	if !json.Valid([]byte(text)) {
 		var sink any
@@ -172,6 +187,10 @@ func readValue(dec *json.Decoder) (any, error) {
 		return obj, nil
 	case json.Number:
 		if n, err := strconv.Atoi(t.String()); err == nil {
+			return n, nil
+		}
+		if !strings.ContainsAny(t.String(), ".eE") {
+			n, _ := new(big.Int).SetString(t.String(), 10)
 			return n, nil
 		}
 		f, err := strconv.ParseFloat(t.String(), 64)

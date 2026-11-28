@@ -414,7 +414,7 @@ func TestReadyAgainNeedsTheMergeRequestToBeADraft(t *testing.T) {
 func TestTheReasonOfAnEarlyCloseIsReadFromTheTreeToo(t *testing.T) {
 	t.Parallel()
 	tr, f := closable(t)
-	ticketkit.Write(t, filepath.Join(tr.Approved, "phases", "i0001", "close-early.json"), `{"reason": "ここまでで十分"}`)
+	ticketkit.Write(t, filepath.Join(tr.Approved, "phases", "i0001", "close-early.json"), `{"reason":"ここまでで十分"}`)
 	tr.CommitParent("早めにクローズした")
 	tr.Parent("push", "--quiet", "origin", "i0001")
 	// 退避の行き先をディレクトリにして、close-early.json の手前で止める。

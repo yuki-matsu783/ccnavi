@@ -84,7 +84,7 @@ func goldenWorkspace(t *testing.T) string {
 		"wip/research/*", `completed_at: "2026-01-01T00:00:00+0900"`))
 	testkit.Put(t, filepath.Join(home, "wip", "proposals", "review", "i0001-01-05.md"), childText("i0001-01-05", "i0001", "1",
 		"wip/research/*"))
-	testkit.Put(t, filepath.Join(home, ".ccnavi", "approved", "phases", "i0001", "2.pending"), `{"review": true, "at": "t"}`)
+	testkit.Put(t, filepath.Join(home, ".ccnavi", "approved", "phases", "i0001", "2.pending"), `{"review":true,"at":"t"}`)
 	testkit.Put(t, filepath.Join(home, ".ccnavi", "approved", "phases", "i0001", "i0001-01-01.judge.json"), "{}")
 	// 正とするツリー（親のワークツリー）の外のコピー。
 	testkit.Put(t, filepath.Join(root, ".ccnavi", "approved", "doing", "i0001-01-01.md"), childText("i0001-01-01", "i0001", "1", "src/*"))

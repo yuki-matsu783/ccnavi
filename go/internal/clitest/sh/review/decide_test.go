@@ -52,7 +52,7 @@ func TestDecideChoicesCreateTheIssueAndPostTheDecision(t *testing.T) {
 	}
 	answer := answerOf(t, done.Stdout)
 	if answer["ok"] != true || !strings.HasSuffix(fmt.Sprint(answer["issue_url"]), "/issues/1") || answer["warning"] != "" {
-		t.Errorf("答え = %v", answer)
+		t.Errorf("答え = %v\n%s", answer, done.Stderr)
 	}
 	calls := d.calls()
 	if len(calls) < 2 {

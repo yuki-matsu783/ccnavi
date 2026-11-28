@@ -17,26 +17,26 @@ import (
 
 // fixture は記録の置き場の見本。確定・確定前・別のセッション・壊れたもの・手で直した型の違うもの。
 var fixture = map[string]string{
-	"a": `{"id": "s1:a:1", "session": "s1", "agent_id": "a", "child": "i0001-01-01", "outcome": "outside", "bounces": 0, ` +
-		`"paths": ["p1", "p2", "p3", "p4", "p5", "p6", "p7"], "final": true, "notified": false, "nudged": false, "at": 3}`,
-	"b": `{"id": "s1:b:1", "session": "s1", "agent_id": "b", "child": "i0001-01-02", "outcome": "outside", "bounces": 2, ` +
-		`"paths": ["x"], "final": true, "notified": false, "nudged": false, "at": 1.5}`,
-	"c": `{"id": "s1:c:1", "session": "s1", "agent_id": "c", "child": "", "outcome": "unchecked", "at": 2}`,
-	"d": `{"id": "s1:d:1", "session": "s1", "agent_id": "d", "child": "i0001-01-01", "outcome": "unchecked", "nudged": true, "at": 4}`,
-	"e": `{"id": "s1:e:1", "session": "s1", "agent_id": "e", "outcome": "unattributed", "paths": ["q"], "at": 5}`,
-	"f": `{"id": "s1:f:1", "session": "s1", "agent_id": "f", "outcome": "unattributed", "notified": true, "at": 6}`,
-	"g": `{"id": "s1:g:1", "session": "s1", "agent_id": "g", "outcome": "ok", "at": 7}`,
-	"h": `{"id": "s1:h:1", "session": "s1", "agent_id": "h", "outcome": "outside", "final": false, "at": 8}`,
-	"i": `{"id": "s2:i:1", "session": "s2", "agent_id": "i", "outcome": "outside", "at": 1}`,
+	"a": `{"id":"s1:a:1","session":"s1","agent_id":"a","child":"i0001-01-01","outcome":"outside","bounces":0, ` +
+		`"paths":["p1","p2","p3","p4","p5","p6","p7"], "final":true, "notified":false, "nudged":false, "at":3}`,
+	"b": `{"id":"s1:b:1","session":"s1","agent_id":"b","child":"i0001-01-02","outcome":"outside","bounces":2, ` +
+		`"paths":["x"], "final":true, "notified":false, "nudged":false, "at":1.5}`,
+	"c": `{"id":"s1:c:1","session":"s1","agent_id":"c","child":"","outcome":"unchecked","at":2}`,
+	"d": `{"id":"s1:d:1","session":"s1","agent_id":"d","child":"i0001-01-01","outcome":"unchecked","nudged":true,"at":4}`,
+	"e": `{"id":"s1:e:1","session":"s1","agent_id":"e","outcome":"unattributed","paths":["q"],"at":5}`,
+	"f": `{"id":"s1:f:1","session":"s1","agent_id":"f","outcome":"unattributed","notified":true,"at":6}`,
+	"g": `{"id":"s1:g:1","session":"s1","agent_id":"g","outcome":"ok","at":7}`,
+	"h": `{"id":"s1:h:1","session":"s1","agent_id":"h","outcome":"outside","final":false,"at":8}`,
+	"i": `{"id":"s2:i:1","session":"s2","agent_id":"i","outcome":"outside","at":1}`,
 	"j": `{"id": "s1:j:1", "session": "s1", "outcome": "outside", "at": `,
-	"k": `{"id": "s1:k:1", "session": "s1", "agent_id": 5, "outcome": "outside", "bounces": "3", "paths": "ab", ` +
-		`"final": null, "at": "9.5"}`,
-	"l": `{"id": "s1:l:1", "session": "s1", "agent_id": "l", "outcome": "outside", "bounces": [1], "at": 1}`,
+	"k": `{"id":"s1:k:1","session":"s1","agent_id":5,"outcome":"outside","bounces":"3","paths":"ab",` +
+		`"final":null,"at":"9.5"}`,
+	"l": `{"id":"s1:l:1","session":"s1","agent_id":"l","outcome":"outside","bounces":[1],"at":1}`,
 	"m": `[1]`,
-	"n": `{"id": "s1:n:1", "session": "s1", "agent_id": "n", "outcome": "weird", "at": 1}`,
+	"n": `{"id":"s1:n:1","session":"s1","agent_id":"n","outcome":"weird","at":1}`,
 	// 識別子が文字列でない記録には印を付けられない（毎回促す）。
-	"o": `{"id": 5, "session": "s1", "agent_id": "o", "outcome": "outside", "paths": {"k": 1}, "at": 10}`,
-	"p": `{"id": "s1:p:1", "session": "s1", "agent_id": "p", "outcome": "unattributed", "paths": 3, "at": 1}`,
+	"o": `{"id":5,"session":"s1","agent_id":"o","outcome":"outside","paths":{"k":1},"at":10}`,
+	"p": `{"id":"s1:p:1","session":"s1","agent_id":"p","outcome":"unattributed","paths":3,"at":1}`,
 }
 
 func putFixture(t *testing.T) string {

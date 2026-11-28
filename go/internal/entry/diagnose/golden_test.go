@@ -239,8 +239,8 @@ func boardWorkspace(t *testing.T) string {
 		testkit.ProposalChild("i0001-01-02", "i0001", "1", []string{"wip/research/*"},
 			`started_at: "2026-01-05T00:00:00+0000"`, `completed_at: "2026-01-05T00:00:00+0000"`))
 	testkit.Put(t, filepath.Join(approved, "phases", "i0001", "i0001-01-02.risk.json"),
-		`{"points": 50, "level": "HIGH", "hits": [], "unmeasured": []}`)
-	testkit.Put(t, filepath.Join(approved, "phases", "i0001", "1.requested"), `{"at": "x"}`)
+		`{"points":50,"level":"HIGH","hits":[],"unmeasured":[]}`)
+	testkit.Put(t, filepath.Join(approved, "phases", "i0001", "1.requested"), `{"at":"x"}`)
 	testkit.Put(t, filepath.Join(parent, "wip", "proposals", "todo", "i0001-02-03.md"),
 		testkit.ProposalChild("i0001-02-03", "i0001", "2", []string{"wip/design/*"}))
 	testkit.Commit(t, parent, "approve")

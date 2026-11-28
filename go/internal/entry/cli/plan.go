@@ -97,7 +97,7 @@ func reorder(stdout, stderr io.Writer, conf *config.Settings, root, name string,
 	ans := planedit.Reorder(source, order)
 	body := ans.Body()
 	if !write {
-		writeJSON(stdout, body, false, 0)
+		writeJSON(stdout, body, 0)
 		return config.ExitOK
 	}
 	// 3. 書く。expect は、画面で見た元のファイルの版。食い違えば planedit が書かずに断る。
@@ -124,7 +124,7 @@ func reorder(stdout, stderr io.Writer, conf *config.Settings, root, name string,
 	}
 	switch {
 	case asJSON:
-		writeJSON(stdout, body, false, 0)
+		writeJSON(stdout, body, 0)
 	case saved.Written:
 		fmt.Fprintf(stdout, "%s の計画の順序を書き換えました（source_sha: %s）\n", name, sha)
 		fmt.Fprintln(stdout, texts.Say(root, nextPlanVerify, nil, nil))

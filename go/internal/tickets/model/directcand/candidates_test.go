@@ -125,7 +125,7 @@ func TestRecordIsCappedAndKeepsNumberTypes(t *testing.T) {
 		t.Fatalf("上限: %d %s", len(got), got[0].name)
 	}
 	raw, _ := os.ReadFile(pathOf(state, "s1"))
-	if !strings.HasPrefix(string(raw), `{"session": "s1", "entries": [{"name": "n10", "path": "/x/n10", "seen": 10.0, "checked": 0}`) {
+	if !strings.HasPrefix(string(raw), `{"session":"s1","entries":[{"name":"n10","path":"/x/n10","seen":10,"checked":0}`) {
 		t.Errorf("形: %.120s", raw)
 	}
 	Update(&config.Settings{State: state}, "s1", map[string]float64{"n10": 5.5}, map[string]bool{"n11": true})

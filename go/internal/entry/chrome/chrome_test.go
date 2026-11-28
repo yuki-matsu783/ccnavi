@@ -20,7 +20,7 @@ func TestHandleRefusesWithoutRunning(t *testing.T) {
 		{`{"schema": 1, "op": "board"}`, "snapshot がありません"},
 	} {
 		got := Handle(tc.request, t.TempDir())
-		if !strings.Contains(got, tc.want) || !strings.HasPrefix(got, `{"schema": 1, "error": `) {
+		if !strings.Contains(got, tc.want) || !strings.HasPrefix(got, `{"schema":1,"error":`) {
 			t.Errorf("%s: %s", tc.request, got)
 		}
 	}

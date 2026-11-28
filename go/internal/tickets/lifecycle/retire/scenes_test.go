@@ -199,7 +199,7 @@ func TestBranchRefusesAChildOfAnotherParent(t *testing.T) {
 	n.addCancelled(t, "i0002-01-01", "i0002")
 	n.addCancelled(t, "i0001-01-09", "i0001")
 	testkit.Put(t, filepath.Join(n.conf.State, "retire", "i0009.json"), "{broken")
-	testkit.Put(t, filepath.Join(n.conf.State, "retire", "i0000.json"), `{"parent": "i0000", "children": null}`)
+	testkit.Put(t, filepath.Join(n.conf.State, "retire", "i0000.json"), `{"parent":"i0000","children":null}`)
 	code, _, errText := n.branch("i0002-01-01", true)
 	if code != 1 || !strings.Contains(errText, "記録を信じて消さない") {
 		t.Errorf("code=%d %s", code, errText)

@@ -151,7 +151,7 @@ func TestAcceptPlanRoundTrip(t *testing.T) {
 		t.Fatal(failed)
 	}
 	raw, _ := os.ReadFile(path)
-	want := `{"version": 1, "digest": "d", "op": "op1", "threads": [{"id": "PRRT_kw1", "key": "u#1", "reply": "<!-- ccnavi:accept -->\nccnavi: 期限ので、この指摘は対応せず、受け入れて進める。\nこのスレッドは解決済みにする。\n"}, {"id": "ab12", "key": "ab12", "reply": "r"}]}` + "\n"
+	want := `{"version":1,"digest":"d","op":"op1","threads":[{"id":"PRRT_kw1","key":"u#1","reply":"<!-- ccnavi:accept -->\nccnavi: 期限ので、この指摘は対応せず、受け入れて進める。\nこのスレッドは解決済みにする。\n"},{"id":"ab12","key":"ab12","reply":"r"}]}` + "\n"
 	if string(raw) != want {
 		t.Errorf("計画の形:\n%s", raw)
 	}

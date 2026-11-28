@@ -87,7 +87,7 @@ func TestLedger(t *testing.T) {
 		t.Errorf("無い台帳: %v %q", entries, problem)
 	}
 	path := parentPath(dir, "p", Ledger)
-	for _, text := range []string{`{"version": 1}`, `{"entries": [1]}`, `[]`, `{`} {
+	for _, text := range []string{`{"version":1}`, `{"entries":[1]}`, `[]`, `{`} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}

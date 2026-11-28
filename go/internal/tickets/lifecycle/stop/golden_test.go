@@ -67,12 +67,12 @@ func stopWorkspace(t *testing.T) string {
 
 	write("i0004", "doing", "i0004", testkit.ClosingParent("i0004", []string{testkit.ClosingStarted, baseLine}, design))
 	write("i0004", "done", "i0004-01-01", testkit.ClosingChild("i0004-01-01", "i0004", "1", testkit.ClosingStarted, testkit.ClosingDone))
-	testkit.Put(t, filepath.Join(approvedDir(w("i0004")), "phases", "i0004", "1.requested"), `{"at": "2026-01-02T00:00:00+0900"}`)
+	testkit.Put(t, filepath.Join(approvedDir(w("i0004")), "phases", "i0004", "1.requested"), `{"at":"2026-01-02T00:00:00+0900"}`)
 
 	for _, id := range []string{"i0005", "i0006"} {
 		write(id, "doing", id, testkit.ClosingParent(id, []string{testkit.ClosingStarted, baseLine}, design))
 		write(id, "done", id+"-01-01", testkit.ClosingChild(id+"-01-01", id, "1", testkit.ClosingStarted, testkit.ClosingDone))
-		testkit.Put(t, filepath.Join(approvedDir(w(id)), "phases", id, "1.reviewed"), `{"at": "2026-01-02T00:00:00+0900"}`)
+		testkit.Put(t, filepath.Join(approvedDir(w(id)), "phases", id, "1.reviewed"), `{"at":"2026-01-02T00:00:00+0900"}`)
 	}
 	testkit.Put(t, filepath.Join(w("i0005"), "wip", "proposals", "todo", "i0005.md"),
 		testkit.ClosingParent("i0005", []string{"feedback: []"}, design))

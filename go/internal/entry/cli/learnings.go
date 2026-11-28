@@ -163,7 +163,7 @@ func runLearnings(stdout, stderr io.Writer, conf *config.Settings, root string, 
 	}
 	data := learningsSummary(wiki.LoadTree(root), wiki.SourcesThreshold(conf.LearningSources))
 	if a.Truthy("json") {
-		writeJSON(stdout, jsonobj.NewObject("root", root).With(kvOf(data)...), false, 1)
+		writeJSON(stdout, jsonobj.NewObject("root", root).With(kvOf(data)...), 1)
 		return config.ExitOK
 	}
 	renderLearnings(stdout, root, data)

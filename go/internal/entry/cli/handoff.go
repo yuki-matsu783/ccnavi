@@ -15,14 +15,13 @@ import (
 	"ccnavi/internal/tickets/sync/handoff"
 )
 
-// writeJSON は答えの JSON を 1 つ書く。asciiOnly が真なら ensure_ascii=True にし、
-// indent は indent=N に合わせる（0 なら 1 行）。
-func writeJSON(stdout io.Writer, v any, asciiOnly bool, indent int) error {
+// writeJSON は答えの JSON を 1 つ書く。indent が 0 なら 1 行。
+func writeJSON(stdout io.Writer, v any, indent int) error {
 	return jsonobj.Write(stdout, v, jsonobj.Options{Indent: indent})
 }
 
 // writeAnswer は拡張が読む答え（ensure_ascii=True・indent=1）を書く。
-func writeAnswer(stdout io.Writer, v any) { writeJSON(stdout, v, true, 1) }
+func writeAnswer(stdout io.Writer, v any) { writeJSON(stdout, v, 1) }
 
 // sidewaysOptions は `--handoff`・`--mirror` と一緒に読むオプション（dest）。ほかが既定でなければ断る。先頭の 4 つは
 // ラッパーが付けるもの、`mode` から後ろは設定に重ねる切り替え。

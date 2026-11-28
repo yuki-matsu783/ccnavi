@@ -188,11 +188,11 @@ func TestWithoutOrderNothingMoves(t *testing.T) {
 func TestBadOrdersAreNamed(t *testing.T) {
 	parent := parsedPlan(t, plan3, []any{"implement"})
 	for _, c := range []struct{ text, word string }{
-		{"[", "JSON"}, {"[]", "plan"}, {`{"steps": {}}`, "steps"}, {`{"plan": []}`, "plan"},
-		{`{"plan": {"x": []}}`, "x"}, {`{"plan": {"4": []}}`, "4"}, {`{"plan": {"2": [2]}}`, "自分"},
-		{`{"plan": {"2": [9]}}`, "9"}, {`{"plan": {"2": [true]}}`, "True"}, {`{"plan": {"2": ["1"]}}`, "'1'"},
-		{`{"plan": {"2": 1}}`, "リスト"}, {`{"feedback": {"4": [1]}}`, "1"}, {`{"feedback": {"3": []}}`, "3"},
-		{`{"plan": {"²": []}}`, "²"}, {`{"plan": {"０": []}}`, "０"},
+		{"[", "JSON"}, {"[]", "plan"}, {`{"steps":{}}`, "steps"}, {`{"plan":[]}`, "plan"},
+		{`{"plan":{"x":[]}}`, "x"}, {`{"plan":{"4":[]}}`, "4"}, {`{"plan":{"2":[2]}}`, "自分"},
+		{`{"plan":{"2":[9]}}`, "9"}, {`{"plan":{"2":[true]}}`, "True"}, {`{"plan":{"2":["1"]}}`, "'1'"},
+		{`{"plan":{"2":1}}`, "リスト"}, {`{"feedback":{"4":[1]}}`, "1"}, {`{"feedback":{"3":[]}}`, "3"},
+		{`{"plan":{"²":[]}}`, "²"}, {`{"plan":{"０":[]}}`, "０"},
 		{strings.Repeat("[", 100000) + strings.Repeat("]", 100000), "JSON"},
 	} {
 		order, why := ParseOrder(c.text, parent)
@@ -200,10 +200,10 @@ func TestBadOrdersAreNamed(t *testing.T) {
 			t.Errorf("%.40s: order=%v why=%q（%q を含まない）", c.text, order, why, c.word)
 		}
 	}
-	if order, why := ParseOrder(`{"feedback": {}}`, parsedPlan(t, plan3, nil)); order != nil || !strings.Contains(why, "feedback") {
+	if order, why := ParseOrder(`{"feedback":{}}`, parsedPlan(t, plan3, nil)); order != nil || !strings.Contains(why, "feedback") {
 		t.Errorf("feedback の無い提案: %v %q", order, why)
 	}
-	order, why := ParseOrder(`{"plan": {"3": [1, 1, 2]}}`, parent)
+	order, why := ParseOrder(`{"plan":{"3":[1,1,2]}}`, parent)
 	if why != "" || !slices.Equal(order["plan"][3], []int{1, 2}) {
 		t.Errorf("重ねた番号: %v %q", order, why)
 	}

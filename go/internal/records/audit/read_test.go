@@ -15,9 +15,9 @@ func TestReadRecords(t *testing.T) {
 		}
 		return path
 	}
-	log := put("decisions.jsonl", "{\"decision\": \"deny\"}\n壊れた行\n[1]\r\n")
-	put("decisions.1.jsonl", "{\"decision\": \"ask\"}")
-	put("decisions.jsonl.bak", "{\"decision\": \"ask\"}\n")
+	log := put("decisions.jsonl", "{\"decision\":\"deny\"}\n壊れた行\n[1]\r\n")
+	put("decisions.1.jsonl", "{\"decision\":\"ask\"}")
+	put("decisions.jsonl.bak", "{\"decision\":\"ask\"}\n")
 	records, recorded := ReadRecords(log)
 	if len(records) != 2 || !recorded || records[0].Value("decision") != "ask" {
 		t.Errorf("%v %v", records, recorded)

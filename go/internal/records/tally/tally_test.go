@@ -104,7 +104,7 @@ func TestFailAndReset(t *testing.T) {
 	// 成功で 0 に戻し、最初の 1 回の印は残す。
 	Reset(state, "s1", "", 3)
 	data, _ := os.ReadFile(filepath.Join(state, "failstreak-s1-main.json"))
-	if string(data) != `{"first": true}` {
+	if string(data) != `{"first":true}` {
 		t.Errorf("after reset = %s", data)
 	}
 	if got := []Notice{fail(""), fail(""), fail("")}; got[0] != NoNotice || got[2] != streak {

@@ -13,7 +13,7 @@ import (
 )
 
 // Stop の AI 判定の入口（`ccnavi stop-review material|record`）が、読めない入力で止めないこと。
-// 判定役が渡す結果が読めないとき・transcript から鍵を導けないときも、判定役の手を止めず `{"ok": true}` や理由を返す。
+// 判定役が渡す結果が読めないとき・transcript から鍵を導けないときも、判定役の手を止めず `{"ok":true}` や理由を返す。
 // 計画・材料・判定結果を通す筋は stopreview_scenarios_test.go が、計画の作り方と試行の状態遷移は
 // records/stopreview・hook/events の単体の試験が見る。
 
@@ -58,12 +58,12 @@ func TestRecordWithoutMaterialReturnsOK(t *testing.T) {
 	requireOK(t, stopReviewRun(t, root, "record", transcript, "{}"))
 }
 
-// requireOK は答えが JSON の {"ok": true} だけであることを見る（余計な欄や偽を許さない）。
+// requireOK は答えが JSON の {"ok":true} だけであることを見る（余計な欄や偽を許さない）。
 func requireOK(t *testing.T, got string) {
 	t.Helper()
 	var body map[string]any
 	if err := json.Unmarshal([]byte(got), &body); err != nil || len(body) != 1 || body["ok"] != true {
-		t.Errorf("答えが {\"ok\": true} でない: %s", got)
+		t.Errorf("答えが {\"ok\":true} でない: %s", got)
 	}
 }
 

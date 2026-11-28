@@ -90,8 +90,8 @@ func TestJSON(t *testing.T) {
 	th.LastCommentID, th.LastCommentAt, th.LastCommentAuthor = "c9", "T", "me"
 	data := JSON(decisionOf([]host.Thread{th}, 1))
 	text, _ := jsonobj.Dumps(data, jsonobj.Options{})
-	want := `{"version": 2, "parent": "i0001", "phase": 1, "mr": {"number": 7, "url": "https://h/pr/7"}, "threads": [{"key": "u1", "url": "u1", "path": "a.py", "line": 3, "body": "x", "version": "` +
-		host.ThreadVersion(th) + `", "last_comment": {"id": "c9", "at": "T", "author": "me"}}], "digest": "`
+	want := `{"version":2,"parent":"i0001","phase":1,"mr":{"number":7,"url":"https://h/pr/7"},"threads":[{"key":"u1","url":"u1","path":"a.py","line":3,"body":"x","version":"` +
+		host.ThreadVersion(th) + `","last_comment":{"id":"c9","at":"T","author":"me"}}],"digest":"`
 	if !strings.HasPrefix(text, want) || !strings.HasPrefix(data.String("digest"), "v2.") {
 		t.Errorf("%s", text)
 	}

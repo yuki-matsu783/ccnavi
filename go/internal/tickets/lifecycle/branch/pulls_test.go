@@ -52,10 +52,10 @@ func TestHostMRs(t *testing.T) {
 		state []any
 		fork  []bool
 	}{
-		{"github", mr, `{"number": 1, "state": "closed", "merged_at": "t", "head": {"ref": "a", "repo": {"full_name": "O/R"}}}`,
+		{"github", mr, `{"number":1,"state":"closed","merged_at":"t","head":{"ref":"a","repo":{"full_name":"O/R"}}}`,
 			[]any{"merged"}, []bool{false}},
-		{"gitlab", mr, `{"iid": 2, "state": "opened", "source_project_id": 42}`, []any{"opened"}, []bool{false}},
-		{"gitlab", issue, `[{"iid": 3, "state": "merged"}, {"iid": 4, "state": "opened", "source_project_id": 7}]`,
+		{"gitlab", mr, `{"iid":2,"state":"opened","source_project_id":42}`, []any{"opened"}, []bool{false}},
+		{"gitlab", issue, `[{"iid":3,"state":"merged"},{"iid":4,"state":"opened","source_project_id":7}]`,
 			[]any{"opened"}, []bool{true}},
 	}
 	for _, c := range cases {

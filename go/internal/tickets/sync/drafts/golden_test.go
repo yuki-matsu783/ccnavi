@@ -98,7 +98,7 @@ const flowsDir = ".ccnavi/approved/flows/"
 func fixture() map[string]string {
 	return map[string]string{
 		".ccnavi/config/common/phases.yml": phasesText,
-		".ccnavi/config/common/rules.yml":  `{"version": 1, "deny": [{"id": "x", "match": "Bash", "regex": "y", "message": "m"}]}`,
+		".ccnavi/config/common/rules.yml":  `{"version":1,"deny":[{"id":"x","match":"Bash","regex":"y","message":"m"}]}`,
 		doneDir + "i0001.md": parent("i0001",
 			"feedback:\n  - {type: implement-feedback, after: [2]}\n  - {type: implement-feedback, after: [3, 9]}\n"),
 		doneDir + "i0001-01-01.md":                               child("i0001-01-01", "1"),
@@ -254,7 +254,7 @@ func TestMatchesGolden(t *testing.T) {
 	}
 	for rel, sum := range answer.Files {
 		if files[rel] != sum {
-			t.Errorf("%s のバイト列が違う", rel)
+			t.Errorf("%s のバイト列が違う: Go %s 見本 %s", rel, files[rel], sum)
 		}
 	}
 	if len(files) != len(answer.Files) {

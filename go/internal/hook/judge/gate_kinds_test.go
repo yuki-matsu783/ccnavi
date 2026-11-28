@@ -18,7 +18,7 @@ import (
 func emptyRulesWorkspace(t *testing.T) string {
 	t.Helper()
 	root := testkit.TempRoot(t)
-	testkit.Put(t, filepath.Join(root, config.DefaultRules), `{"version": 1}`)
+	testkit.Put(t, filepath.Join(root, config.DefaultRules), `{"version":1}`)
 	if err := os.MkdirAll(filepath.Join(root, ".claude"), 0o755); err != nil {
 		t.Fatal(err)
 	}

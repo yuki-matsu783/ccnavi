@@ -99,7 +99,7 @@ func workspace(t *testing.T, root string) {
 	}
 	testkit.Put(t, filepath.Join(root, ".ccnavi", "CCNAVI.md"), string(data))
 	testkit.Put(t, filepath.Join(root, config.DefaultProjectHome, filepath.FromSlash(config.LayerConfigDir), "rules.yml"), selfRules)
-	testkit.Put(t, filepath.Join(root, ".claude", "settings.json"), `{"hooks": {}}`+"\n")
+	testkit.Put(t, filepath.Join(root, ".claude", "settings.json"), `{"hooks":{}}`+"\n")
 	testkit.Put(t, filepath.Join(root, "CLAUDE.md"), "# x\n")
 	testkit.Put(t, filepath.Join(root, "docs", "a.md"), "---\ntype: guide\ntitle: a\n---\n\n# a\n")
 	testkit.Put(t, filepath.Join(root, ".gitignore"), "logs/\n.claude/worktrees/\nremote.git/\n")
@@ -371,7 +371,7 @@ func TestStopReviewMatchesGolden(t *testing.T) {
 			{Name: "notification", Payload: payload("UserPromptSubmit", ws, "prompt", "<task-notification>x"), Env: review},
 			{Name: "stop sent back", Payload: payload("Stop", childWT, "transcript_path", tp, "stop_hook_active", true), Env: review,
 				Files: map[string]*string{transcript: line("a7"), "logs/state/stopreview-attempt-x1.json": text(
-					`{"attempt_id": "x1", "key": "s1:a3", "created": {NOW}, "state": "sent_back", "sent_at": {NOW}, "original": ""}`)}},
+					`{"attempt_id":"x1","key":"s1:a3","created":{NOW},"state":"sent_back","sent_at":{NOW},"original":""}`)}},
 			{Name: "agent", Payload: payload("Stop", ws, "transcript_path", tp, "agent_id", "a1"), Env: review,
 				Files: map[string]*string{transcript: line("a6")}},
 		},

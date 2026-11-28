@@ -237,7 +237,7 @@ func TestUnsettledParentFolderIsNeitherReadNorMarked(t *testing.T) {
 	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "done", "i0001-01-01.md"),
 		childText("i0001-01-01", "i0001", "1", "false", []string{"wip/research/*"}, `completed_at: "2026-01-01T00:00:00+0900"`))
 	testkit.Git(t, home, "checkout", "-q", "-b", "other")
-	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "phases", "i0001", "1.reviewed"), `{"at": "2026-01-01"}`)
+	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "phases", "i0001", "1.reviewed"), `{"at":"2026-01-01"}`)
 	conf := testkit.Settings(t, root)
 	list := Phases(conf, root, "i0001", nil)
 	if len(list) != 1 || len(list[0].Marks) != 0 {
