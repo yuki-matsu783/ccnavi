@@ -92,6 +92,7 @@ func newParser() *argReader {
 	str("--body-file")
 	str("--reason")
 	str("--title")
+	str("--slug")
 	str("--plan")
 	none("--issue")
 	integer("--mr")

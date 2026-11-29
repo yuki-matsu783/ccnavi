@@ -209,13 +209,15 @@ func issueSlug(title string, room int) string {
 // IssueError は issue から識別子を作れない（番号・プロジェクト名・先頭の語が形に合わない）理由。
 type IssueError struct{ fault.Detail }
 
-// IssueIdentifier は issue から親の識別子 `<prefix>-<番号>-<slug>` を決め、タイトルが長くて slug を短くしたかを
-// 添える。プロジェクトの issue なら slug の頭に `<プロジェクト名>-` を付ける（issue の番号はリポジトリごと）。
+// IssueIdentifier は issue から親の識別子 `<prefix>-<番号>-<slug>` を決め、識別子から `<prefix>-<番号>-` を除いた slug 部分（プロジェクトなら `<プロジェクト名>-` を含む）と、
+// タイトルが長くて slug を短くしたかを添える。プロジェクトの issue なら slug の頭に `<プロジェクト名>-` を付ける（issue の番号はリポジトリごと）。
 // 全体は SuggestedIDLength 文字に収め、末尾が `-<2 桁>` になるときはその部分を除く。
+// slug を渡したときは、タイトルの代わりにその語を使う。`<プロジェクト名>-` も同じく頭に付ける。切らないので、
+// 長さと末尾の検査は呼び手が識別子として確かめる。
 // 「issue → 識別子」はこの 1 つだけ。作れなければ *IssueError。
-func IssueIdentifier(number int, title, project, prefix string) (string, bool, error) {
-	fail := func(detail string) (string, bool, error) {
-		return "", false, &IssueError{fault.New("ERROR_ISSUE_IDENTIFIER", fault.Values{"detail": detail}, detail)}
+func IssueIdentifier(number int, title, slug, project, prefix string) (string, string, bool, error) {
+	fail := func(detail string) (string, string, bool, error) {
+		return "", "", false, &IssueError{fault.New("ERROR_ISSUE_IDENTIFIER", fault.Values{"detail": detail}, detail)}
 	}
 	if number <= 0 {
 		return fail(fmt.Sprintf("issue の番号は正の整数: %d", number))
@@ -226,11 +228,16 @@ func IssueIdentifier(number int, title, project, prefix string) (string, bool, e
 	if !config.IsBranchPrefix(prefix) {
 		return fail("先頭の語が形に合わない: " + untyped.Show(prefix))
 	}
-	head := fmt.Sprintf("%s-%d-", prefix, number)
+	lead := fmt.Sprintf("%s-%d-", prefix, number)
+	projectPart := ""
 	if project != "" {
-		head += project + "-"
+		projectPart = project + "-"
 	}
-	slug := issueSlug(title, SuggestedIDLength-runes(head))
+	head := lead + projectPart
+	if slug != "" {
+		return head + slug, projectPart + slug, false, nil
+	}
+	slug = issueSlug(title, SuggestedIDLength-runes(head))
 	// NFKC で字数が増えるタイトルでも切られないよう、十分大きい上限で全体の slug を作る。
 	shortened := runes(slug) < runes(issueSlug(title, 1_000_000))
 	ident := head + slug
@@ -245,7 +252,7 @@ func IssueIdentifier(number int, title, project, prefix string) (string, bool, e
 	if problem := IDProblem(ident); problem != "" {
 		return fail("issue から識別子を作れない: " + problem)
 	}
-	return ident, shortened, nil
+	return ident, strings.TrimPrefix(ident, lead), shortened, nil
 }
 
 // BranchToID は親のブランチ名から親の識別子を作る（"/" を "-" に置き換える）。sh（ccnavi_branch_to_id）と

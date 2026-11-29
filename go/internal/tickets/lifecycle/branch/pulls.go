@@ -12,7 +12,6 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/textutil"
-	"ccnavi/internal/infra/untyped"
 )
 
 // Source は sh が渡すホストの結果（`branches <種類> <番号> [<渡し方> <引数>...] [--result <ファイル>]`）。
@@ -135,7 +134,7 @@ func hostMRs(hostKind string, kind Kind, n int, repo, pid string, value any, pre
 			return nil, false
 		}
 		state := pr.Value("state")
-		if untyped.Present(pr.Value("merged_at")) {
+		if hostreply.GitHubMerged(pr.Value("merged_at")) {
 			state = "merged"
 		}
 		return []any{pullOf(pr, state, repo)}, true
