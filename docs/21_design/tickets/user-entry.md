@@ -53,7 +53,7 @@ keywords: [ユーザ専用, user, 入口, 表, useronly, ccnavi-user, hook, 読�
 
 見るだけの形のうち、`user` に入れずそのまま通すのは次の 3 つ: `--agree --preview [--verify] [--json]`、`--prune --preview`、
 `--reviewed N --accept-unresolved --preview`（`ccnavi-review.sh decide <N> --preview` が内部で呼ぶ）。
-`user handoff` と `user mirror` は見るだけの形（`--preview`）も `user` の入口の中に置き、外では断る（見るだけの形を通す `unlessPreview` を持たない）。
+`user handoff` と `user mirror` の見るだけの形（`--preview`）も `user` の入口の中で扱い、入口の外では断る（見るだけの形を通す `unlessPreview` は持たない）。
 `user handoff`・`user mirror` を `--yes` も `--preview` も付けずに打つと、ターミナルで計画を見せて y/N を聞き、y のときだけ、見せた計画の値で書く。
 `--yes --expect <値>` は y/N を省く形（ボードの経路。ターミナルでも、見せた値を渡せば使える）。`--preview` と `--yes` は同時に渡せず、`--json` は `--preview` か `--yes` と一緒に渡す。
 `user prune` も、ターミナルで動かすものを見せて y/N を聞く（`--preview` は見るだけ）。

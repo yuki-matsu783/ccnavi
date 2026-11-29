@@ -206,7 +206,7 @@ func takeTestWords(argv []string) ([]string, []string) {
 }
 
 // helpOfTest は `--test ... --help` を `--help test`（test の節）の形にする。`--test --help` は語が足りず
-// 引数の誤りで落ち、`--help` に届かないため。
+// 引数の誤りで止まり、`--help` に届かないため。
 func helpOfTest(argv []string) []string {
 	head := beforeDashes(argv)
 	if !slices.Contains(head, "--test") || !(slices.Contains(head, "-h") || slices.Contains(head, "--help")) {

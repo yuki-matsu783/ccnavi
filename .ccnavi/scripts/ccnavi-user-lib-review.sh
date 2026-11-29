@@ -447,6 +447,6 @@ post_decision_staged_locked() {
 	elif [ "$pd_scope" != before ]; then
 		ccnavi ops done "$op_id" >/dev/null 2>&1 || :
 	fi
-	# 失敗を返すのは before だけ（issue を作れないうちは、返信も解決もしない）。after と all は、置いたあとなので警告で足りる
+	# 失敗を返すのは before だけ（issue を作れないうちは、返信も解決もしない）。after と all は、置いたあとなので警告にとどめる
 	[ "$pd_scope" != before ] || [ -z "$pd_failed" ]
 }

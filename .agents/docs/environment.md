@@ -54,7 +54,7 @@ Claude Codeの振る舞いについて測った前提は設計書の付録C（[a
 区別しないので、Linux だけ区別する書き方をすると、Windows で clone したときにだけ判定が割れる。
 
 - 比べるときは、どの機械でも区別しない。パスは`pathcase.Fold`（`go/internal/infra/pathcase`）を通す。
-  名前だけなら`textutil.Casefold`でもよい。`strings.ToLower`などで自分で畳まない（Windows の区切りと Unicode の畳み方がずれる）
+  名前だけなら`textutil.Casefold`を使ってもよい。`strings.ToLower`などで自分で畳まない（Windows の区切りと Unicode の畳み方が食い違う）
 - `Fold`の結果は比べるための文字列で、ファイルを開く表記には使わない。開く・表示する・書き戻すときは元の表記のまま使う。
   比べて残りの名前を取り出すときは`tree.PartsUnder`を使う（小文字にしたパスから切り出さない）
 - ワークツリーの名前は`tree.WorktreePath`で引く。在るディレクトリの実際の表記で返る。

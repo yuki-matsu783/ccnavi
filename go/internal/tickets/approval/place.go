@@ -35,7 +35,7 @@ func ClosedPath(approvedDir, id string) string {
 	return ospath.Join(approvedDir, string(place.Done), id+config.MdExt)
 }
 
-// ParentPaths はツリーで識別子 id の親チケットが在りうるファイル（承認済みの doing/・done/、提案の todo/・review/）。
+// ParentPaths はツリーで識別子 id の親チケットがあり得るファイル（承認済みの doing/・done/、提案の todo/・review/）。
 // 見る順に並ぶ。
 func ParentPaths(conf *config.Settings, treeRoot, id string) []string {
 	approvedDir := conf.ApprovedDir(treeRoot)
@@ -47,10 +47,10 @@ func ParentPaths(conf *config.Settings, treeRoot, id string) []string {
 	}
 }
 
-// UnknownParent は子とは分かるが親を決められない（読めない・親の欄が空）ときに、親の名前の代わりに出す印。呼び手は止める側に倒す。
+// UnknownParent は子とは分かるが親を決められない（読めない・親の欄が空）ときに、親の名前の代わりに出す印。呼び手は止める側で扱う。
 const UnknownParent = "?"
 
-// TicketPaths はツリーで名前 name のチケットが在りうるファイル（承認済みの doing/・done/、提案の review/）。
+// TicketPaths はツリーで名前 name のチケットがあり得るファイル（承認済みの doing/・done/、提案の review/）。
 // ワークツリーの役（子か親か）は、このファイルで決める。
 func TicketPaths(conf *config.Settings, treeRoot, name string) []string {
 	approvedDir := conf.ApprovedDir(treeRoot)
@@ -62,7 +62,7 @@ func TicketPaths(conf *config.Settings, treeRoot, name string) []string {
 }
 
 // ParentOfFile はディスク上のチケットのファイル path の `parent` 欄。has は欄があるか、ok はファイルと frontmatter を
-// 読めたか（読めなければ has・parent は意味を持たない。読み手は止める側に倒す）。値が空・null なら parent は空。
+// 読めたか（読めなければ has・parent は意味を持たない。読み手は止める側で扱う）。値が空・null なら parent は空。
 func ParentOfFile(path string) (parent string, has, ok bool) {
 	text, err := fsio.ReadDiskText(path, fsio.Replace)
 	if err != nil {

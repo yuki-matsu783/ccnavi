@@ -27,7 +27,7 @@ const (
 	kindNote    kind = "note"
 	// kindNotice は止めない通知。見出しと状態の行はコードに残し、文面ファイルには本文だけを書く。
 	kindNotice kind = "notice"
-	// kindError は読み手に届くエラーの文。拒否と同じ欄を持ち、境界が SayFault で引く。
+	// kindError は読み手に届くエラーの文。拒否と同じ欄を持ち、境界は SayFault で決める。
 	kindError kind = "error"
 )
 

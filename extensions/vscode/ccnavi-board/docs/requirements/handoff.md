@@ -28,7 +28,7 @@ keywords: [要件, 取り込み待ち, handoff, wip/handoff, 下書き, 取り�
 
 ## 一覧
 
-見るだけの呼び出し（`user handoff --preview --json`。何も書かない）の答えを、対象ごとに1行で出す。
+見るだけの呼び出し（`user handoff --preview --json`。何も書かない）の答えを、対象ごとに 1 行で出す。
 
 - パス（ツリーからの相対）、種類（`template`・`messages`・`layer-config`・`docs`・`defense`。`messages`は`board`が偽で、ターミナルで取り込む）、状態（`new`・`changed`・`unchanged`・`rejected`）のバッジ
 - errorsとwarningsの件数（バッジは「error N」「warn N」。本文の行も[error] [warn]。深刻度の語は言い換えない）。種類のバッジは日本語（テンプレート・設定・文書・防御）で、`kind`の値はツールチップに出す。見出しを押して開くと、errors・warningsの本文と差分を出す。差分は実行ファイルの文のまま出し（改行コード・BOM・制御文字・ゼロ幅の文字は見える形に直して返る）、拡張は整形しない

@@ -121,7 +121,7 @@ func lastPart(word string) string {
 }
 
 // flat はコマンドの切れ目を改行に、語の中の切れ目を空白にする。ASCII でない空白（全角の空白など）も空白に直す
-// （式の `\s` は ASCII の空白だけを読むので、ここで寄せて、空白で区切った形が抜けないようにする）。
+// （式の `\s` は ASCII の空白だけを読むので、ここでそろえて、空白で区切った形が抜けないようにする）。
 func flat(subject string) string {
 	subject = strings.ReplaceAll(strings.ReplaceAll(subject, shell.Sep, "\n"), shell.WordSep, " ")
 	return strings.Map(func(r rune) rune {

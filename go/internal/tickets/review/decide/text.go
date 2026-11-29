@@ -86,7 +86,7 @@ func Span(text string) string {
 	return "`" + strings.ReplaceAll(plain(text), "`", "") + "`"
 }
 
-// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の空白（全角の空白・NEL も）、大文字小文字は畳んで当てる
+// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の空白（全角の空白・NEL も）、大文字小文字は畳んで照合する
 // （`i` はトルコ語の `ı`・`İ` も同じ字として畳む）。
 var markerOpen = regexp.MustCompile(`(?i)<!--(?P<rest>[\s\p{Z}\x{85}]*ccnav[iıİ]:)`)
 

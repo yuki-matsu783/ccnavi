@@ -271,5 +271,5 @@ messages:
       ユーザ専用の操作は 'ccnavi user <操作>'（agree・reviewed・close-early・prune・handoff・mirror）で、エージェントは実行しません。
       放棄した親の記録を消す 'ccnavi worktree retire --abandon <親>' もユーザが実行します。
       下書き（wip/handoff/）の取り込み（'ccnavi-user-handoff.sh'。見るだけの形も含む）と、設定のミラーとスキルの同期（'ccnavi-user-mirror.sh'。見るだけの形も含む）も、ユーザが実行します。
-      親のクローズ後の片付け（'ccnavi sync tidy'・'ccnavi worktree retire'・'ccnavi worktree branch'・'{script:ccnavi-user-clean-branch.sh}'）は、ccnavi-review.sh ready と ccnavi-sync.sh が呼びます。残ったブランチは、案内のコマンドを先頭に ! を付けてユーザに打ってもらいます。
+      親のクローズ後の片付け（'ccnavi sync tidy'・'ccnavi worktree retire'・'ccnavi worktree branch'・'{script:ccnavi-user-clean-branch.sh}'）は、ccnavi-review.sh ready と ccnavi-sync.sh が呼びます。残ったブランチは、案内のコマンドの先頭に ! を付けて、ユーザに打ってもらいます。
       下書きは '{script:ccnavi-stage.sh} --commands <パス>'、承認先行の一覧は '{script:ccnavi-launcher.sh} --agree --preview' なら通ります。

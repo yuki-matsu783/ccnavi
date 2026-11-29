@@ -203,7 +203,7 @@ export function planProblems(plan: unknown): string[] {
   return out;
 }
 
-/** `steps` が、計画の issue・返信・解決を 1 度ずつ並べているか（並び自体は Go が決める） */
+/** `steps` が、計画の issue・返信・解決をそれぞれ 1 度ずつ含んでいるか（並び自体は Go が決める） */
 function stepProblems(p: HostPlan): string[] {
   if (!Array.isArray(p.steps)) return ["計画の steps が配列ではありません"];
   const want = new Map<string, number>();

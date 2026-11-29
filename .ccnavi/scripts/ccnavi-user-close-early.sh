@@ -23,7 +23,7 @@ usage() {
 	cat <<'USAGE'
 使い方: sh .ccnavi/scripts/ccnavi-user-close-early.sh --parent <親> --reason <理由> [--no-issue]
 
-  まだ残っているが早めにクローズする判断。実行ファイルが残りを見せて y/N を聞く（--preview は無い。見せるのが y/N の前の一覧）。
+  まだ残っているが早めにクローズする判断。実行ファイルが残りを見せて y/N を聞く（--preview は無い。y/N の前に見せる一覧がその役を兼ねる）。
   残りを issue に書き出す（--no-issue なら書き出さない）。
   Draft は親が ccnavi-review.sh ready で外す。--parent は親の識別子（親のワークツリーの名前）。
   ユーザがターミナルで実行します。全体の一覧は `ccnavi user`。

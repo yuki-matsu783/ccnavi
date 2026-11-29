@@ -59,7 +59,7 @@ func notPreview() string {
 }
 
 // cliForms は実行ファイルを直に呼ぶ形のうち、オプションとサブコマンドの部分（`launcher` の後ろに続ける）。
-// tail は previewExempt のオプションにだけ付ける（notPreview）。承認を行う `--yes` は独立した枝で、必ず当てる。
+// tail は previewExempt のオプションにだけ付ける（notPreview）。承認を行う `--yes` は独立した枝で、必ず照合する。
 func cliForms(tail string) string {
 	var parts, exempt []string
 	for _, f := range flags {

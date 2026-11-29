@@ -21,7 +21,7 @@ keywords: [Go, 書き直し, 移行, 起動時間, go test, CCNAVI_TEST_EXE, 正
 - Go のパッケージは責務ごとにまとめる。Python のモジュールと 1 対 1 にしない。大きさだけで分けたモジュールは、1 つのパッケージの複数ファイルにする（例: `shellread_*` の 4 つは `infra/shell`、`gitcmd` と `gitstate` は `infra/git`）
 - 同じことをしている関数は 1 つにまとめ、差はオプションで表す。呼び手の無い関数は移さない。公開する API は、上の層が使うものに絞る
 - コメントの粒度は `environment.md` の「コードのコメントの粒度」に従う。docstring は丸写ししない。直感的でない処理（Python と答えを合わせるための分岐、順序に依存する手順、意外な既定値、照合や後戻りの仕掛け、OS ごとの違い）には、何をしているかとなぜそうするかの両方を書く。長い関数は、処理のまとまりごとに何をするかを 1 行で書き、上から読めば流れが分かるようにする。経緯、ほかのファイルの説明の繰り返し、1 行ごとの実況は書かない。パッケージの役割は `doc.go` に 1 段落で書く
-- 上の層が同じ下ごしらえを繰り返さないように、下の層に土台を置く（YAML の値を型を確かめて取り出す関数、encoding/json の上にキーの順を保つ JSON の出力（`jsonobj`）など）
+- 上の層で同じ下ごしらえを繰り返さないよう、下の層に共通の土台を置く（YAML の値を型を確かめて取り出す関数、encoding/json の上にキーの順を保つ JSON の出力（`jsonobj`）など）
 
 ## 書き方の標準
 
@@ -47,7 +47,7 @@ keywords: [Go, 書き直し, 移行, 起動時間, go test, CCNAVI_TEST_EXE, 正
 
 - 下の層は `error` を返し、包むときは `fmt.Errorf("…: %w", err)` を使う。呼び手が種類で分けるエラーは、`var ErrX = errors.New(…)` か型で定義し、`errors.Is`・`errors.As` で見る
 - `panic` は使わない。想定外のエラーは入口（`entry`）で受け、Python の内部エラーと同じ出力にする
-- 起動時に組む固定の式の `regexp.MustCompile` は `panic` の例外として許す（組めないのはビルドの不備で、テストが起動の時点で落ちる）
+- 起動時に組む固定の式の `regexp.MustCompile` は、`panic` を例外として許す（組めないのはビルドの不備なので、テストが起動の時点で落ちる）
 
 ### 構成と名前
 
@@ -98,7 +98,7 @@ Python の実装と答えを突き合わせていたテストは、Python を外
 | `str.casefold()`・`unicodedata.normalize` | パスは `pathcase.Fold`、パスでない語は `textutil.Casefold`（区切りを変えない）。NFKC・NFC は `textutil.NFKC`・`textutil.NFC`。`golang.org/x/text` を直に使わない |
 | `os.path.normcase` | Windows だけ `/` を `\` にして小文字にする。Linux・macOS は何もしない |
 | 正規表現 | Go の `regexp`（RE2）を使う。先読み・後読み・後方参照・アトミックグループ・所有的な繰り返しは書けない。前後の字の条件は、式に前後の 1 字を読む形で書くか、`infra/lookaround` で当たりの前後を Go で見る。glob の翻訳は `infra/pathmatch` |
-| 正規表現の `\s`・`\w`・`\d`・`\b`・`$` | RE2 では ASCII だけ、`$` は文字列の終わりだけ（末尾の改行の手前には当たらない）。Python の re は Unicode で、`$` は末尾の改行の手前にも当たる。文字列の終わりと末尾の改行を読む保護の式は `\n?\z`（`selfguard` の `eol`）で書く |
+| 正規表現の `\s`・`\w`・`\d`・`\b`・`$` | RE2 では ASCII だけを読み、`$` は文字列の終わりだけに当たる（末尾の改行の手前には当たらない）。Python の re は Unicode で、`$` は末尾の改行の手前にも当たる。文字列の終わりと末尾の改行を読む保護の式は `\n?\z`（`selfguard` の `eol`）で書く |
 | YAML（PyYAML の SafeLoader、YAML 1.1） | `gopkg.in/yaml.v3` は libyaml の写しで、1.1 の真偽・8 進・時刻の読みも、読める・読めないの境界も違う。そこで PyYAML の純 Python の読み手を `infra/yaml` に写した。上の層は `*yaml.Map` の取り出し（`Text`・`Map` など）で値を読む。壊れた YAML の苦情の文は純 Python の読み手（SafeLoader）に合わせる。libyaml（CSafeLoader）の文とは違う。書き出し（`yaml.safe_dump`）は純 Python の書き手を写した `yaml.Dump`（80 字の折り返しも同じ） |
 | 辞書の順序 | Python の dict は入れた順。JSON を出すところは順序を保つ型で組む |
 | JSON の出力 | `infra/jsonobj`（encoding/json の上にキーの順を保つ Object）で書く。区切りは `,` と `:`、字は UTF-8 のまま。バイト列を比べるのは golden だけ |
