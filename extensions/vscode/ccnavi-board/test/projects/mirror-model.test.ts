@@ -121,10 +121,10 @@ test("CB-T1159 実行ファイルの出力の読み方: 読める答えは終了
   const list = mirrorListOf({ code: 0, stdout: LIST_TEXT, stderr: "" });
   assert.ok(list.ok);
   assert.equal(list.value.projects.length, 3);
-  // 実行ファイルがargparseの苦情を標準エラーに出して2で終わる場合
-  const usage = mirrorListOf({ code: 2, stdout: "", stderr: "usage: ccnavi user ...\nccnavi user: error: invalid choice: 'mirror'" });
+  // 実行ファイルが引数の誤りを標準エラーに出して終了コード 1 で終わる場合（Go の CLI の文）
+  const usage = mirrorListOf({ code: 1, stdout: "", stderr: "ccnavi: error: unrecognized arguments: mirror\n使い方は ccnavi --help で見られます。" });
   assert.ok(!usage.ok);
-  assert.equal(usage.error, "ミラーのずれの確認に失敗しました（ccnavi user mirror --preview --json）: usage: ccnavi user ...");
+  assert.equal(usage.error, "ミラーのずれの確認に失敗しました（ccnavi user mirror --preview --json）: ccnavi: error: unrecognized arguments: mirror");
   const garbage = mirrorListOf({ code: 0, stdout: "not json", stderr: "" });
   assert.ok(!garbage.ok && /結果を読み込めません/.test(garbage.error));
 

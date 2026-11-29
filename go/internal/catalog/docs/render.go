@@ -12,7 +12,7 @@ import (
 	"ccnavi/internal/infra/textutil"
 )
 
-// jsonIndent は `--format json` の字下げ（json.dumps の indent=2）。
+// jsonIndent は `--format json` の字下げ（2 字）。
 const jsonIndent = 2
 
 // charWidth は 1 字の見た目の幅を返す。東アジアの全角（W・F）は 2、結合文字と書式の制御は 0 と数える。
