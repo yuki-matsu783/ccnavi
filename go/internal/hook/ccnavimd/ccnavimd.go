@@ -41,7 +41,7 @@ var (
 	endifLine    = regexp.MustCompile(`^\s*<!--\s*ccnavi:endif\s*-->\s*$`)
 	directive    = regexp.MustCompile(`<!--\s*ccnavi:`)
 	substitution = regexp.MustCompile(`\{\{\s*(?P<name>\w+)\s*\}\}`)
-	// function は sh に書かれた条件の関数。名前は Unicode の単語文字で拾う（形の検査は shell.IsIdentifier がする）。
+	// function は sh に書かれた条件の関数。名前は ASCII の単語文字（RE2 の \w）で拾う（形の検査は shell.IsIdentifier がする）。
 	function = regexp.MustCompile(`(?m)^\s*` + functionPrefix + `(?P<name>\w+)\s*\(\s*\)`)
 )
 

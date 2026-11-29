@@ -38,7 +38,7 @@ func TestFindChecksTheCharsAroundAMatch(t *testing.T) {
 	}
 }
 
-// 条件を満たさない当たりは捨てて、1 字ずらした所から探し直す（後戻りする照合が、次の始まりを試すのと同じ）。
+// 条件を満たさない当たりは捨てて、1 字ずらした所から探し直す。
 func TestFindRetriesAfterAFailedMatch(t *testing.T) {
 	p := Pattern{Re: regexp.MustCompile(`ab+`), Before: func(prev rune, ok bool) bool { return !ok || prev != 'a' }}
 	var got []string

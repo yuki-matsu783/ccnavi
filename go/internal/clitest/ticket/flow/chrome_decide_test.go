@@ -288,7 +288,7 @@ func TestAMixOfKeepIssueAndFix(t *testing.T) {
 	for _, st := range jl(plan, "steps") {
 		order = append(order, js(st, "kind")+" "+js(st, "key"))
 	}
-	if want := []string{"issue u-t2", "issue-part u-t2", "reply u-t1", "reply u-t2", "resolve u-t1", "resolve u-t2", "note "}; !slices.Equal(order, want) && !slices.Equal(order, slices.DeleteFunc(slices.Clone(want), func(x string) bool { return x == "issue-part u-t2" })) {
+	if want := []string{"issue u-t2", "reply u-t1", "reply u-t2", "resolve u-t1", "resolve u-t2", "note "}; !slices.Equal(order, want) {
 		t.Errorf("steps = %v", order)
 	}
 	// 続きの子を起こし、マーカーは置かない。レビュー待ちの子は done/ へ。

@@ -90,7 +90,6 @@ done
 root=$(ccnavi_workspace) || ccnavi_no_workspace ccnavi-user-agree
 
 if [ -n "$preview" ]; then
-	root=$(ccnavi_workspace) || ccnavi_no_workspace ccnavi-user-agree
 	if ccnavi_wap_use_exe "$root"; then
 		exec_rc=0
 		ccnavi_wap_exe --entry sh user agree --preview "$@" || exec_rc=$?
