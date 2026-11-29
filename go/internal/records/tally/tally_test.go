@@ -24,7 +24,7 @@ func TestThresholds(t *testing.T) {
 		deny, streak int
 	}{
 		{"", 3, 3}, {"x", 3, 3}, {"2.5", 3, 3}, {"-1", 3, 3},
-		{"0", 3, 0}, {"1", 3, 1}, {" 5 ", 5, 5}, {"1_0", 10, 10},
+		{"0", 3, 0}, {"1", 3, 1}, {" 5 ", 5, 5}, {"1_0", 3, 3},
 	} {
 		if got := DenyThreshold(c.written); got != c.deny {
 			t.Errorf("DenyThreshold(%q) = %d, want %d", c.written, got, c.deny)
@@ -104,7 +104,7 @@ func TestFailAndReset(t *testing.T) {
 	// 成功で 0 に戻し、最初の 1 回の印は残す。
 	Reset(state, "s1", "", 3)
 	data, _ := os.ReadFile(filepath.Join(state, "failstreak-s1-main.json"))
-	if string(data) != `{"first": true}` {
+	if string(data) != `{"first":true}` {
 		t.Errorf("after reset = %s", data)
 	}
 	if got := []Notice{fail(""), fail(""), fail("")}; got[0] != NoNotice || got[2] != streak {

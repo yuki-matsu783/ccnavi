@@ -1,12 +1,14 @@
 package useronly
 
 import (
+	"regexp"
+	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 )
@@ -37,13 +39,10 @@ const (
 const pruneNames = `ccnavi(?:\.exe)?|ccnavi-launcher\.sh`
 
 var (
-	pruneName     = compile(`(?:`+pruneNames+`)(?=\s)`, pyre.IgnoreCase)
-	pruneFlag     = names("", groupPrune)[0]
-	userPruneRx   = compile(userVerbForms(pruneVerb), pyre.IgnoreCase)
-	pruneWord     = compile(`(?<!\S)`+pyre.Escape(pruneFlag)+`(?!\S)`, 0)
-	previewAfter  = compile(`[ \t]+`+optPreview+`(?![^\s;&|])`, 0)
-	previewBefore = compile(`(?<!\S)`+optPreview+`[ \t]+$`, 0)
-	pruneSegment  = compile(`[^;&|\n]+`, 0)
+	pruneName    = compile(`(?P<core>`+pruneNames+`)\s`, true)
+	pruneFlag    = names("", groupPrune)[0]
+	userPruneRx  = compile(`^`+userVerbForms(pruneVerb), true)
+	pruneSegment = compile(`[^;&|\n]+`, false)
 )
 
 // unquotedMarks は引用符とバックスラッシュを除いた文字列（符号位置の並び）と、除いた場所（除いた後の位置）。
@@ -65,7 +64,7 @@ func namesFor(binPath string) rx {
 	if base == "" {
 		return pruneName
 	}
-	return compile(`(?:`+pruneNames+`|`+pyre.Escape(base)+`)(?=\s)`, pyre.IgnoreCase)
+	return compile(`(?P<core>`+pruneNames+`|`+regexp.QuoteMeta(base)+`)\s`, true)
 }
 
 // PruneForm は記録を消す `ccnavi --prune`（`--preview` の無い形）があれば、見つけた文字列。無ければ空。
@@ -81,8 +80,8 @@ func PruneForm(subject, binPath string) string {
 		if !ok {
 			continue
 		}
-		for _, word := range pruneWord.allIn(text, seg.Start+found.End, seg.End) {
-			if !previewed(text, cuts, word.Start, word.End) {
+		for _, word := range wordsIn([]rune(text), pruneFlag, seg.Start+found.End, seg.End) {
+			if !previewed([]rune(text), cuts, word[0], word[1]) {
 				return pruneFlag
 			}
 		}
@@ -95,7 +94,7 @@ func PruneForm(subject, binPath string) string {
 func UserPruneForm(subject, binPath string) string {
 	runes, _ := unquotedMarks(subject)
 	text := string(runes)
-	if !strings.Contains(pyfmt.Casefold(text), pruneVerb) || onlyReaders(text) {
+	if !strings.Contains(textutil.Casefold(text), pruneVerb) || onlyReaders(text) {
 		return ""
 	}
 	names := namesFor(binPath)
@@ -113,26 +112,87 @@ func UserPruneForm(subject, binPath string) string {
 }
 
 // previewed は `--prune`（start から end）の隣に、単独の語の `--preview` が引用をまたがずに並ぶか。
-func previewed(text string, cuts map[int]bool, start, end int) bool {
-	if after, ok := previewAfter.matchAt(text, end); ok {
+func previewed(text []rune, cuts map[int]bool, start, end int) bool {
+	if after, ok := previewAfter(text, end); ok {
 		crossed := false
-		for i := end; i < after.End; i++ {
+		for i := end; i < after; i++ {
 			crossed = crossed || cuts[i]
 		}
 		if !crossed {
 			return true
 		}
 	}
-	before, ok := previewBefore.firstIn(text, 0, start)
+	before, ok := previewBefore(text, start)
 	if !ok {
 		return false
 	}
-	for i := before.Start + utf8.RuneCountInString(optPreview); i <= start; i++ {
+	for i := before + utf8.RuneCountInString(optPreview); i <= start; i++ {
 		if cuts[i] {
 			return false
 		}
 	}
 	return true
+}
+
+// 語の前後の字は、前も後ろも空白か、文字列の端か（後ろは end で切る。前は end の外も見る）。
+func isSpace(r rune) bool { return unicode.IsSpace(r) }
+
+// wordsIn は text の [from, to) にある、単独の語 word（前が空白か頭、後ろが空白か to）の範囲（符号位置の [始め, 終わり]）。
+func wordsIn(text []rune, word string, from, to int) [][2]int {
+	target := []rune(word)
+	var out [][2]int
+	for at := from; at+len(target) <= to; at++ {
+		if !slices.Equal(text[at:at+len(target)], target) {
+			continue
+		}
+		end := at + len(target)
+		if (at == 0 || isSpace(text[at-1])) && (end == to || isSpace(text[end])) {
+			out = append(out, [2]int{at, end})
+			at = end - 1
+		}
+	}
+	return out
+}
+
+// previewAfter は end の後ろに、空白（` `・タブ）をはさんで単独の語 `--preview` が並ぶか。並べば、その語の終わり。
+// 語の後ろは、空白かシェルの区切り（`;`・`&`・`|`）か文字列の終わり。
+func previewAfter(text []rune, end int) (int, bool) {
+	at := end
+	for at < len(text) && (text[at] == ' ' || text[at] == '\t') {
+		at++
+	}
+	word := []rune(optPreview)
+	if at == end || at+len(word) > len(text) || !slices.Equal(text[at:at+len(word)], word) {
+		return 0, false
+	}
+	stop := at + len(word)
+	if stop < len(text) && !isSpace(text[stop]) && !strings.ContainsRune(";&|", text[stop]) {
+		return 0, false
+	}
+	return stop, true
+}
+
+// previewBefore は start の手前に、単独の語 `--preview` と空白（` `・タブ）だけが並んで start に届く形があれば、その語の始め
+// （いちばん前のもの）。語の前は空白か頭。空白のあとの末尾の改行 1 字は許す。
+func previewBefore(text []rune, start int) (int, bool) {
+	word := []rune(optPreview)
+	for at := 0; at+len(word) < start; at++ {
+		if !slices.Equal(text[at:at+len(word)], word) || (at > 0 && !isSpace(text[at-1])) {
+			continue
+		}
+		rest := at + len(word)
+		blanks := rest
+		for blanks < start && (text[blanks] == ' ' || text[blanks] == '\t') {
+			blanks++
+		}
+		if blanks == rest {
+			continue
+		}
+		if blanks == start || (blanks == start-1 && text[blanks] == '\n') {
+			return at, true
+		}
+	}
+	return 0, false
 }
 
 // PruneMessage は `--prune` で止めた文。

@@ -1,16 +1,16 @@
 package planedit
 
 import (
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ticket"
 )
 
 // 答えの JSON は拡張（計画編集タブ・承認の画面）との契約。欄の順も契約なので、変えない。
 
-type jsonObject = pyjson.Object
+type jsonObject = jsonobj.Object
 
-func obj(kv ...any) *jsonObject { return pyjson.NewObject(kv...) }
+func obj(kv ...any) *jsonObject { return jsonobj.NewObject(kv...) }
 
 func ints(ns []int) []any {
 	out := make([]any, len(ns))

@@ -8,8 +8,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/standing"
@@ -19,7 +20,7 @@ import (
 // (ツリー, true, "")、外なら理由。提案を書く入口（ticket new・ticket revise）が同じ見方をする。
 func parentWorktree(conf *config.Settings, root, cwd, ident string) (tree.Tree, string) {
 	where, ok := tree.TreeOf(root, cwd, conf.Projects)
-	if !ok || where.Kind != tree.KindWorktree || pyfmt.NFC(where.Name) != ident {
+	if !ok || where.Kind != tree.KindWorktree || textutil.NFC(where.Name) != ident {
 		start := config.ScriptCommand(root, config.StartWrapper)
 		return tree.Tree{}, "cwd が .claude/worktrees/" + ident + " の中ではない。" +
 			"提案は親のワークツリー（識別子と同名）に書く。" +
@@ -37,7 +38,7 @@ func parentWorktree(conf *config.Settings, root, cwd, ident string) (tree.Tree, 
 // identProblem は識別子が親の提案に使えない理由（共通の前半）。子の形は op ごとに文が違うので呼び手が言う。
 func identProblem(ident string) string {
 	if why := ids.IDProblem(ident); why != "" {
-		return "識別子 " + pyfmt.Repr(ident) + " が指定できない（" + why + "）"
+		return "識別子 " + untyped.Show(ident) + " が指定できない（" + why + "）"
 	}
 	return ""
 }

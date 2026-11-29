@@ -13,9 +13,10 @@ import (
 	"ccnavi/internal/hook/judge"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -66,10 +67,10 @@ func permissionModes() []string {
 func (c Call) problem() string {
 	if c.PermissionMode != "" && !slices.Contains(permissionModes(), c.PermissionMode) {
 		return fmt.Sprintf("--permission-mode %s は権限モードの名前ではない。渡せるのは %s",
-			pyfmt.Repr(c.PermissionMode), strings.Join(permissionModes(), ", "))
+			untyped.Show(c.PermissionMode), strings.Join(permissionModes(), ", "))
 	}
 	if c.Cwd != "" && !ospath.IsDir(c.Cwd) {
-		return fmt.Sprintf("--cwd %s はディレクトリではない（無いか、ファイル）", pyfmt.Repr(c.Cwd))
+		return fmt.Sprintf("--cwd %s はディレクトリではない（無いか、ファイル）", untyped.Show(c.Cwd))
 	}
 	return ""
 }
@@ -89,8 +90,8 @@ func (c Call) payload(root string) payload {
 }
 
 // object は `--test --json` の payload の欄。
-func (p payload) object() *pyjson.Object {
-	return pyjson.NewObject("cwd", p.cwd, "permission_mode", p.permissionMode, "agent_id", p.agentID)
+func (p payload) object() *jsonobj.Object {
+	return jsonobj.NewObject("cwd", p.cwd, "permission_mode", p.permissionMode, "agent_id", p.agentID)
 }
 
 // Hit はヒットしたルール 1 件。section が空なのは、ルールそのものの無い外の根拠。
@@ -102,8 +103,8 @@ type Hit struct {
 }
 
 // object は `--test --json` の rules の 1 件。
-func (h Hit) object() *pyjson.Object {
-	return h.put(pyjson.NewObject("id", h.ID, "source", string(h.source), "section", string(h.section)))
+func (h Hit) object() *jsonobj.Object {
+	return h.put(jsonobj.NewObject("id", h.ID, "source", string(h.source), "section", string(h.section)))
 }
 
 // Result は 1 件の試験の結果。known が偽なら、そのツールは判定が対象を取り出せないもので、ほかは空。
@@ -130,7 +131,7 @@ func hitObjects(hits []Hit) []any {
 }
 
 // put は結果を o の末尾に足す。キーの並びは拡張との契約。
-func (r Result) put(o *pyjson.Object) *pyjson.Object {
+func (r Result) put(o *jsonobj.Object) *jsonobj.Object {
 	for _, kv := range [][2]any{
 		{"known", r.known}, {"tool", r.tool}, {"subject", r.subject}, {"resolved", r.resolved},
 		{"verdict", r.Verdict}, {"code", r.code}, {"reason", r.reason}, {"degraded", r.degraded},
@@ -169,7 +170,7 @@ func TryOne(stderr io.Writer, conf *config.Settings, root, tool, subject string,
 	in := hookio.Input{
 		Event:          hookio.PreToolUse,
 		ToolName:       tool,
-		ToolInput:      pyjson.NewObject(rules.SubjectFieldOf(tool), subject),
+		ToolInput:      jsonobj.NewObject(rules.SubjectFieldOf(tool), subject),
 		Cwd:            used.cwd,
 		PermissionMode: used.permissionMode,
 		AgentID:        used.agentID,
@@ -268,13 +269,13 @@ func responseText(written string) string {
 	if ospath.Strip(written) == "" {
 		return ""
 	}
-	v, err := pyjson.Loads(written)
-	top, _ := v.(*pyjson.Object)
-	inner, ok := top.Value("hookSpecificOutput").(*pyjson.Object)
+	v, err := jsonobj.Loads(written)
+	top, _ := v.(*jsonobj.Object)
+	inner, ok := top.Value("hookSpecificOutput").(*jsonobj.Object)
 	if err != nil || !ok {
 		return ospath.Strip(written)
 	}
-	return pyfmt.JoinNonEmpty("\n\n", inner.String("permissionDecisionReason"), inner.String("additionalContext"))
+	return textutil.JoinNonEmpty("\n\n", inner.String("permissionDecisionReason"), inner.String("additionalContext"))
 }
 
 // Test は `--test`。1 件を判定して、結果とすべての理由を書く（asJSON なら JSON）。判定の内容を終了コードで表さない
@@ -289,7 +290,7 @@ func Test(stdout, stderr io.Writer, conf *config.Settings, root, tool, subject s
 		return 0, err
 	}
 	if asJSON {
-		body := pyjson.NewObject("version", testVersion, "root", root, "rules_path", conf.Rules)
+		body := jsonobj.NewObject("version", testVersion, "root", root, "rules_path", conf.Rules)
 		return config.ExitOK, writeJSON(stdout, out.put(body))
 	}
 	writeTest(stdout, root, out, call)
@@ -298,7 +299,9 @@ func Test(stdout, stderr io.Writer, conf *config.Settings, root, tool, subject s
 
 // writeJSON は body を、字下げ 1・非 ASCII をエスケープした形の JSON で書き、改行で終える。
 // 読み手（拡張）はこの書式を前提にするので、変えない。
-func writeJSON(w io.Writer, body any) error { return pyjson.Write(w, body, pyjson.Options{Indent: 1}) }
+func writeJSON(w io.Writer, body any) error {
+	return jsonobj.Write(w, body, jsonobj.Options{Indent: 1})
+}
 
 // writeTest は `--test` の文字の出力。行の見出し（verdict・tool・rules など）は利用者が探す読みで、変えない。
 func writeTest(w io.Writer, root string, out Result, call Call) {
@@ -366,10 +369,10 @@ func writeTest(w io.Writer, root string, out Result, call Call) {
 					p("  %s（ルールファイルの外にある根拠）\n", h.ID)
 					continue
 				}
-				p("  %s:%s（ルールファイルの外にある根拠）  %s %s\n", h.section, h.ID, h.kind, pyfmt.Repr(h.written))
+				p("  %s:%s（ルールファイルの外にある根拠）  %s %s\n", h.section, h.ID, h.kind, untyped.Show(h.written))
 				continue
 			}
-			p("  %s:%s  %s %s\n", h.section, h.ID, h.kind, pyfmt.Repr(h.written))
+			p("  %s:%s  %s %s\n", h.section, h.ID, h.kind, untyped.Show(h.written))
 			pattern := h.pattern
 			if pattern == "" {
 				pattern = "(組み立て失敗)"

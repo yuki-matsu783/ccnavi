@@ -8,8 +8,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // Store は試行を置く state の置き場と、試行のイベントを書くログの置き場。Logs が空ならイベントは書かない。
@@ -116,13 +116,13 @@ const (
 	reasonRejected Reason = "rejected: "
 )
 
-func stateOf(a *pyjson.Object) state { return state(a.String(keyState)) }
+func stateOf(a *jsonobj.Object) state { return state(a.String(keyState)) }
 
 func (s Store) attemptPath(aid string) string {
 	return fsio.RecordPath(s.State, AttemptPrefix, aid, fsio.JSONExt)
 }
 
-func (s Store) readAttempt(aid string) *pyjson.Object {
+func (s Store) readAttempt(aid string) *jsonobj.Object {
 	if s.State == "" || aid == "" {
 		return nil
 	}
@@ -143,7 +143,7 @@ func (s Store) WritePlan(key string, plan Plan, now time.Time) (string, error) {
 	// 試行がまだ無ければ作る。候補でない計画は、作ると同時に最終分類まで確定する。
 	attempt := s.readAttempt(aid)
 	if attempt == nil {
-		fresh := pyjson.NewObject(keyAttemptID, aid, keyKey, key, keyCreated, fsio.UnixSeconds(now), keyState, string(pending), keyOriginal, plan.Original)
+		fresh := jsonobj.NewObject(keyAttemptID, aid, keyKey, key, keyCreated, fsio.UnixSeconds(now), keyState, string(pending), keyOriginal, plan.Original)
 		if !plan.IsCandidate {
 			byCcnavi(fresh, plan.Final, plan.Reason, true)
 		}
@@ -184,7 +184,7 @@ func (s Store) WritePlan(key string, plan Plan, now time.Time) (string, error) {
 }
 
 // byCcnavi は候補でない試行の最終分類を ccnavi が書く。settle なら状態も done にする。
-func byCcnavi(attempt *pyjson.Object, final Final, reason Reason, settle bool) {
+func byCcnavi(attempt *jsonobj.Object, final Final, reason Reason, settle bool) {
 	if settle {
 		attempt.Set(keyState, string(done))
 	}
@@ -197,9 +197,9 @@ func byCcnavi(attempt *pyjson.Object, final Final, reason Reason, settle bool) {
 }
 
 // create は試行のファイルを、まだ無いものとして作る。在れば false（上書きしない）。
-func (s Store) create(attempt *pyjson.Object) (bool, error) {
+func (s Store) create(attempt *jsonobj.Object) (bool, error) {
 	path := s.attemptPath(attempt.String(keyAttemptID))
-	body, err := pyjson.Dumps(attempt, pyjson.Options{RawUnicode: true})
+	body, err := jsonobj.Dumps(attempt, jsonobj.Options{})
 	if err != nil {
 		return false, err
 	}
@@ -214,11 +214,11 @@ func (s Store) create(attempt *pyjson.Object) (bool, error) {
 	return false, errors.New(reason)
 }
 
-func (s Store) store(attempt *pyjson.Object) {
+func (s Store) store(attempt *jsonobj.Object) {
 	fsio.WriteJSON(s.attemptPath(attempt.String(keyAttemptID)), attempt)
 }
 
-func (s Store) move(attempt *pyjson.Object, target state) bool {
+func (s Store) move(attempt *jsonobj.Object, target state) bool {
 	if !slices.Contains(transitions[stateOf(attempt)], target) {
 		return false
 	}
@@ -235,7 +235,7 @@ func (s Store) move(attempt *pyjson.Object, target state) bool {
 func (s Store) Begin(key string, now time.Time) (Status, Plan, error) {
 	plan, ok := s.ReadPlan(key)
 	if !ok {
-		_, err := s.create(pyjson.NewObject(keyAttemptID, attemptID(key, false), keyKey, key, keyCreated, fsio.UnixSeconds(now), keyState, string(planWait)))
+		_, err := s.create(jsonobj.NewObject(keyAttemptID, attemptID(key, false), keyKey, key, keyCreated, fsio.UnixSeconds(now), keyState, string(planWait)))
 		return StatusWait, Plan{}, err
 	}
 	if !plan.IsCandidate {

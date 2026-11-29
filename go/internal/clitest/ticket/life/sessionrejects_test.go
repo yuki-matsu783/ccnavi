@@ -395,6 +395,9 @@ func TestExplainShowsNoSectionWithoutRejectsAndNoneInJSON(t *testing.T) {
 		rejectByDeny(tr)
 		out := explained(tr, "--json")
 		ticketkit.Lacks(t, out, rejectWord)
-		ticketkit.Lacks(t, out, rejectMsg)
+		// 理由の文はルールの一覧に message として載る。却下の欄としては載らない。
+		if all, asRule := strings.Count(out, rejectMsg), strings.Count(out, `"message": "`+rejectMsg+`"`); all != asRule {
+			t.Errorf("理由の文がルールの message 以外にも載っている（%d 件中 %d 件が message）:\n%s", all, asRule, out)
+		}
 	})
 }

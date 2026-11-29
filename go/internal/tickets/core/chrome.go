@@ -6,10 +6,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/via"
@@ -40,7 +40,7 @@ type Judged struct {
 	Gathered *agree.Gathered
 	Text     string
 	Digest   string
-	Mismatch *pyjson.Object
+	Mismatch *jsonobj.Object
 	Code     string
 	v        verdict
 }
@@ -200,12 +200,12 @@ func ReviewableOf(conf *config.Settings, root, parentID string) []Reviewable {
 			continue
 		}
 		mr := 0
-		if v := mark.Value("mr"); pyfmt.Truthy(v) {
-			mr, _ = pyfmt.IntOf(v)
+		if v := mark.Value("mr"); untyped.Present(v) {
+			mr, _ = untyped.Int(v)
 		}
 		hostName := ""
-		if v := mark.Value("host"); pyfmt.Truthy(v) {
-			hostName = pyfmt.Str(v)
+		if v := mark.Value("host"); untyped.Present(v) {
+			hostName = untyped.Text(v)
 		}
 		children := make([]string, len(p.Tickets))
 		for i, t := range p.Tickets {
@@ -217,7 +217,7 @@ func ReviewableOf(conf *config.Settings, root, parentID string) []Reviewable {
 }
 
 // requestedMark は依頼のマーカー。親・フェーズ・依頼の記録のどれかが無ければ nil。
-func requestedMark(conf *config.Settings, root, parentID string, number int) *pyjson.Object {
+func requestedMark(conf *config.Settings, root, parentID string, number int) *jsonobj.Object {
 	parent := openParent(conf, root, parentID)
 	if parent == nil {
 		return nil
@@ -237,8 +237,8 @@ func RequestedHead(conf *config.Settings, root, parentID string, number int) (st
 		return "", false
 	}
 	head := ""
-	if v := mark.Value("head"); pyfmt.Truthy(v) {
-		head = pyfmt.Str(v)
+	if v := mark.Value("head"); untyped.Present(v) {
+		head = untyped.Text(v)
 	}
 	return head, true
 }

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/textutil"
 )
 
 // 見本と突き合わせる。対象は YAML の読み・JSON への変換・形の検査・描画・文。読める・読めないの境界と、
@@ -88,15 +88,15 @@ func flowCases() [][]byte {
 		`{"nodes": [{"id": "g", "type": "group", "name": "下調べ"}, {"id": "s", "type": "start", "name": "開始", "parentId": "g"},
 		  {"id": "p", "type": "prompt", "name": "読む"}, {"id": "e", "type": "end", "name": "終了"}],
 		 "connections": [{"id": "c1", "from": "s", "to": "p"}, {"id": "c2", "from": "p", "to": "e"}, {"id": "c3", "from": "e", "to": "g"}]}`,
-		`{"nodes": [{"id": "g", "type": "group"}]}`,
-		`{"nodes": [{"id": "a"}, "junk", {"id": "b", "data": 3}]}`,
-		`{"nodes": [], "connections": "x"}`,
+		`{"nodes":[{"id":"g","type":"group"}]}`,
+		`{"nodes":[{"id":"a"},"junk",{"id":"b","data":3}]}`,
+		`{"nodes":[],"connections":"x"}`,
 		`{"nodes": [{"id": "s", "type": "start"}, {"id": "a", "type": "ifElse", "data": {"branches": [{"label": "x"}]}}],
 		  "connections": [{"from": "a", "to": "s", "fromPort": "branch-²"}], "subAgentFlows": 1}`,
 		`{"nodes": [{"id": "s", "type": "start"}, {"id": "a", "type": "ifElse", "data": {"branches": [{"label": "x"}]}}],
 		  "connections": [{"from": "a", "to": "s", "fromPort": "b٣x²"}]}`,
-		`{"nodes": [1, null, [], {"id": {"a": 1}}], "connections": [5]}`,
-		`{"nodes": [{"id": "a", "type": "prompt", "data": [1]}]}`,
+		`{"nodes":[1,null,[],{"id":{"a":1}}],"connections":[5]}`,
+		`{"nodes":[{"id":"a","type":"prompt","data":[1]}]}`,
 		// 出口は項目の id とちょうど同じか、branch-<番号>
 		`{"nodes": [{"id": "s", "type": "start"}, {"id": "q", "type": "askUserQuestion", "name": "q",
 		    "data": {"questionText": "?", "options": [{"id": "a", "label": "YES"}, {"id": "b", "label": "NO"}]}},
@@ -170,11 +170,11 @@ func flowCases() [][]byte {
 func switchFlow() string {
 	var branches, nodes, conns []string
 	for i := range 12 {
-		branches = append(branches, fmt.Sprintf(`{"label": "L%d"}`, i))
-		nodes = append(nodes, fmt.Sprintf(`{"id": "t%d", "type": "end"}`, i))
+		branches = append(branches, fmt.Sprintf(`{"label":"L%d"}`, i))
+		nodes = append(nodes, fmt.Sprintf(`{"id":"t%d","type":"end"}`, i))
 	}
 	for i := 11; i >= 0; i-- {
-		conns = append(conns, fmt.Sprintf(`{"from": "s", "to": "t%d", "fromPort": "branch-%d"}`, i, i))
+		conns = append(conns, fmt.Sprintf(`{"from":"s","to":"t%d","fromPort":"branch-%d"}`, i, i))
 	}
 	return `{"nodes": [{"id": "s", "type": "switch", "data": {"branches": [` + strings.Join(branches, ",") + `]}}, ` +
 		strings.Join(nodes, ",") + `], "connections": [` + strings.Join(conns, ",") + `]}`
@@ -183,7 +183,7 @@ func switchFlow() string {
 func manyNodes(n int) string {
 	var nodes []string
 	for i := range n {
-		nodes = append(nodes, fmt.Sprintf(`{"id": "n%d", "type": "prompt", "name": "n%d"}`, i, i))
+		nodes = append(nodes, fmt.Sprintf(`{"id":"n%d","type":"prompt","name":"n%d"}`, i, i))
 	}
 	return `{"nodes": [` + strings.Join(nodes, ",") + `], "connections": []}`
 }
@@ -194,8 +194,8 @@ func capFlow() string {
 		options = append(options, `{"label": "`+strings.Repeat("L", 200)+`"}`)
 	}
 	for i := range 300 {
-		nodes = append(nodes, fmt.Sprintf(`{"id": "n%d", "type": "end"}`, i))
-		conns = append(conns, fmt.Sprintf(`{"from": "s", "to": "n%d", "condition": "%s"}`, i, strings.Repeat("C", 200)))
+		nodes = append(nodes, fmt.Sprintf(`{"id":"n%d","type":"end"}`, i))
+		conns = append(conns, fmt.Sprintf(`{"from":"s","to":"n%d","condition":"%s"}`, i, strings.Repeat("C", 200)))
 	}
 	return `{"nodes": [{"id": "s", "type": "start"}, {"id": "q", "type": "askUserQuestion", "data": {"questionText": "q", "options": [` +
 		strings.Join(options, ",") + `]}}, ` + strings.Join(nodes, ",") + `], "connections": [` + strings.Join(conns, ",") + `]}`
@@ -244,7 +244,7 @@ func TestFlowMatchesGolden(t *testing.T) {
 		data, why := ParseYAML(raw)
 		got := flowRow{Why: why}
 		if why == "" {
-			text, err := pyjson.Dumps(AsJSON(data), pyjson.Options{RawUnicode: true})
+			text, err := jsonobj.Dumps(AsJSON(data), jsonobj.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -259,7 +259,7 @@ func TestFlowMatchesGolden(t *testing.T) {
 			sort.Strings(got.Kinds)
 		}
 		if !reflect.DeepEqual(emptyNil(got), emptyNil(w)) {
-			t.Errorf("case %d (%q):\n got %#v\nwant %#v", i, pyfmt.Head(string(raw), 80), emptyNil(got), emptyNil(w))
+			t.Errorf("case %d (%q):\n got %#v\nwant %#v", i, textutil.Head(string(raw), 80), emptyNil(got), emptyNil(w))
 		}
 	}
 	for i, s := range lineCases {

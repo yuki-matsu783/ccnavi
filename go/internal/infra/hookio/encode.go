@@ -3,7 +3,7 @@ package hookio
 import (
 	"io"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // 応答の欄の名前。
@@ -22,7 +22,7 @@ const (
 )
 
 // outputOptions は応答の JSON の書き方（ASCII でない字をそのまま書く）。
-var outputOptions = pyjson.Options{RawUnicode: true}
+var outputOptions = jsonobj.Options{}
 
 // PreToolUseResponse は PreToolUse の応答。どの欄も空にできる。
 type PreToolUseResponse struct {
@@ -34,12 +34,12 @@ type PreToolUseResponse struct {
 	Context string
 	// UpdatedInput は入力の書き換え。判定が無ければ書き換えた入力でそのまま進み、allow は確認を飛ばし、
 	// ask は書き換えた入力をユーザに見せる。
-	UpdatedInput *pyjson.Object
+	UpdatedInput *jsonobj.Object
 }
 
 // WritePreToolUse は PreToolUse の応答を 1 つの JSON にして書く。空の欄はキーごと出さない。
 func WritePreToolUse(w io.Writer, r PreToolUseResponse) error {
-	body := pyjson.NewObject(keyHookEventName, string(PreToolUse))
+	body := jsonobj.NewObject(keyHookEventName, string(PreToolUse))
 	if r.Decision != "" {
 		body.Set(keyPermissionDecision, string(r.Decision))
 		body.Set(keyPermissionDecisionReason, r.Reason)
@@ -50,15 +50,15 @@ func WritePreToolUse(w io.Writer, r PreToolUseResponse) error {
 	if r.UpdatedInput != nil {
 		body.Set(keyUpdatedInput, r.UpdatedInput)
 	}
-	return write(w, pyjson.NewObject(keyHookSpecificOutput, body))
+	return write(w, jsonobj.NewObject(keyHookSpecificOutput, body))
 }
 
 // WriteContext は、判定を返さないときにモデルに届く文を書く。PostToolUse と SessionStart は判定が
 // できないのでこれだけ。PreToolUse でも、判定を持たないときや dry-run で知らせるだけのときに使う
 // （素の標準出力は破棄される）。system はユーザに見せる文で、空ならキーごと出さない。
 func WriteContext(w io.Writer, event Event, text, system string) error {
-	body := pyjson.NewObject(keyHookSpecificOutput,
-		pyjson.NewObject(keyHookEventName, string(event), keyAdditionalContext, text))
+	body := jsonobj.NewObject(keyHookSpecificOutput,
+		jsonobj.NewObject(keyHookEventName, string(event), keyAdditionalContext, text))
 	if system != "" {
 		body.Set(keySystemMessage, system)
 	}
@@ -68,13 +68,13 @@ func WriteContext(w io.Writer, event Event, text, system string) error {
 // WriteSystemMessage はユーザに見せる文を書く。additionalContext はモデルが読み、これはトランスクリプトに
 // 出てユーザが読む。
 func WriteSystemMessage(w io.Writer, text string) error {
-	return write(w, pyjson.NewObject(keySystemMessage, text))
+	return write(w, jsonobj.NewObject(keySystemMessage, text))
 }
 
 // WriteStopBlock は Stop を止めてモデルに続けさせる。reason はモデルが読む次の一手。ユーザへの報告
 // （system）も同じ 1 つの JSON で返す（exit 2 だと標準出力の JSON は読まれない）。空の system は出さない。
 func WriteStopBlock(w io.Writer, reason, system string) error {
-	body := pyjson.NewObject(keyDecision, stopBlock, keyReason, reason)
+	body := jsonobj.NewObject(keyDecision, stopBlock, keyReason, reason)
 	if system != "" {
 		body.Set(keySystemMessage, system)
 	}
@@ -83,8 +83,8 @@ func WriteStopBlock(w io.Writer, reason, system string) error {
 
 // write は 1 つの JSON と改行を書く。Claude Code は標準出力が "{" で始まり "}" で終わるときだけ
 // JSON として読むので、ほかのものを一緒に出さない。
-func write(w io.Writer, body *pyjson.Object) error {
-	text, err := pyjson.Dumps(body, outputOptions)
+func write(w io.Writer, body *jsonobj.Object) error {
+	text, err := jsonobj.Dumps(body, outputOptions)
 	if err != nil {
 		return err
 	}

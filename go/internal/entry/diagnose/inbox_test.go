@@ -4,11 +4,11 @@ import (
 	"slices"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/core"
 )
 
-func inboxIDs(o *pyjson.Object, key string) []string {
+func inboxIDs(o *jsonobj.Object, key string) []string {
 	ids, _ := o.Value(key).([]string)
 	return ids
 }
@@ -32,12 +32,12 @@ func TestInboxPutsEachTicketInTheFirstKindItMatches(t *testing.T) {
 		t.Errorf("approval = %v", got.Value("approval"))
 	}
 	review, _ := got.Value("review").([]any)
-	if len(review) != 1 || review[0].(*pyjson.Object).String("parent") != "i0001" || review[0].(*pyjson.Object).Value("phase") != 2 {
+	if len(review) != 1 || review[0].(*jsonobj.Object).String("parent") != "i0001" || review[0].(*jsonobj.Object).Value("phase") != 2 {
 		t.Errorf("review = %v", review)
 	}
 	// 完了にできるかの答え（フェーズの review_confirm と同じもの）を、理由つきでそのまま持つ。
-	if c, _ := review[0].(*pyjson.Object).Value("review_confirm").(*pyjson.Object); c == nil || c.Value("ok") != false || c.String("code") != "CORE_CONFIRM_NO_PARENT" {
-		t.Errorf("review_confirm = %v", review[0].(*pyjson.Object).Value("review_confirm"))
+	if c, _ := review[0].(*jsonobj.Object).Value("review_confirm").(*jsonobj.Object); c == nil || c.Value("ok") != false || c.String("code") != "CORE_CONFIRM_NO_PARENT" {
+		t.Errorf("review_confirm = %v", review[0].(*jsonobj.Object).Value("review_confirm"))
 	}
 	if want := []string{"i0001-01-01"}; !slices.Equal(inboxIDs(got, "notice"), want) {
 		t.Errorf("notice = %v", got.Value("notice"))

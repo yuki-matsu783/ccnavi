@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
 )
@@ -40,7 +40,7 @@ func Resolve(conf *config.Settings, root, layer, name string) (*Found, string) {
 		if known == "" {
 			known = "無い"
 		}
-		return nil, fmt.Sprintf("設定 %s はありません（%s）", pyfmt.Repr(layer), known)
+		return nil, fmt.Sprintf("設定 %s はありません（%s）", untyped.Show(layer), known)
 	}
 	e := s.Find(layer, name)
 	if e == nil {
@@ -56,7 +56,7 @@ func Resolve(conf *config.Settings, root, layer, name string) (*Found, string) {
 			listed = "無い"
 		}
 		return nil, fmt.Sprintf("テンプレート %s がありません（%s で利用できるもの: %s）。一覧は '%s --templates'",
-			pyfmt.Repr(name), layer, listed, config.Launcher)
+			untyped.Show(name), layer, listed, config.Launcher)
 	}
 	if e.effective && e.Layer == config.LayerCommon {
 		e = Recheck(e, TypesFor(conf, root, layer), &s.Catalog)
@@ -66,12 +66,12 @@ func Resolve(conf *config.Settings, root, layer, name string) (*Found, string) {
 		if why == "" {
 			why = "読めない"
 		}
-		return nil, fmt.Sprintf("テンプレート %s（%s）は利用できない: %s", pyfmt.Repr(name), e.Rel, why)
+		return nil, fmt.Sprintf("テンプレート %s（%s）は利用できない: %s", untyped.Show(name), e.Rel, why)
 	}
 	errs := details(e.Problems(), rules.Error)
 	if len(errs) > 0 {
 		return nil, fmt.Sprintf("テンプレート %s（%s）に error がある。直してから使う: %s",
-			pyfmt.Repr(name), e.Rel, strings.Join(errs, " / "))
+			untyped.Show(name), e.Rel, strings.Join(errs, " / "))
 	}
 	var notes []string
 	for _, l := range s.layers {

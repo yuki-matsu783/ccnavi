@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/entry/shask"
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/cut"
 )
 
@@ -38,7 +38,7 @@ func directCut(stdout, stderr io.Writer, conf *config.Settings, root, cwd string
 			}
 			text, err := os.ReadFile(path)
 			if err != nil {
-				fmt.Fprintf(stderr, "ccnavi: worktree direct cut の %s を読めない\n", pyfmt.Repr(path))
+				fmt.Fprintf(stderr, "ccnavi: worktree direct cut の %s を読めない\n", untyped.Show(path))
 				return "", false
 			}
 			return string(text), true

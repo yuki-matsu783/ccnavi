@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 )
 
@@ -27,7 +27,7 @@ func runText(stdout, stderr io.Writer, root string, words []string) int {
 	for _, word := range words[1:] {
 		key, value, ok := strings.Cut(word, "=")
 		if !ok || key == "" {
-			fmt.Fprintf(stderr, "ccnavi: text の引数 %s は 名前=値 の形ではありません。\n", pyfmt.Repr(word))
+			fmt.Fprintf(stderr, "ccnavi: text の引数 %s は 名前=値 の形ではありません。\n", untyped.Show(word))
 			return textUsage
 		}
 		if name, ok := strings.CutPrefix(key, "@"); ok {

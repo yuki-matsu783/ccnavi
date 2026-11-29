@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 
 	"ccnavi/internal/infra/env"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 終了コード。
@@ -41,12 +42,12 @@ func ResolveMode(stderr io.Writer, flagValue string, conf *Settings) Mode {
 	if flagValue != "" {
 		source, value = "--mode", flagValue
 	}
-	switch Mode(pyfmt.Lower(value)) {
+	switch Mode(strings.ToLower(value)) {
 	case DryRun:
 		return DryRun
 	case Disable:
-		fromFile := Mode(pyfmt.Lower(conf.ModeDeclaredInFile))
-		fromEnv := Mode(pyfmt.Lower(conf.ModeFromEnvironment))
+		fromFile := Mode(strings.ToLower(conf.ModeDeclaredInFile))
+		fromEnv := Mode(strings.ToLower(conf.ModeFromEnvironment))
 		if flagValue == "" && fromEnv == Disable && fromFile != Disable {
 			return Disable
 		}
@@ -57,7 +58,7 @@ func ResolveMode(stderr io.Writer, flagValue string, conf *Settings) Mode {
 		return Enable
 	}
 	fmt.Fprintf(stderr, "ccnavi: %s=%s is not a mode; using %s. Valid modes are %s, %s and %s\n",
-		source, pyfmt.Quote(value), Enable, Disable, DryRun, Enable)
+		source, untyped.Quote(value), Enable, Disable, DryRun, Enable)
 	return Enable
 }
 

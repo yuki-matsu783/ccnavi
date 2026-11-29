@@ -12,8 +12,9 @@ import (
 	"ccnavi/internal/entry/version"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/ids"
@@ -27,7 +28,7 @@ import (
 const maxTitle = 1000
 
 // requireFamily は要求の family（親のブランチ名）が snapshot にあること。
-func requireFamily(req *pyjson.Object, s *snapshot) (string, error) {
+func requireFamily(req *jsonobj.Object, s *snapshot) (string, error) {
 	family, ok := text(req, "family")
 	if !ok || !s.has(family) {
 		return "", refused("family のブランチが snapshot にありません")
@@ -47,7 +48,7 @@ type familyClosure struct {
 
 // readFamilyClosure は要求の family の閉包を決め、判定に使えるかを確かめる。承認待ちを読む（opBoard）のも、
 // 書くために仮のツリーを組む（familyTree）のもこれを通す（誤った承認を出さないため）。閉包を読み足りないときは断る。
-func readFamilyClosure(req *pyjson.Object) (*familyClosure, error) {
+func readFamilyClosure(req *jsonobj.Object) (*familyClosure, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
@@ -81,7 +82,7 @@ func readFamilyClosure(req *pyjson.Object) (*familyClosure, error) {
 }
 
 // opBoard は親子のチケット 1 つの承認待ち（読み取りだけ）。判定の入力は統合先・P・閉包の P_X だけ。
-func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
+func opBoard(req *jsonobj.Object, root string) (*jsonobj.Object, error) {
 	// 1. 判定の入力になる親子のチケットの閉包を決める。判定に使えないときは、判定せず理由を返す。
 	fc, err := readFamilyClosure(req)
 	if err != nil {
@@ -91,9 +92,9 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	ident := c.ident(family)
 	if fc.undecided != "" {
 		if fc.byIdent {
-			return pyjson.NewObject("family", family, "ident", ident, "undecided", fc.undecided, "closure", c.json()), nil
+			return jsonobj.NewObject("family", family, "ident", ident, "undecided", fc.undecided, "closure", c.json()), nil
 		}
-		return pyjson.NewObject("family", family, "undecided", fc.undecided, "closure", c.json()), nil
+		return jsonobj.NewObject("family", family, "undecided", fc.undecided, "closure", c.json()), nil
 	}
 	// 2. 仮のツリーを組み、手元と同じ `--agree --preview` で承認待ちを出す。
 	if err := s.build(root, c.families); err != nil {
@@ -101,16 +102,16 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	}
 	code, first, errText := preview(root, nil)
 	if first == nil {
-		return pyjson.NewObject("family", family, "closure", c.json(), "refused", previewRefusal(root, code, errText)), nil
+		return jsonobj.NewObject("family", family, "closure", c.json(), "refused", previewRefusal(root, code, errText)), nil
 	}
 	// 3. 承認待ちのうち、この親子のチケット（親の識別子が ident のもの）だけを mine に集める。
 	// 1 回の承認は 1 つの親に限るので、ほかの親子の分が混ざっていたら絞って組み直す。
 	var mine []string
-	batchOf := func(body *pyjson.Object) []*pyjson.Object {
+	batchOf := func(body *jsonobj.Object) []*jsonobj.Object {
 		items, _ := body.Value("batch").([]any)
-		var out []*pyjson.Object
+		var out []*jsonobj.Object
 		for _, item := range items {
-			if e, ok := item.(*pyjson.Object); ok {
+			if e, ok := item.(*jsonobj.Object); ok {
 				out = append(out, e)
 			}
 		}
@@ -119,8 +120,8 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	for _, e := range batchOf(first) {
 		id, _ := e.Value("ticket").(string)
 		owner := id
-		if p := e.Value("parent"); pyfmt.Truthy(p) {
-			owner = pyfmt.Str(p)
+		if p := e.Value("parent"); untyped.Present(p) {
+			owner = untyped.Text(p)
 		}
 		if owner == ident {
 			mine = append(mine, id)
@@ -132,7 +133,7 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 		// 画面の本文とダイジェストを、この親子のチケットの分だけで組み直す（1 回の承認は 1 つの P）。
 		code, body, errText = preview(root, mine)
 		if body == nil {
-			return pyjson.NewObject("family", family, "closure", c.json(), "refused", previewRefusal(root, code, errText)), nil
+			return jsonobj.NewObject("family", family, "closure", c.json(), "refused", previewRefusal(root, code, errText)), nil
 		}
 	}
 	// 4. 画面に出す一覧と本文、ダイジェストを組む。一覧が空なら本文もダイジェストも出さない。
@@ -154,7 +155,7 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	// 5. 承認の対象から外れたチケットは、この親子のものだけ理由を付けて返す。
 	rejected := []any{}
 	for _, item := range listOf(first.Value("rejected")) {
-		r, ok := item.(*pyjson.Object)
+		r, ok := item.(*jsonobj.Object)
 		if !ok {
 			continue
 		}
@@ -163,17 +164,17 @@ func opBoard(req *pyjson.Object, root string) (*pyjson.Object, error) {
 			continue
 		}
 		problems, _ := stringList(r.Value("problems"))
-		rejected = append(rejected, pyjson.NewObject("ticket", id, "problems", relativeAll(root, list(problems))))
+		rejected = append(rejected, jsonobj.NewObject("ticket", id, "problems", relativeAll(root, list(problems))))
 	}
 	problems, _ := stringList(first.Value("problems"))
 	why := writeRefusal(s, family)
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"family", family,
 		// 親子のチケットの識別子（親のブランチ名と違うことがある）
 		"ident", ident,
 		"closure", c.json(),
 		// 互換の版と書く先の名前から、書けるかを見る。書けなければ表示だけにする。
-		"write", pyjson.NewObject("allowed", why == "", "reason", why),
+		"write", jsonobj.NewObject("allowed", why == "", "reason", why),
 		// レビュー済みを付けられる候補。通るかは confirm がホストから取得した結果で決める。
 		"reviewable", reviewable(root, ident),
 		"batch", batch,
@@ -211,7 +212,7 @@ func reviewable(root, ident string) []any {
 	conf, _ := config.Load(root)
 	out := []any{}
 	for _, r := range core.ReviewableOf(conf, root, ident) {
-		out = append(out, pyjson.NewObject("phase", r.Phase, "mr", r.MR, "host", r.Host, "children", list(r.Children)))
+		out = append(out, jsonobj.NewObject("phase", r.Phase, "mr", r.MR, "host", r.Host, "children", list(r.Children)))
 	}
 	return out
 }
@@ -229,7 +230,7 @@ func writeRefusal(s *snapshot, family string) string {
 }
 
 // familyTree は親子のチケットの仮のツリーを組む。時刻は組む前に確かめる。答えは snapshot・親のブランチ名・閉包。
-func familyTree(req *pyjson.Object, root string) (*snapshot, string, *closure, error) {
+func familyTree(req *jsonobj.Object, root string) (*snapshot, string, *closure, error) {
 	if _, err := stamp(req); err != nil {
 		return nil, "", nil, err
 	}
@@ -248,7 +249,7 @@ func familyTree(req *pyjson.Object, root string) (*snapshot, string, *closure, e
 
 // stamp は要求の時刻（fsio.Stamp と同じ、オフセット付き）。読めなければ断る。
 // 時計を固定してすぐ戻すのは、書式を確かめるためだけ。時刻の値は呼び手が使う。
-func stamp(req *pyjson.Object) (string, error) {
+func stamp(req *jsonobj.Object) (string, error) {
 	value, ok := text(req, "stamp")
 	if !ok || value == "" {
 		return "", refused("stamp（オフセット付きの時刻）がありません")
@@ -262,27 +263,27 @@ func stamp(req *pyjson.Object) (string, error) {
 }
 
 // actor は要求の actor（ホストのアカウント）。経路は Chrome。
-func actor(req *pyjson.Object) core.Actor {
+func actor(req *jsonobj.Object) core.Actor {
 	account := ""
-	if a, ok := req.Value("actor").(*pyjson.Object); ok {
-		if v := a.Value("account"); pyfmt.Truthy(v) {
-			account = pyfmt.Str(v)
+	if a, ok := req.Value("actor").(*jsonobj.Object); ok {
+		if v := a.Value("account"); untyped.Present(v) {
+			account = untyped.Text(v)
 		}
 	}
 	return core.Actor{Account: account, Via: via.Chrome}
 }
 
 // changesJSON は書くものを JSON にする。中身は UTF-8 の本文、読めなければ base64。
-func changesJSON(root string, c *core.Changes) *pyjson.Object {
+func changesJSON(root string, c *core.Changes) *jsonobj.Object {
 	if c == nil {
-		return pyjson.NewObject("changes", nil, "lines", []string{}, "stopped", nil)
+		return jsonobj.NewObject("changes", nil, "lines", []string{}, "stopped", nil)
 	}
 	// ブランチごとの書き込みの列。内容は UTF-8 の本文なら文字列で、そうでなければ base64 で渡す。
-	out := pyjson.NewObject()
+	out := jsonobj.NewObject()
 	for _, b := range c.PerBranch() {
 		rows := []any{}
 		for _, ch := range b.Changes {
-			row := pyjson.NewObject("op", ch.Op, "path", ch.Path)
+			row := jsonobj.NewObject("op", ch.Op, "path", ch.Path)
 			if ch.Op != core.OpDelete {
 				if utf8.Valid(ch.Content) {
 					row.Set("content", string(ch.Content))
@@ -296,13 +297,13 @@ func changesJSON(root string, c *core.Changes) *pyjson.Object {
 	}
 	var stopped any
 	if s := c.Planned.Stopped; s != nil {
-		stopped = pyjson.NewObject("ticket", s.Ticket, "reason", relative(root, s.Reason))
+		stopped = jsonobj.NewObject("ticket", s.Ticket, "reason", relative(root, s.Reason))
 	}
-	return pyjson.NewObject("changes", out, "lines", relativeAll(root, c.Lines()), "stopped", stopped)
+	return jsonobj.NewObject("changes", out, "lines", relativeAll(root, c.Lines()), "stopped", stopped)
 }
 
 // merged は head に rest の欄を足す。同じキーは rest が勝つ。
-func merged(head *pyjson.Object, rest ...*pyjson.Object) *pyjson.Object {
+func merged(head *jsonobj.Object, rest ...*jsonobj.Object) *jsonobj.Object {
 	for _, r := range rest {
 		for _, k := range r.Keys() {
 			head.Set(k, r.Value(k))
@@ -313,8 +314,8 @@ func merged(head *pyjson.Object, rest ...*pyjson.Object) *pyjson.Object {
 
 // oneBranch は書くものが親のブランチ P の中だけか（1 回の承認は 1 つの P）。提案が P 以外のブランチ（閉包の P_X
 // など）にあると、消す先が別のブランチになる。その形は受けない。
-func oneBranch(body *pyjson.Object, family string) error {
-	changes, _ := body.Value("changes").(*pyjson.Object)
+func oneBranch(body *jsonobj.Object, family string) error {
+	changes, _ := body.Value("changes").(*jsonobj.Object)
 	if changes == nil {
 		return nil
 	}
@@ -333,7 +334,7 @@ func oneBranch(body *pyjson.Object, family string) error {
 }
 
 // opPlan は親子のチケット 1 つの承認で書くもの。書かない。
-func opPlan(req *pyjson.Object, root string) (*pyjson.Object, error) {
+func opPlan(req *jsonobj.Object, root string) (*jsonobj.Object, error) {
 	s, family, _, err := familyTree(req, root)
 	if err != nil {
 		return nil, err
@@ -348,7 +349,7 @@ func opPlan(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	var seen *core.Shown
 	if v := req.Value("shown"); v != nil {
 		// 見せた一覧とダイジェスト。違えば書くものを出さず、preview からやり直させる。
-		obj, _ := v.(*pyjson.Object)
+		obj, _ := v.(*jsonobj.Object)
 		var idList []string
 		var digest string
 		ok := obj != nil
@@ -393,13 +394,13 @@ func opPlan(req *pyjson.Object, root string) (*pyjson.Object, error) {
 		for i, p := range r.Problems {
 			problems[i] = relative(root, p.String())
 		}
-		rejected = append(rejected, pyjson.NewObject("ticket", r.Ticket.ID, "problems", problems))
+		rejected = append(rejected, jsonobj.NewObject("ticket", r.Ticket.ID, "problems", problems))
 	}
 	var mismatch any
 	if judged.Mismatch != nil {
 		mismatch = judged.Mismatch
 	}
-	return merged(pyjson.NewObject(
+	return merged(jsonobj.NewObject(
 		"family", family,
 		"identifiers", judged.Gathered.Identifiers(),
 		"text", judged.Text,
@@ -424,7 +425,7 @@ type reviewInput struct {
 }
 
 // readReview は confirm と decide が共に使う入力を読む。書けない状態（互換の版が違うなど）はここで断る。
-func readReview(req *pyjson.Object, root string) (*reviewInput, error) {
+func readReview(req *jsonobj.Object, root string) (*reviewInput, error) {
 	s, family, c, err := familyTree(req, root)
 	if err != nil {
 		return nil, err
@@ -448,17 +449,17 @@ func readReview(req *pyjson.Object, root string) (*reviewInput, error) {
 // ブランチが動いていて変更の一覧が要るなら needCompare、手で動かした子の移動の時刻が要るなら needManual を返し、
 // 拡張が読んでから呼び直す（閉包の need と同じ形）。
 type hostView struct {
-	needCompare *pyjson.Object
-	needManual  *pyjson.Object
+	needCompare *jsonobj.Object
+	needManual  *jsonobj.Object
 	moved       request.Moved
 	manual      *phase.Manual
 }
 
 // view はホストで読んだ値を使って、依頼の後に見るものが動いたかを決める。
-func (in *reviewInput) view(req *pyjson.Object, conf *config.Settings, root string) (hostView, error) {
+func (in *reviewInput) view(req *jsonobj.Object, conf *config.Settings, root string) (hostView, error) {
 	recorded, has := core.RequestedHead(conf, root, in.ident, in.number)
 	if in.compare == nil && has && recorded != "" && recorded != in.head && request.IsSHA(recorded) {
-		return hostView{needCompare: pyjson.NewObject("base", recorded, "head", in.head)}, nil
+		return hostView{needCompare: jsonobj.NewObject("base", recorded, "head", in.head)}, nil
 	}
 	files, listed, err := compareFiles(in.compare, recorded, has, in.head)
 	if err != nil {
@@ -486,7 +487,7 @@ func (in *reviewInput) view(req *pyjson.Object, conf *config.Settings, root stri
 				paths = append(paths, p[i+1:])
 			}
 		}
-		return hostView{needManual: pyjson.NewObject("paths", paths)}, nil
+		return hostView{needManual: jsonobj.NewObject("paths", paths)}, nil
 	}
 	return hostView{moved: moved, manual: manual}, nil
 }
@@ -498,7 +499,7 @@ func compareFiles(compare any, base string, hasBase bool, headSHA string) ([]str
 	if compare == nil {
 		return nil, false, nil
 	}
-	obj, ok := compare.(*pyjson.Object)
+	obj, ok := compare.(*jsonobj.Object)
 	if !ok {
 		return nil, false, refused("compare は {base, head, files}")
 	}
@@ -516,14 +517,14 @@ func compareFiles(compare any, base string, hasBase bool, headSHA string) ([]str
 }
 
 // pending は拡張がホストから読み足してから呼び直す必要があるときの答え（need_compare・need_manual を含む）。
-func pending(family string, extra ...*pyjson.Object) *pyjson.Object {
-	out := pyjson.NewObject("family", family)
+func pending(family string, extra ...*jsonobj.Object) *jsonobj.Object {
+	out := jsonobj.NewObject("family", family)
 	return merged(out, extra...)
 }
 
 // opConfirm はレビュー済みで書くもの。書かない。result は ccnavi-review.sh が組むのと同じ形の取得した結果
 // （{host, mr, threads, reviews}）。依頼の後にユーザが見るものが動いたかは、手元の confirm と同じ関数で決める。
-func opConfirm(req *pyjson.Object, root string) (*pyjson.Object, error) {
+func opConfirm(req *jsonobj.Object, root string) (*jsonobj.Object, error) {
 	in, err := readReview(req, root)
 	if err != nil {
 		return nil, err
@@ -534,12 +535,12 @@ func opConfirm(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	empty := pyjson.NewObject("problems", []string{}, "code", nil)
+	empty := jsonobj.NewObject("problems", []string{}, "code", nil)
 	if v.needCompare != nil {
-		return pending(in.family, pyjson.NewObject("need_compare", v.needCompare), empty, changesJSON(root, nil)), nil
+		return pending(in.family, jsonobj.NewObject("need_compare", v.needCompare), empty, changesJSON(root, nil)), nil
 	}
 	if v.needManual != nil {
-		return pending(in.family, pyjson.NewObject("need_manual", v.needManual), empty, changesJSON(root, nil)), nil
+		return pending(in.family, jsonobj.NewObject("need_manual", v.needManual), empty, changesJSON(root, nil)), nil
 	}
 	checked, err := core.Confirm(conf, root, actor(req), when, in.ident, in.number, in.result, v.moved.Text, v.manual, v.moved)
 	if err != nil {
@@ -549,7 +550,7 @@ func opConfirm(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	if err := oneBranch(body, in.family); err != nil {
 		return nil, err
 	}
-	return merged(pyjson.NewObject(
+	return merged(jsonobj.NewObject(
 		"family", in.family,
 		"problems", relativeAll(root, checked.Problems),
 		// 通らなかった根拠の種別（CORE_*。文面の頭の `[<コード>]` と同じ）。通れば null。
@@ -572,12 +573,12 @@ func nullIfEmpty(s string) any {
 //
 // 要求は confirm と同じものに、mode（preview・apply）、choices と shown_digest（apply のとき必須）、carry（ホストで
 // 受け入れ済みと拡張が確かめたキー）を足す。答えは mode の側のキー（preview か host_plan）をどの答えにも付ける。
-func opDecide(req *pyjson.Object, root string) (*pyjson.Object, error) {
+func opDecide(req *jsonobj.Object, root string) (*jsonobj.Object, error) {
 	mode, _ := text(req, "mode")
 	if mode != "preview" && mode != "apply" {
 		return nil, refused("mode は preview か apply")
 	}
-	choices, _ := req.Value("choices").(*pyjson.Object)
+	choices, _ := req.Value("choices").(*jsonobj.Object)
 	if mode == "apply" && choices == nil {
 		return nil, refused("choices は {指摘のキー: keep | fix | issue}")
 	}
@@ -597,7 +598,7 @@ func opDecide(req *pyjson.Object, root string) (*pyjson.Object, error) {
 		return nil, err
 	}
 	when, _ := stamp(req)
-	idle := pyjson.NewObject("reviewed", false, "followup", "", "pending_extra", []string{}, "mismatch", nil)
+	idle := jsonobj.NewObject("reviewed", false, "followup", "", "pending_extra", []string{}, "mismatch", nil)
 	if mode == "preview" {
 		idle.Set("preview", nil)
 	} else {
@@ -608,12 +609,12 @@ func opDecide(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	empty := pyjson.NewObject("problems", []string{}, "code", nil)
+	empty := jsonobj.NewObject("problems", []string{}, "code", nil)
 	if v.needCompare != nil {
-		return pending(in.family, pyjson.NewObject("need_compare", v.needCompare), empty, idle, changesJSON(root, nil)), nil
+		return pending(in.family, jsonobj.NewObject("need_compare", v.needCompare), empty, idle, changesJSON(root, nil)), nil
 	}
 	if v.needManual != nil {
-		return pending(in.family, pyjson.NewObject("need_manual", v.needManual), empty, idle, changesJSON(root, nil)), nil
+		return pending(in.family, jsonobj.NewObject("need_manual", v.needManual), empty, idle, changesJSON(root, nil)), nil
 	}
 	if mode == "preview" {
 		shown := core.DecidePreviewOf(conf, root, in.ident, in.number, in.result, v.moved.Text, v.moved, carry)
@@ -621,8 +622,8 @@ func opDecide(req *pyjson.Object, root string) (*pyjson.Object, error) {
 		if shown.Preview != nil {
 			preview = shown.Preview
 		}
-		return merged(pyjson.NewObject("family", in.family, "problems", relativeAll(root, shown.Problems), "code", nullIfEmpty(shown.Code)),
-			idle, pyjson.NewObject("preview", preview), changesJSON(root, nil)), nil
+		return merged(jsonobj.NewObject("family", in.family, "problems", relativeAll(root, shown.Problems), "code", nullIfEmpty(shown.Code)),
+			idle, jsonobj.NewObject("preview", preview), changesJSON(root, nil)), nil
 	}
 	decided, err := core.Decide(conf, root, actor(req), when, in.ident, in.number, in.result, v.moved.Text, v.moved, choices, shownDigest, carry)
 	if err != nil {
@@ -639,7 +640,7 @@ func opDecide(req *pyjson.Object, root string) (*pyjson.Object, error) {
 	if decided.Mismatch != nil {
 		mismatch = decided.Mismatch
 	}
-	return merged(pyjson.NewObject(
+	return merged(jsonobj.NewObject(
 		"family", in.family,
 		"problems", relativeAll(root, decided.Problems),
 		"code", nullIfEmpty(decided.Code),
@@ -682,13 +683,13 @@ func compat(s *snapshot) compatState {
 }
 
 // opCompat は compat 操作。互換の版が合うかだけを返す。
-func opCompat(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opCompat(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
 	}
 	c := compat(s)
-	return pyjson.NewObject("compat", pyjson.NewObject(
+	return jsonobj.NewObject("compat", jsonobj.NewObject(
 		"extension", version.Compat, "repository", orNull(c.repository), "same", c.same, "message", c.message,
 	)), nil
 }
@@ -696,7 +697,7 @@ func opCompat(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 // closedMatch は識別子が統合先の done/ でクローズ済みか（大文字小文字を区別しない）。
 func closedMatch(s *snapshot, folded string) bool {
 	for _, id := range s.closed() {
-		if pyfmt.Casefold(id) == folded {
+		if textutil.Casefold(id) == folded {
 			return true
 		}
 	}
@@ -711,7 +712,7 @@ func closedProblem(ident, integ string) string {
 // opStart は issue から始める親のブランチの名前と、始められない理由。名前は issue の番号とタイトルから
 // ids.IssueIdentifier が決める（先頭の語は prefix、無ければ feature）。ブランチは作らない（拡張の service worker が
 // 作る）。入力は統合先（プロジェクトならワークスペースの統合先も）と、拡張が見たブランチ（snapshot と taken）。
-func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opStart(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
@@ -725,7 +726,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		return nil, refused("taken はブランチ名のリスト")
 	}
 	title := ""
-	if v := req.Value("title"); pyfmt.Truthy(v) {
+	if v := req.Value("title"); untyped.Present(v) {
 		t, ok := v.(string)
 		if !ok || utf8.RuneCountInString(t) > maxTitle {
 			return nil, refused("title は issue のタイトル（1000 文字まで）")
@@ -733,10 +734,10 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		title = t
 	}
 	prefix := ids.DefaultIssuePrefix
-	if v := req.Value("prefix"); pyfmt.Truthy(v) {
+	if v := req.Value("prefix"); untyped.Present(v) {
 		p, ok := v.(string)
 		if !ok || !config.IsBranchPrefix(p) {
-			return nil, refusedf("prefix は先頭の語（英小文字と数字）: %s", pyfmt.Repr(v))
+			return nil, refusedf("prefix は先頭の語（英小文字と数字）: %s", untyped.Show(v))
 		}
 		prefix = p
 	}
@@ -747,7 +748,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		return nil, refused(err.Error())
 	}
 	integ := s.integration
-	folded := pyfmt.Casefold(ident)
+	folded := textutil.Casefold(ident)
 	t := &ticket.Ticket{ID: ident, Issue: number, Project: s.project}
 	problems := list(t.BranchNameProblems(integ, append([]string{prefix}, config.DefaultBranchPrefixes()...)))
 	if closedMatch(s, folded) {
@@ -755,7 +756,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	}
 	var same []string
 	for _, n := range append(slices.Clone(s.order), taken...) {
-		if n != integ && pyfmt.Casefold(n) == folded && !slices.Contains(same, n) {
+		if n != integ && textutil.Casefold(n) == folded && !slices.Contains(same, n) {
 			same = append(same, n)
 		}
 	}
@@ -769,7 +770,7 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		}
 		var hits []string
 		for _, f := range s.ticketsIn(s.branch(name), nil) {
-			if (pyfmt.Casefold(f.t.ID) == folded || pyfmt.Casefold(familyOf(f.t.ID)) == folded) && !slices.Contains(hits, f.t.ID) {
+			if (textutil.Casefold(f.t.ID) == folded || textutil.Casefold(familyOf(f.t.ID)) == folded) && !slices.Contains(hits, f.t.ID) {
 				hits = append(hits, f.t.ID)
 			}
 		}
@@ -784,14 +785,14 @@ func opStart(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	if len(problems) > 0 {
 		problems = append(problems, "この Issue からは開始できません。識別子を手動で指定して（フォールバック）開始してください。")
 	}
-	return pyjson.NewObject("identifier", ident, "integration", integ, "problems", problems), nil
+	return jsonobj.NewObject("identifier", ident, "integration", integ, "problems", problems), nil
 }
 
 // opAdopt は既にある MR の元ブランチを親として採用してよいか。ブランチ名が保護された名前や使えない書き方でないこと、
 // 識別子が使えること、同じ識別子になる別のブランチが無いこと（names は origin の全ブランチの名前）、識別子が
 // 統合先の done/ でクローズ済みでないこと、互換の版が合うことを見る。MR が open か・フォークか・マージ先は、
 // ホストに聞く拡張の側で確かめる。
-func opAdopt(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opAdopt(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
@@ -816,10 +817,10 @@ func opAdopt(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	if why := ids.AdoptionIDProblem(name); why != "" {
 		problems = append(problems, "識別子 "+ident+" は指定できません（"+why+"）")
 	}
-	folded := pyfmt.Casefold(ident)
+	folded := textutil.Casefold(ident)
 	var clash []string
 	for _, n := range names {
-		if n != name && pyfmt.Casefold(ids.BranchToID(n)) == folded && !slices.Contains(clash, n) {
+		if n != name && textutil.Casefold(ids.BranchToID(n)) == folded && !slices.Contains(clash, n) {
 			clash = append(clash, n)
 		}
 	}
@@ -833,10 +834,10 @@ func opAdopt(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 	if c := compat(s); !c.same {
 		problems = append(problems, c.message)
 	}
-	return pyjson.NewObject("identifier", ident, "integration", integ, "problems", problems), nil
+	return jsonobj.NewObject("identifier", ident, "integration", integ, "problems", problems), nil
 }
 
 // opVersion は version 操作。拡張が、組み込まれた ccnavi の版と互換の版を見る。
-func opVersion(*pyjson.Object, string) (*pyjson.Object, error) {
-	return pyjson.NewObject("version", version.Version, "compat", version.Compat, "go", runtime.Version()), nil
+func opVersion(*jsonobj.Object, string) (*jsonobj.Object, error) {
+	return jsonobj.NewObject("version", version.Version, "compat", version.Compat, "go", runtime.Version()), nil
 }

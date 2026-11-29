@@ -4,12 +4,12 @@ import (
 	"errors"
 	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 )
 
 // 印の名前。records/prune が同じ前置きと後ろで古いセッションのものを消す。
@@ -84,7 +84,7 @@ func startedAt(lines []string) (float64, bool) {
 	if len(lines) < 2 {
 		return 0, false
 	}
-	seconds, err := pyfmt.ParseFloat(lines[1])
+	seconds, err := strconv.ParseFloat(lines[1], 64)
 	return seconds, err == nil
 }
 

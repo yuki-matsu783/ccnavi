@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -507,7 +507,7 @@ func NameProblems(raw any, cat Catalog) []string {
 		}
 		hint := ""
 		for _, k := range known {
-			if pyfmt.Casefold(k) == pyfmt.Casefold(value) {
+			if textutil.Casefold(k) == textutil.Casefold(value) {
 				hint = "。大文字小文字が違う（" + Line(k) + "）"
 				break
 			}

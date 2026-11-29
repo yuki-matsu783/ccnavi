@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // StampLayout は、マーカーと記録に書く時刻の形（strftime の "%Y-%m-%dT%H:%M:%S%z" に当たる）。
@@ -59,7 +59,7 @@ func FixClock(fixed string) (restore func(), err error) {
 	before := fixedStamp
 	if fixed != "" {
 		if !validStamp(fixed) {
-			return func() {}, fmt.Errorf("時刻の形が違う（%s で読めない）: %s", stampFormat, pyfmt.Quote(fixed))
+			return func() {}, fmt.Errorf("時刻の形が違う（%s で読めない）: %s", stampFormat, untyped.Quote(fixed))
 		}
 		fixedStamp = fixed
 	}

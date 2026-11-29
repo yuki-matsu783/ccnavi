@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/fields"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/ticket"
@@ -46,8 +46,8 @@ func ProposalHint(conf *config.Settings, root string, in hookio.Input) string {
 		return ""
 	}
 	raw := ""
-	if v := in.ToolInput.Value("file_path"); pyfmt.Truthy(v) {
-		raw = pyfmt.Str(v)
+	if v := in.ToolInput.Value("file_path"); untyped.Present(v) {
+		raw = untyped.Text(v)
 	}
 	if !pathcase.HasExt(raw, config.MdExt) || conf.Tickets == "" {
 		return ""
@@ -93,7 +93,7 @@ func ProposalHint(conf *config.Settings, root string, in hookio.Input) string {
 	}
 	var missing []string
 	for _, key := range parentFields {
-		if !pyfmt.Truthy(front.Get(key)) {
+		if !untyped.Present(front.Get(key)) {
 			missing = append(missing, "`"+key+":`")
 		}
 	}

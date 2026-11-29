@@ -8,6 +8,6 @@
 //   - 直接作業の取り込み先のブランチが、チケットに結び付くかを答える（BaseBound。ccnavi-worktree.sh の本体 cut が使う）。
 //   - `ccnavi ticket next-id`: 直接作業のワークツリー名に付ける次の通し番号を答える（RunNextID・SerialNames）。
 //
-// 置き場を探すツリーの根と名前の照合は integrate の TreeRoots・NamedFile を使う。依頼文の式は後読みと
-// Unicode の \s・\w を使うので、pyre で読む。
+// 置き場を探すツリーの根と名前の照合は integrate の TreeRoots・NamedFile を使う。依頼文の式は RE2 で読み、前後の字の条件は
+// infra/lookaround で当たりの前後を見る。
 package branch

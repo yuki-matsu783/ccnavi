@@ -11,7 +11,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/lifecycle/integrate"
 )
@@ -115,7 +115,7 @@ func v4Line(root, top, name string, fields map[string]string, deadline time.Time
 		if !okP || !okT || parent != fields["head"] || treeOf != fields["c_tree"] {
 			return broken("K の親か木が記録と違います。K を採用しません")
 		}
-		shown := pyfmt.Head(k, shaShown)
+		shown := textutil.Head(k, shaShown)
 		if base != "" && git.IsAncestor(top, k, "refs/heads/"+base, git.Options{Deadline: deadline}).OK() {
 			return head + "K（" + shown + "）は取り込み先に載っています。片付けが途中で止まっています。" +
 				"`" + cd + " integrate-done " + name + "` を打ち直すと、残りを片付けます"

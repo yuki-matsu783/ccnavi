@@ -10,9 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/lifecycle/worktrees"
 	"ccnavi/internal/tickets/model/ticket"
@@ -29,9 +28,9 @@ type mismatch struct {
 	shownDigest, nowDigest string
 }
 
-func (m *mismatch) json() *pyjson.Object {
-	return pyjson.NewObject("expected", m.expected, "current", m.current,
-		"digest", pyjson.NewObject("expected", m.shownDigest, "current", m.nowDigest))
+func (m *mismatch) json() *jsonobj.Object {
+	return jsonobj.NewObject("expected", m.expected, "current", m.current,
+		"digest", jsonobj.NewObject("expected", m.shownDigest, "current", m.nowDigest))
 }
 
 // verdict は judge の答え。messages は標準エラーに出す文面（呼び手が出す）。text と digest は比べた一覧
@@ -65,7 +64,7 @@ func judge(conf *config.Settings, root string, only []string, seen *Shown) verdi
 	if seen != nil {
 		wanted := wantedIDs(seen.IDs)
 		now := current.Identifiers()
-		if !slices.Equal(wanted, now) || pyfmt.Lower(ospath.Strip(seen.Digest)) != digest {
+		if !slices.Equal(wanted, now) || strings.ToLower(ospath.Strip(seen.Digest)) != digest {
 			v.mismatch = &mismatch{wanted, list(now), seen.Digest, digest}
 		}
 	}
@@ -121,7 +120,7 @@ func plan(conf *config.Settings, root string, v verdict) (*agree.Planned, error)
 }
 
 func dumps(v any) string {
-	text, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		// 組むのはここの型だけで、出せない値は入らない。
 		return "{}"
@@ -251,12 +250,12 @@ func copyPath(conf *config.Settings, root string, t *ticket.Ticket) (string, err
 //   - unwritten: 止まったために書かなかった提案
 //   - rejected: 検査で外した提案
 //   - dirty_parent: 承認した親のワークツリーに残る、置き場の外の変更
-func placedReport(conf *config.Settings, root string, g *agree.Gathered, applied agree.Applied, written []string, dirty []dirtyParent) (*pyjson.Object, error) {
+func placedReport(conf *config.Settings, root string, g *agree.Gathered, applied agree.Applied, written []string, dirty []dirtyParent) (*jsonobj.Object, error) {
 	failed := []any{}
 	unwritten := []string{}
 	if applied.Code != 0 {
 		if applied.StoppedAt != "" {
-			failed = append(failed, pyjson.NewObject("ticket", applied.StoppedAt, "reason", applied.Reason))
+			failed = append(failed, jsonobj.NewObject("ticket", applied.StoppedAt, "reason", applied.Reason))
 		}
 		for _, c := range g.Batch {
 			if id := c.Ticket.ID; !slices.Contains(applied.Placed, id) && id != applied.StoppedAt {
@@ -268,7 +267,7 @@ func placedReport(conf *config.Settings, root string, g *agree.Gathered, applied
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.NewObject("version", agree.Version, "placed", placed, "written", list(written),
+	return jsonobj.NewObject("version", agree.Version, "placed", placed, "written", list(written),
 		"failed", failed, "unwritten", unwritten, "rejected", rejectedJSON(g.Rejected),
 		"dirty_parent", dirtyJSON(dirty)), nil
 }
@@ -280,7 +279,7 @@ func rejectedJSON(rejected []candidates.Rejected) []any {
 		for _, p := range r.Problems {
 			problems = append(problems, p.String())
 		}
-		out = append(out, pyjson.NewObject("ticket", r.Ticket.ID, "problems", problems))
+		out = append(out, jsonobj.NewObject("ticket", r.Ticket.ID, "problems", problems))
 	}
 	return out
 }
@@ -343,7 +342,7 @@ func Verify(stdout, stderr io.Writer, conf *config.Settings, root string, asJSON
 	branches := candidates.ExistingBranchWarnings(conf, root, fresh, nil)
 	if asJSON {
 		body := agree.PreviewBody(conf, root, g, judged.digest)
-		body.Set("verify", pyjson.NewObject("ok", answer.OK, "reason", string(answer.Reason)))
+		body.Set("verify", jsonobj.NewObject("ok", answer.OK, "reason", string(answer.Reason)))
 		body.Set("branch_warnings", list(branches))
 		io.WriteString(stdout, dumps(body)+"\n")
 	} else {
@@ -386,7 +385,7 @@ func ApproveYes(stdout, stderr io.Writer, conf *config.Settings, root string, ex
 	g := v.gathered
 	if m := v.mismatch; m != nil {
 		if asJSON {
-			io.WriteString(stdout, dumps(pyjson.NewObject("version", agree.Version, "mismatch", m.json()))+"\n")
+			io.WriteString(stdout, dumps(jsonobj.NewObject("version", agree.Version, "mismatch", m.json()))+"\n")
 		}
 		if !slices.Equal(m.expected, m.current) {
 			io.WriteString(stderr, tagged(codeApproveListChanged, fmt.Sprintf(
@@ -425,9 +424,9 @@ func ApproveYes(stdout, stderr io.Writer, conf *config.Settings, root string, ex
 			return 1, err
 		}
 		// lines は止まるまでに出た行（マーカーを消した、改版した）。拡張はこの JSON しか見ない。
-		partial := pyjson.NewObject("placed", list(applied.Placed), "paths", paths, "written", written,
+		partial := jsonobj.NewObject("placed", list(applied.Placed), "paths", paths, "written", written,
 			"ticket", applied.StoppedAt, "reason", applied.Reason, "lines", shownLines(lines.String()))
-		io.WriteString(stdout, dumps(pyjson.NewObject("version", agree.Version, "partial", partial))+"\n")
+		io.WriteString(stdout, dumps(jsonobj.NewObject("version", agree.Version, "partial", partial))+"\n")
 		return applied.Code, nil
 	}
 	tickets := make([]*ticket.Ticket, len(g.Batch))
@@ -464,7 +463,7 @@ func ApproveYes(stdout, stderr io.Writer, conf *config.Settings, root string, ex
 			return 1, err
 		}
 	}
-	body := pyjson.NewObject("version", agree.Version, "approved", approved, "copies", copies,
+	body := jsonobj.NewObject("version", agree.Version, "approved", approved, "copies", copies,
 		"lines", shownLines(lines.String()), "written", written, "worktrees", plansJSON,
 		"dirty_parent", dirtyJSON(dirty), "prompt", prompt)
 	io.WriteString(stdout, dumps(body)+"\n")

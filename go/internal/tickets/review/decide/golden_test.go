@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/review/request"
@@ -122,7 +122,7 @@ func TestTextsMatchGolden(t *testing.T) {
 		parsed = append(parsed, []any{shown.base, versions})
 	}
 	check("parsed", parsed, want.Parsed)
-	text, _ := pyjson.Dumps(JSON(full), pyjson.Options{RawUnicode: true})
+	text, _ := jsonobj.Dumps(JSON(full), jsonobj.Options{})
 	check("json", text, want.JSON)
 	var blocks []string
 	var texts [][]string
@@ -179,24 +179,24 @@ func TestTextsMatchGolden(t *testing.T) {
 // recordOf は JSON の記録を oplog.Record にする（ops が読む形と同じ）。
 func recordOf(t *testing.T, data map[string]any) *oplog.Record {
 	t.Helper()
-	text, err := pyjson.Dumps(data, pyjson.Options{})
+	text, err := jsonobj.Dumps(data, jsonobj.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	value, err := pyjson.Loads(text)
+	value, err := jsonobj.Loads(text)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o := value.(*pyjson.Object)
+	o := value.(*jsonobj.Object)
 	r := &oplog.Record{ID: o.String("id"), Parent: o.String("parent"), Phase: o.Value("phase").(int), MR: o.Value("mr").(int)}
-	r.Repo, _ = o.Value("repo").(*pyjson.Object)
+	r.Repo, _ = o.Value("repo").(*jsonobj.Object)
 	r.Shown, _ = o.Value("shown").([]any)
-	r.Choices, _ = o.Value("choices").(*pyjson.Object)
-	r.Applied, _ = o.Value("applied").(*pyjson.Object)
-	r.Plan, _ = o.Value("plan").(*pyjson.Object)
+	r.Choices, _ = o.Value("choices").(*jsonobj.Object)
+	r.Applied, _ = o.Value("applied").(*jsonobj.Object)
+	r.Plan, _ = o.Value("plan").(*jsonobj.Object)
 	stages, _ := o.Value("stages").([]any)
 	for _, s := range stages {
-		so := s.(*pyjson.Object)
+		so := s.(*jsonobj.Object)
 		r.Stages = append(r.Stages, oplog.Stage{ID: so.String("id"), State: oplog.State(so.String("state")), URL: so.String("url")})
 	}
 	return r

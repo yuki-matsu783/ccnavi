@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // Fold は同じ場所を同じ文字列にする。区切りは機械のもの、大文字小文字はどの機械でも区別しない。
@@ -13,13 +13,13 @@ func Fold(path string) string {
 	if ospath.Windows {
 		path = strings.ReplaceAll(path, "/", `\`)
 	}
-	return pyfmt.Casefold(path)
+	return textutil.Casefold(path)
 }
 
 // SameName は名前（ブランチ名・識別子・ファイル名）が同じか。大文字小文字と Unicode の正規形（macOS の NFD など）の
 // 違いは同じものとする。区切りは名前に無い前提で、パスの比べには使わない。
 func SameName(a, b string) bool {
-	return Fold(pyfmt.NFC(a)) == Fold(pyfmt.NFC(b))
+	return Fold(textutil.NFC(a)) == Fold(textutil.NFC(b))
 }
 
 // HasExt は name が拡張子 ext で終わるか。大文字小文字を区別しない（"A.MD" も ".md"）。

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/config/risk"
@@ -49,8 +49,8 @@ func commitOrUnknown() string {
 }
 
 // formats は読む設定とチケットの書式の版（設定ファイルの `version:` と比べるもの）。キーの名前の順。
-func formats() *pyjson.Object {
-	return pyjson.NewObject(
+func formats() *jsonobj.Object {
+	return jsonobj.NewObject(
 		"phases", phases.Version,
 		"risks", risk.Version,
 		"rules", rules.Version,
@@ -59,8 +59,8 @@ func formats() *pyjson.Object {
 }
 
 // describe は `--version --json` の本文。欄の並びは読み手との契約。
-func describe() *pyjson.Object {
-	return pyjson.NewObject(
+func describe() *jsonobj.Object {
+	return jsonobj.NewObject(
 		"schema", schema,
 		"version", Version,
 		"commit", commitOrUnknown(),
@@ -74,7 +74,7 @@ func describe() *pyjson.Object {
 // 読めるようにする。
 func Report(stdout io.Writer, asJSON bool) int {
 	if asJSON {
-		if pyjson.Write(stdout, describe(), pyjson.Options{Indent: 1}) != nil {
+		if jsonobj.Write(stdout, describe(), jsonobj.Options{Indent: 1}) != nil {
 			// 中身はこのパッケージの定数だけなので届かない。
 			return config.ExitError
 		}

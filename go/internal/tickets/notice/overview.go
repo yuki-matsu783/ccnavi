@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/place"
@@ -157,13 +157,13 @@ func divergence(path, branch string) (ahead, behind int, ok bool) {
 // RemoteInfo はボードの親のカードに出すリモートとの差（`ccnavi --explain --json` の `remote`）。
 // {"branch": 親のワークツリーが今いるブランチ, "ahead": 未送信のコミット数, "behind": 遅れ}。数は最後に
 // 取ってきた origin との差で、読めなければ null。
-func RemoteInfo(path string) *pyjson.Object {
+func RemoteInfo(path string) *jsonobj.Object {
 	branch, _ := tree.BranchOf(path)
 	ahead, behind, ok := divergence(path, branch)
 	if !ok {
-		return pyjson.NewObject("branch", branch, "ahead", nil, "behind", nil)
+		return jsonobj.NewObject("branch", branch, "ahead", nil, "behind", nil)
 	}
-	return pyjson.NewObject("branch", branch, "ahead", ahead, "behind", behind)
+	return jsonobj.NewObject("branch", branch, "ahead", ahead, "behind", behind)
 }
 
 // Line は親 1 本を 1 行で言う。

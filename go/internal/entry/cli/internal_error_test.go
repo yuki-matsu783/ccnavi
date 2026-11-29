@@ -11,7 +11,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -20,7 +20,7 @@ import (
 // 失敗はイベントの処理の中からは起こせないので、受け皿（internalError・hookCrashed・onPanic）を直に呼ぶ。
 
 func crashInput(event hookio.Event, tool string, field, value string) hookio.Input {
-	in := hookio.Input{Event: event, ToolName: tool, ToolInput: pyjson.NewObject()}
+	in := hookio.Input{Event: event, ToolName: tool, ToolInput: jsonobj.NewObject()}
 	if field != "" {
 		in.ToolInput.Set(field, value)
 	}

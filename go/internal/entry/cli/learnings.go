@@ -7,8 +7,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/records/wiki"
 )
 
@@ -39,7 +39,7 @@ func learningsUsage(a opts) string {
 }
 
 // learningsSummary は一覧の中身（`--json` の形）。ファイルも時計も見ない。
-func learningsSummary(found *wiki.Wiki, threshold int) *pyjson.Object {
+func learningsSummary(found *wiki.Wiki, threshold int) *jsonobj.Object {
 	table := wiki.Rows(found)
 	var candidates []wiki.Row
 	for _, r := range table {
@@ -56,7 +56,7 @@ func learningsSummary(found *wiki.Wiki, threshold int) *pyjson.Object {
 		}
 		return n
 	}
-	byTarget := pyjson.NewObject()
+	byTarget := jsonobj.NewObject()
 	for _, target := range wiki.Targets() {
 		var mine []wiki.Row
 		for _, r := range candidates {
@@ -70,11 +70,11 @@ func learningsSummary(found *wiki.Wiki, threshold int) *pyjson.Object {
 				patterns++
 			}
 		}
-		byTarget.Set(string(target), pyjson.NewObject("patterns", patterns, "candidates", len(mine), "reached", reached(mine)))
+		byTarget.Set(string(target), jsonobj.NewObject("patterns", patterns, "candidates", len(mine), "reached", reached(mine)))
 	}
 	rows := []any{}
 	for _, r := range table {
-		rows = append(rows, pyjson.NewObject("name", r.Name, "target", string(r.Target), "title", r.Title,
+		rows = append(rows, jsonobj.NewObject("name", r.Name, "target", string(r.Target), "title", r.Title,
 			"status", string(r.Status), "sources", r.Count, "reached", r.Reached(threshold)))
 	}
 	pending := []any{}
@@ -83,24 +83,24 @@ func learningsSummary(found *wiki.Wiki, threshold int) *pyjson.Object {
 		for k, f := range i.Files {
 			files[k] = f
 		}
-		counts := pyjson.NewObject()
+		counts := jsonobj.NewObject()
 		for _, p := range i.Patterns {
 			counts.Set(p.Name, p.Count)
 		}
-		pending = append(pending, pyjson.NewObject("proposal", i.Proposal, "target", string(i.Target), "files", files,
+		pending = append(pending, jsonobj.NewObject("proposal", i.Proposal, "target", string(i.Target), "files", files,
 			"patterns", counts))
 	}
 	broken := []any{}
 	for _, b := range found.Broken {
-		broken = append(broken, pyjson.NewObject("file", b.File, "kind", string(b.Kind), "problem", b.Problem))
+		broken = append(broken, jsonobj.NewObject("file", b.File, "kind", string(b.Kind), "problem", b.Problem))
 	}
-	return pyjson.NewObject("version", learningsVersion, "wiki", found.Present, "threshold", threshold,
+	return jsonobj.NewObject("version", learningsVersion, "wiki", found.Present, "threshold", threshold,
 		"candidates", len(candidates), "reached", reached(candidates), "by_target", byTarget, "patterns", rows,
 		"pending", pending, "broken", broken)
 }
 
 // renderLearnings は一覧を人が読む形で書く。
-func renderLearnings(w io.Writer, root string, data *pyjson.Object) {
+func renderLearnings(w io.Writer, root string, data *jsonobj.Object) {
 	fmt.Fprintln(w, "ccnavi: 学びの蓄積の一覧")
 	fmt.Fprintf(w, "  ツリー: %s\n", root)
 	broken := jlist(data, "broken")
@@ -163,7 +163,7 @@ func runLearnings(stdout, stderr io.Writer, conf *config.Settings, root string, 
 	}
 	data := learningsSummary(wiki.LoadTree(root), wiki.SourcesThreshold(conf.LearningSources))
 	if a.Truthy("json") {
-		writeJSON(stdout, pyjson.NewObject("root", root).With(kvOf(data)...), false, 1)
+		writeJSON(stdout, jsonobj.NewObject("root", root).With(kvOf(data)...), 1)
 		return config.ExitOK
 	}
 	renderLearnings(stdout, root, data)
@@ -171,7 +171,7 @@ func runLearnings(stdout, stderr io.Writer, conf *config.Settings, root string, 
 }
 
 // kvOf はオブジェクトの欄を、入れた順の (キー, 値) の並びにする。
-func kvOf(o *pyjson.Object) []any {
+func kvOf(o *jsonobj.Object) []any {
 	var kv []any
 	for _, k := range o.Keys() {
 		kv = append(kv, k, o.Value(k))

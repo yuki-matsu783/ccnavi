@@ -18,7 +18,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -73,7 +73,7 @@ func Resolve(stderr io.Writer, flag, declared, name string, allowed []config.Mod
 	if written == "" {
 		written = declared
 	}
-	value := pyfmt.Lower(ospath.Strip(written))
+	value := strings.ToLower(ospath.Strip(written))
 	if value == "" {
 		return config.Enable
 	}
@@ -85,7 +85,7 @@ func Resolve(stderr io.Writer, flag, declared, name string, allowed []config.Mod
 		names[i] = string(a)
 	}
 	fmt.Fprintf(stderr, "ccnavi: %s=%s は設定ではありません。%s を使います。有効な値は %s です\n",
-		name, pyfmt.Quote(value), config.Enable, strings.Join(names, ", "))
+		name, untyped.Quote(value), config.Enable, strings.Join(names, ", "))
 	return config.Enable
 }
 

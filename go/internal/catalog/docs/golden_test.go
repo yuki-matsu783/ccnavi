@@ -14,7 +14,7 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -307,7 +307,7 @@ func TestNoticesMatchGolden(t *testing.T) {
 		said := 0
 		for _, h := range hintCases {
 			in := hookio.Input{Event: hookio.PostToolUse, ToolName: h.Tool, Cwd: h.Cwd,
-				ToolInput: pyjson.NewObject("file_path", root+"/"+h.Rel), ToolResponse: pyjson.NewObject("type", h.Kind)}
+				ToolInput: jsonobj.NewObject("file_path", root+"/"+h.Rel), ToolResponse: jsonobj.NewObject("type", h.Kind)}
 			hint := MissingFrontmatter(conf, root, in)
 			if hint != "" {
 				said++

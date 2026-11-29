@@ -1,15 +1,15 @@
 package shellguard
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/selfguard"
 	"ccnavi/internal/policy/texts"
@@ -93,7 +93,7 @@ func CheckCorePaths(conf *config.Settings, root, cwd, subject string, degraded b
 		return unknownParent, word, coreUnread
 	}
 	// 守る場所の式は最初に必要になるまで組まない（当たらない大半の呼び出しで組み立てを省く）。
-	var compiled *pyre.Regexp
+	var compiled *regexp.Regexp
 	for _, p := range places {
 		call, ok := findScriptCall(p.Words)
 		if !ok || !isGitScript(call.script) {
@@ -121,7 +121,7 @@ func CheckCorePaths(conf *config.Settings, root, cwd, subject string, degraded b
 		if compiled == nil {
 			pattern := selfguard.ShellRegex(root, conf.Bin, conf.ProjectHome, selfguard.CommonLayerFiles(conf))
 			var err error
-			if compiled, err = pyre.Compile(pattern, pyre.IgnoreCase); err != nil {
+			if compiled, err = regexp.Compile("(?i)" + pattern); err != nil {
 				// 守る場所の式が組めない。どこが守る場所か決められないので止める側に倒す。
 				return sub, paths[0], CoreHit
 			}
@@ -168,7 +168,7 @@ func fedToStdin(places []shell.Placed) (string, bool) {
 		stdin = stdin || shell.ReadsStdin(head[shell.NameIndex(head):])
 	}
 	if mention != "" && stdin {
-		return pyfmt.Head(mention, mentionLimit), true
+		return textutil.Head(mention, mentionLimit), true
 	}
 	return "", false
 }
@@ -273,7 +273,7 @@ func coreTargets(sub string, args []string) (paths []string, unknown string, ind
 
 // coreHit はパスの語 1 つが自己防衛の対象に当たるなら、理由の種類。当たるかを決められない語も当たる側に倒す。
 // base はそのコマンドが居る場所で、known が偽なら読めない。
-func coreHit(conf *config.Settings, root string, compiled *pyre.Regexp, path, base string, known bool, sub string) Core {
+func coreHit(conf *config.Settings, root string, compiled *regexp.Regexp, path, base string, known bool, sub string) Core {
 	// Windows の区切りを `/` にそろえてから比べる。
 	word := strings.ReplaceAll(path, `\`, "/")
 	if strings.HasPrefix(word, ":") {
@@ -308,13 +308,13 @@ func coreHit(conf *config.Settings, root string, compiled *pyre.Regexp, path, ba
 		return ""
 	}
 	// 守る場所の式は「rm <パス>」の形で書かれているので、頭に rm を付けて当てる。書いた語と、居場所から解いた絶対パスの両方で見る。
-	if compiled.Search("rm " + word) {
+	if compiled.MatchString("rm " + word) {
 		return CoreHit
 	}
 	if !known {
 		return ""
 	}
-	if compiled.Search("rm " + strings.ReplaceAll(full, `\`, "/")) {
+	if compiled.MatchString("rm " + strings.ReplaceAll(full, `\`, "/")) {
 		return CoreHit
 	}
 	if holdsCore(conf, root, full) {
@@ -345,7 +345,7 @@ func placeForms(word, full string) []string {
 
 // slashedLower は `/…/` で囲んだ小文字の形（部分の一致を区切りで見る）。
 func slashedLower(form string) string {
-	return "/" + strings.Trim(pyfmt.Lower(strings.ReplaceAll(form, `\`, "/")), "/") + "/"
+	return "/" + strings.Trim(strings.ToLower(strings.ReplaceAll(form, `\`, "/")), "/") + "/"
 }
 
 // inStore は承認済みチケットの置き場（とその下）を指すか。置き場の親は守る場所として扱う。
@@ -354,7 +354,7 @@ func inStore(conf *config.Settings, word, full string) bool {
 	if approved == "" {
 		approved = config.DefaultApproved
 	}
-	store := pyfmt.Lower(strings.Trim(strings.ReplaceAll(approved, `\`, "/"), "/"))
+	store := strings.ToLower(strings.Trim(strings.ReplaceAll(approved, `\`, "/"), "/"))
 	if store == "" {
 		return false
 	}
@@ -378,7 +378,7 @@ func inReview(conf *config.Settings, word, full, sub string) bool {
 	if tickets == "" {
 		tickets = config.DefaultTickets
 	}
-	review := pyfmt.Lower(strings.Trim(strings.ReplaceAll(tickets, `\`, "/"), "/") + "/" + string(place.Review))
+	review := strings.ToLower(strings.Trim(strings.ReplaceAll(tickets, `\`, "/"), "/") + "/" + string(place.Review))
 	parts := strings.Split(review, "/")
 	where, known := full, full != ""
 	if !known && ospath.IsAbs(word) {

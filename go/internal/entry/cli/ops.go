@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 
 	"ccnavi/internal/entry/status"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/wap"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/learning"
@@ -308,7 +310,7 @@ func worktree(stdout, stderr io.Writer, conf *config.Settings, root string, a op
 	case verb == "branch" && (len(words) == 3 || len(words) == 4 && words[3] == "confirmed"):
 		// 親をクローズしたときに片付ける子として記録したブランチを、条件を確かめ直して消す。
 		if !ids.IsValidID(words[2]) {
-			fmt.Fprintf(stderr, "ccnavi: worktree branch の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(words[2]))
+			fmt.Fprintf(stderr, "ccnavi: worktree branch の %s は有効な識別子の形式ではありません。\n", untyped.Show(words[2]))
 			return config.ExitError
 		}
 		return okIf(retire.RunBranch(stdout, stderr, conf, root, words[2], len(words) == 4) == 0)
@@ -322,7 +324,7 @@ func worktree(stdout, stderr io.Writer, conf *config.Settings, root string, a op
 	}
 	target := words[2]
 	if !ids.IsValidID(target) {
-		fmt.Fprintf(stderr, "ccnavi: worktree %s の %s は有効な識別子の形式ではありません。\n", verb, pyfmt.Repr(target))
+		fmt.Fprintf(stderr, "ccnavi: worktree %s の %s は有効な識別子の形式ではありません。\n", verb, untyped.Show(target))
 		return config.ExitError
 	}
 	// drop はチケット制御が無くても打てる。ほかの動詞はチケットを読むので、チケット制御が要る。
@@ -350,8 +352,8 @@ func worktree(stdout, stderr io.Writer, conf *config.Settings, root string, a op
 // 親のブランチ名（= 識別子）を作る（Chrome の「始める」と同じ関数）。--slug はタイトルの代わりに語を渡す。
 func issueID(stdout, stderr io.Writer, root string, a opts, words []string) int {
 	number := 0
-	if pyfmt.IsDigit(words[2]) {
-		n, err := pyfmt.ParseInt(words[2])
+	if textutil.IsASCIIDigits(words[2]) {
+		n, err := strconv.Atoi(words[2])
 		if err != nil {
 			fmt.Fprintf(stderr, "ccnavi: %s\n", err)
 			return config.ExitError

@@ -20,9 +20,9 @@ import (
 // 文は root の文面ファイルから引くので見本の JSON には入れず、Go の答えの見本（golden.Check）で見る。
 
 type formsAnswer struct {
-	CLI, Script, Hold, Forbidden, Entry, Verb, UserScript string
-	Board                                                 [][]string
-	Rules                                                 map[string]string
+	CLI, Script, Hold, Entry, Verb, UserScript string
+	Board                                      [][]string
+	Rules                                      map[string]string
 }
 
 var bins = []string{"", "/opt/x/bin/ccnavi", `C:\tools\ccnavi.exe`, "/w/.ccnavi/bin/my-ccnavi"}
@@ -33,12 +33,12 @@ func TestFormsMatchGolden(t *testing.T) {
 	for _, combo := range boardRx {
 		var row []string
 		for _, x := range combo {
-			row = append(row, x.re.Pattern())
+			row = append(row, x.re.String())
 		}
 		board = append(board, row)
 	}
 	got := formsAnswer{
-		CLI: cliForms(notPreview), Script: scriptForms(), Hold: holdExemptForms(), Forbidden: subagentForbiddenForms(),
+		CLI: cliForms(notPreview()), Script: scriptForms(), Hold: holdExemptForms(),
 		Entry: userEntryForms(pruneVerb), Verb: userVerbForms(pruneVerb), UserScript: userScriptPattern(), Board: board,
 		Rules: map[string]string{},
 	}
@@ -93,7 +93,7 @@ func compareJudge(t *testing.T, name string, in judgeIn) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ruleFor[b] = rule.Compiled.Search
+		ruleFor[b] = rule.Compiled.MatchString
 	}
 	bad := 0
 	report := func(c string, what string, got, want any) {

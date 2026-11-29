@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // 伏せ方。short 字未満の短い値は全部を Stars にし、長い値は頭と尻を残す。
@@ -96,13 +96,13 @@ func isFlagRune(r rune) bool { return isASCIIAlnum(r) || r == '-' || foldsToASCI
 // wordStart は `\b`（始まりの字は語の字）。前が語の字でない。
 func wordStart(text string, at int) bool {
 	r, ok := prevRune(text, at)
-	return !ok || !pyfmt.IsWord(r)
+	return !ok || !textutil.IsWord(r)
 }
 
 // wordEnd は終わりの `\b`（終わりの字は語の字）。後ろが語の字でない。
 func wordEnd(text string, end int) bool {
 	r, ok := nextRune(text, end)
-	return !ok || !pyfmt.IsWord(r)
+	return !ok || !textutil.IsWord(r)
 }
 
 // afterSpace は `(?<=\s)`。

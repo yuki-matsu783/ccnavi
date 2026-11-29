@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // nudgePrefix は促した状態の記録の名前の頭（records/prune が同じ頭で消す）。
@@ -31,16 +31,16 @@ func nudgePath(stateDir, session string) string {
 	return fsio.RecordPath(stateDir, nudgePrefix, cmp.Or(session, unknownSession), fsio.JSONExt)
 }
 
-func readNudges(stateDir, session string) *pyjson.Object {
+func readNudges(stateDir, session string) *jsonobj.Object {
 	data, ok := fsio.ReadObject(nudgePath(stateDir, session))
 	if !ok {
-		return &pyjson.Object{}
+		return &jsonobj.Object{}
 	}
 	return data
 }
 
 // seen は記録の key が value か。
-func seen(data *pyjson.Object, key, value string) bool {
+func seen(data *jsonobj.Object, key, value string) bool {
 	got, ok := data.Value(key).(string)
 	return ok && got == value
 }
@@ -62,12 +62,12 @@ func RememberNudge(stateDir, session string, n Nudge) string {
 	path := nudgePath(stateDir, session)
 	data, ok := fsio.ReadObject(path)
 	if !ok {
-		data = &pyjson.Object{}
+		data = &jsonobj.Object{}
 	}
 	data.Set(n.Key(), n.Digest())
 	keys := data.Keys()
 	slices.Sort(keys)
-	sorted := &pyjson.Object{}
+	sorted := &jsonobj.Object{}
 	for _, k := range keys {
 		sorted.Set(k, data.Value(k))
 	}

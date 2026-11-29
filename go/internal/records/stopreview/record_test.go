@@ -106,7 +106,7 @@ func TestFlawedEnableSendsBackWithTheRequiredText(t *testing.T) {
 	}
 	stateIs(t, s, aid, sentBack)
 	finalIs(t, s, aid, finalFlawed)
-	if got := dumps(t, out.Object()); !strings.HasPrefix(got, `{"ok": false, "reason": "Stop の AI 判定`) {
+	if got := dumps(t, out.Object()); !strings.HasPrefix(got, `{"ok":false,"reason":"Stop の AI 判定`) {
 		t.Errorf("返り値 = %s", got)
 	}
 }

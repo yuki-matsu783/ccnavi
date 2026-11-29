@@ -8,7 +8,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -90,7 +90,7 @@ func flowLock(conf *config.Settings, root string, in hookio.Input, full string, 
 	}
 	spelled := fsio.SpelledPath(value, in.Cwd)
 	parent := fsio.ParentResolved(spelled)
-	for _, path := range pyfmt.NonEmpty([]string{full, spelled, parent}, pyfmt.DropRepeats) {
+	for _, path := range textutil.NonEmpty([]string{full, spelled, parent}, textutil.DropRepeats) {
 		at, ok := flow.Locate(conf, root, path)
 		if !ok {
 			continue

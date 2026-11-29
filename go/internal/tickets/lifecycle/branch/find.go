@@ -10,10 +10,11 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -59,12 +60,12 @@ func linkOf(t *ticket.Ticket) ticketLink {
 	return ticketLink{t.ID, t.State, t.State != place.Todo, t.Title, t.Issue}
 }
 
-func (t ticketLink) json() *pyjson.Object {
+func (t ticketLink) json() *jsonobj.Object {
 	var issue any
 	if t.issue != 0 {
 		issue = t.issue
 	}
-	return pyjson.NewObject("ticket", t.ticket, "state", string(t.state), "approved", t.approved, "title", t.title, "issue", issue)
+	return jsonobj.NewObject("ticket", t.ticket, "state", string(t.state), "approved", t.approved, "title", t.title, "issue", issue)
 }
 
 func (t ticketLink) label() string { return t.ticket + "(" + string(t.state) + ")" }
@@ -74,7 +75,7 @@ type candidate struct {
 	branch        string
 	local, origin bool
 	sources       []source
-	mrs           []*pyjson.Object
+	mrs           []*jsonobj.Object
 	worktrees     []string
 	tickets       []ticketLink
 }
@@ -85,7 +86,7 @@ func (c *candidate) addSource(s source) {
 	}
 }
 
-func (c *candidate) json() *pyjson.Object {
+func (c *candidate) json() *jsonobj.Object {
 	sources := []any{}
 	for _, s := range c.sources {
 		sources = append(sources, string(s))
@@ -102,7 +103,7 @@ func (c *candidate) json() *pyjson.Object {
 	for _, t := range c.tickets {
 		tickets = append(tickets, t.json())
 	}
-	return pyjson.NewObject("branch", c.branch, "local", c.local, "origin", c.origin, "sources", sources, "mrs", mrs,
+	return jsonobj.NewObject("branch", c.branch, "local", c.local, "origin", c.origin, "sources", sources, "mrs", mrs,
 		"worktrees", worktrees, "tickets", tickets)
 }
 
@@ -110,11 +111,11 @@ func (c *candidate) json() *pyjson.Object {
 type host struct {
 	checked            bool
 	reason, name, repo string
-	mrs                []*pyjson.Object
+	mrs                []*jsonobj.Object
 }
 
-func (h host) json() *pyjson.Object {
-	return pyjson.NewObject("checked", h.checked, "reason", h.reason, "name", h.name, "repo", h.repo)
+func (h host) json() *jsonobj.Object {
+	return jsonobj.NewObject("checked", h.checked, "reason", h.reason, "name", h.name, "repo", h.repo)
 }
 
 // clean はホストから来た表記を、改行や制御文字で行を割らせない形にする。
@@ -129,7 +130,7 @@ func clean(value any, limit int) string {
 		}
 		return r
 	}, text)
-	return pyfmt.Head(ospath.Strip(text), limit)
+	return textutil.Head(ospath.Strip(text), limit)
 }
 
 // namesNumber はブランチ名が番号を含むか。ccnavi の命名 `<先頭の語>-<番号>-<slug>` に合う名前は 2 つ目の番号だけで
@@ -137,7 +138,7 @@ func clean(value any, limit int) string {
 // `claude/tender-volta-qmy99q` の乱数や `i152` を候補にしない。手元のブランチと、GitHub の PR の元ブランチ
 // （relatedPulls）が同じ規則で選ばれる。
 func namesNumber(name string, number int, prefixes []string) bool {
-	if ident, ok := ids.IdentifierNumber(pyfmt.Casefold(name), prefixes); ok {
+	if ident, ok := ids.IdentifierNumber(textutil.Casefold(name), prefixes); ok {
 		return ident == number
 	}
 	want := strconv.Itoa(number)
@@ -267,7 +268,7 @@ type found struct {
 	issueTickets   []ticketLink
 }
 
-func (f *found) json() *pyjson.Object {
+func (f *found) json() *jsonobj.Object {
 	candidates := []any{}
 	for _, c := range f.candidates {
 		candidates = append(candidates, c.json())
@@ -276,8 +277,8 @@ func (f *found) json() *pyjson.Object {
 	for _, t := range f.issueTickets {
 		tickets = append(tickets, t.json())
 	}
-	return pyjson.NewObject("kind", string(f.kind), "number", f.number,
-		"repo", pyjson.NewObject("project", f.project, "root", f.repoRoot),
+	return jsonobj.NewObject("kind", string(f.kind), "number", f.number,
+		"repo", jsonobj.NewObject("project", f.project, "root", f.repoRoot),
 		"host", f.host.json(), "tickets_checked", f.ticketsChecked, "candidates", candidates, "issue_tickets", tickets)
 }
 
@@ -484,11 +485,11 @@ func numberText(s string) bool {
 // Report は `ccnavi branches <issue|mr> <番号> [<渡し方> <引数>...]`（ホストの結果の渡し方は Source）。0 は出した、1 は引数か場所の誤り。
 func Report(stdout, stderr io.Writer, conf *config.Settings, root, cwd, kind, number string, from Source, asJSON bool) int {
 	if Kind(kind) != issue && Kind(kind) != mr {
-		fmt.Fprintf(stderr, "ccnavi: branches の種類は issue か mr（%s は違う）\n", pyfmt.Repr(kind))
+		fmt.Fprintf(stderr, "ccnavi: branches の種類は issue か mr（%s は違う）\n", untyped.Show(kind))
 		return 1
 	}
 	if !numberText(number) {
-		fmt.Fprintf(stderr, "ccnavi: branches の番号 %s は正の整数ではない\n", pyfmt.Repr(number))
+		fmt.Fprintf(stderr, "ccnavi: branches の番号 %s は正の整数ではない\n", untyped.Show(number))
 		return 1
 	}
 	n, _ := strconv.Atoi(number)
@@ -498,7 +499,7 @@ func Report(stdout, stderr io.Writer, conf *config.Settings, root, cwd, kind, nu
 		return 1
 	}
 	if asJSON {
-		text, err := pyjson.Dumps(data.json(), pyjson.Options{RawUnicode: true})
+		text, err := jsonobj.Dumps(data.json(), jsonobj.Options{})
 		if err != nil {
 			fmt.Fprintf(stderr, "ccnavi: %s\n", err)
 			return 1

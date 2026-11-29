@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 const (
@@ -85,15 +85,15 @@ func scan(lines [][]byte) (string, bool) {
 }
 
 // parseLine は JSON の 1 行。JSON として読めなければ false、読めたがオブジェクトでなければ nil。
-func parseLine(raw []byte) (*pyjson.Object, bool) {
+func parseLine(raw []byte) (*jsonobj.Object, bool) {
 	text, err := fsio.Decode(raw, fsio.Strict)
 	if err != nil {
 		return nil, false
 	}
-	v, err := pyjson.Loads(text)
+	v, err := jsonobj.Loads(text)
 	if err != nil {
 		return nil, false
 	}
-	row, _ := v.(*pyjson.Object)
+	row, _ := v.(*jsonobj.Object)
 	return row, true
 }

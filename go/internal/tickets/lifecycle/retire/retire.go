@@ -11,8 +11,8 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -111,17 +111,17 @@ func judgeChild(repo string, c child, reference string, confirmed bool, tool str
 	}
 	mergedHead := git.Commit(repo, c.mergedSHA, git.Options{})
 	if mergedHead == "" {
-		return keep(repo, name, "合流した先頭 "+pyfmt.Head(c.mergedSHA, git.ShortSHA)+" が手元に無い")
+		return keep(repo, name, "合流した先頭 "+textutil.Head(c.mergedSHA, git.ShortSHA)+" が手元に無い")
 	}
 	if tip != mergedHead {
-		return keep(repo, name, "ブランチの先頭 "+pyfmt.Head(tip, git.ShortSHA)+" が、合流した先頭 "+pyfmt.Head(mergedHead, git.ShortSHA)+
+		return keep(repo, name, "ブランチの先頭 "+textutil.Head(tip, git.ShortSHA)+" が、合流した先頭 "+textutil.Head(mergedHead, git.ShortSHA)+
 			" と違う（合流のあとに進んでいる）")
 	}
 	if base == "" {
 		return keep(repo, name, "push 済みの親の先頭を読めず、合流した先頭が含まれるか確かめられない")
 	}
 	if !git.IsAncestor(repo, mergedHead, base, git.Options{}).OK() {
-		return keep(repo, name, "合流した先頭 "+pyfmt.Head(mergedHead, git.ShortSHA)+" が push 済みの親に含まれない")
+		return keep(repo, name, "合流した先頭 "+textutil.Head(mergedHead, git.ShortSHA)+" が push 済みの親に含まれない")
 	}
 	return dropBranch(repo, name, tip, "合流済み")
 }
@@ -133,7 +133,7 @@ func dropBranch(repo, name, tip, why string) outcome {
 	if failed := deleteBranch(repo, name); failed != "" {
 		return keep(repo, name, "git branch -D が失敗した（"+failed+"）")
 	}
-	return outcome{deleted, "ブランチ " + name + " を削除しました（" + why + "。先頭 " + pyfmt.Head(tip, git.ShortSHA) + "）"}
+	return outcome{deleted, "ブランチ " + name + " を削除しました（" + why + "。先頭 " + textutil.Head(tip, git.ShortSHA) + "）"}
 }
 
 // ---- ready の後（片付け 1）
@@ -364,15 +364,15 @@ func mergedBlocker(repo, branch, tip, headSHA string) string {
 		return "push 済みの先頭（origin/" + branch + "）が手元に無く、未 push のコミットが無いか確かめられない"
 	}
 	if !git.IsAncestor(repo, tip, pushed, git.Options{}).OK() {
-		return "手元の先頭 " + pyfmt.Head(tip, git.ShortSHA) + " が、push 済みの先頭（origin/" + branch + "）" + pyfmt.Head(pushed, git.ShortSHA) +
+		return "手元の先頭 " + textutil.Head(tip, git.ShortSHA) + " が、push 済みの先頭（origin/" + branch + "）" + textutil.Head(pushed, git.ShortSHA) +
 			" に含まれない（未 push のコミットがある）"
 	}
 	mergedHead := git.Commit(repo, headSHA, git.Options{})
 	if mergedHead == "" {
-		return "マージされた MR の先頭 " + pyfmt.Head(headSHA, git.ShortSHA) + " が手元に無く、含まれるか確かめられない"
+		return "マージされた MR の先頭 " + textutil.Head(headSHA, git.ShortSHA) + " が手元に無く、含まれるか確かめられない"
 	}
 	if !git.IsAncestor(repo, tip, mergedHead, git.Options{}).OK() {
-		return "手元の先頭 " + pyfmt.Head(tip, git.ShortSHA) + " が、マージされた MR の先頭 " + pyfmt.Head(mergedHead, git.ShortSHA) +
+		return "手元の先頭 " + textutil.Head(tip, git.ShortSHA) + " が、マージされた MR の先頭 " + textutil.Head(mergedHead, git.ShortSHA) +
 			" に含まれない（未 push のコミットがある）"
 	}
 	return ""

@@ -12,10 +12,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/records/diaglog"
 	"ccnavi/internal/records/reads"
 	"ccnavi/internal/records/stopreview"
@@ -322,13 +322,13 @@ func countOps(stateDir string) int {
 }
 
 // allSent は段階がすべて送り終えたか（終わった記録はその操作が自分で消す）。段階が無い・形が違う記録は未完了として数える。
-func allSent(data *pyjson.Object) bool {
+func allSent(data *jsonobj.Object) bool {
 	stages, ok := data.Value("stages").([]any)
 	if !ok {
 		return false
 	}
 	for _, s := range stages {
-		stage, ok := s.(*pyjson.Object)
+		stage, ok := s.(*jsonobj.Object)
 		if !ok || stage.Value("state") != stateSent {
 			return false
 		}

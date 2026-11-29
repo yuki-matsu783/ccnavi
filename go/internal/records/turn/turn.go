@@ -7,8 +7,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // 置き場のファイル名の先頭。後始末（prune）が名前からセッションを読むので、形を変えるときは揃えて直す。
@@ -36,7 +36,7 @@ func Begin(state, session string, now time.Time) {
 	if state == "" || session == "" {
 		return
 	}
-	fsio.WriteJSON(path(state, TurnPrefix, session), pyjson.NewObject("session", session, "since", fsio.UnixSeconds(now)))
+	fsio.WriteJSON(path(state, TurnPrefix, session), jsonobj.NewObject("session", session, "since", fsio.UnixSeconds(now)))
 }
 
 // Touch は印があるときだけ更新時刻を新しくする。無い印は作らない。
@@ -88,11 +88,11 @@ func Active(state string, now time.Time) []Ongoing {
 			continue
 		}
 		data, err := fsio.ReadJSON(file)
-		obj, ok := data.(*pyjson.Object)
+		obj, ok := data.(*jsonobj.Object)
 		if err != nil || !ok {
 			continue
 		}
-		since, ok := pyjson.Number(obj.Value("since"), pyjson.BoolsRejected)
+		since, ok := jsonobj.Number(obj.Value("since"), jsonobj.BoolsRejected)
 		if !ok {
 			continue
 		}

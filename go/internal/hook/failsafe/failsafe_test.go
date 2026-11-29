@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -143,7 +143,7 @@ func workspace(t *testing.T) string {
 }
 
 func input(k fsCase, root string) hookio.Input {
-	in := hookio.Input{Event: hookio.PreToolUse, ToolName: k.Tool, ToolInput: pyjson.NewObject()}
+	in := hookio.Input{Event: hookio.PreToolUse, ToolName: k.Tool, ToolInput: jsonobj.NewObject()}
 	for key, v := range k.Input {
 		in.ToolInput.Set(key, v)
 	}
@@ -182,7 +182,7 @@ func TestOmittedSearchPlaceInsideGit(t *testing.T) {
 	root := workspace(t)
 	t.Chdir(filepath.Join(root, ".git"))
 	for _, tool := range []string{config.ToolGrep, config.ToolGlob} {
-		in := hookio.Input{Event: hookio.PreToolUse, ToolName: tool, ToolInput: pyjson.NewObject("pattern", "x")}
+		in := hookio.Input{Event: hookio.PreToolUse, ToolName: tool, ToolInput: jsonobj.NewObject("pattern", "x")}
 		if IsSafe(in, root) {
 			t.Errorf("%s: .git の中の省略を通した", tool)
 		}

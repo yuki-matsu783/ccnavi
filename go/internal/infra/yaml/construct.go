@@ -1,6 +1,7 @@
 package yaml
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -10,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 組み立ての途中の失敗に添える、Python の例外の名前。
@@ -159,7 +160,7 @@ func (c *constructor) object(n *node) (any, error) {
 		data = box
 		c.later(func() (err error) { box.items, err = c.pairs(n); return })
 	default:
-		err = constructorError("", nil, "could not determine a constructor for the tag "+pyfmt.Quote(n.tag), n.start)
+		err = constructorError("", nil, "could not determine a constructor for the tag "+untyped.Quote(n.tag), n.start)
 	}
 	if err != nil {
 		return nil, err
@@ -319,7 +320,7 @@ func (c *constructor) boolean(n *node) (any, error) {
 	}
 	b, ok := boolWords[strings.ToLower(value)]
 	if !ok {
-		return nil, buildError(excKey, pyfmt.Quote(strings.ToLower(value)))
+		return nil, buildError(excKey, untyped.Quote(strings.ToLower(value)))
 	}
 	return b, nil
 }
@@ -397,20 +398,20 @@ func intValue(n *big.Int) any {
 	return n
 }
 
-// pyInt は Python の int(text, base)。読めなければ素の ValueError を包んだエラー。
+// pyInt は base 進の整数（符号は呼び手が外してある）。読めなければエラー。
 func pyInt(text string, base int) (*big.Int, error) {
-	n, err := pyfmt.ParseBigInt(text, base)
-	if err != nil {
-		return nil, buildError(excValue, err.Error())
+	n, ok := new(big.Int).SetString(text, base)
+	if !ok || text == "" || text[0] == '+' || text[0] == '-' {
+		return nil, buildError(excValue, fmt.Sprintf("invalid literal for int() with base %d: %s", base, untyped.Quote(text)))
 	}
 	return n, nil
 }
 
-// pyFloat は Python の float(text)。桁あふれは Python と同じく inf になる。
+// pyFloat は 小数。桁あふれは inf になる。
 func pyFloat(text string) (float64, error) {
-	f, err := pyfmt.ParseFloat(text)
-	if err != nil {
-		return 0, buildError(excValue, err.Error())
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return 0, buildError(excValue, "could not convert string to float: "+untyped.Quote(text))
 	}
 	return f, nil
 }

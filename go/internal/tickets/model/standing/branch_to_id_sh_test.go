@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -13,7 +13,7 @@ import (
 // ccnavi-fetch.sh の親のワークツリーの選び方もこれを使う）。
 func TestHeadBranchDoesNotMatchAnNFDBranch(t *testing.T) {
 	nfc := "feature/が"
-	nfd := pyfmt.NFD(nfc)
+	nfd := textutil.NFD(nfc)
 	root := testkit.GitRoot(t)
 	tree := filepath.Join(root, "wt")
 	testkit.Git(t, root, "init", "-q", tree)

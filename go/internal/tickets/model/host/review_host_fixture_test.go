@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // scenes は Chrome 拡張と sh が共有するホストの応答の見本の置き場（リポジトリのルートから）。
@@ -40,7 +40,7 @@ func TestHostFixtureConclusions(t *testing.T) {
 				poster := ""
 				if kind == GitLab {
 					// GitLab は依頼を投稿したアカウントの ccnavi の依頼のスレッドを数えない
-					poster = readJSON(t, file("scene.json")...).(*pyjson.Object).String("poster")
+					poster = readJSON(t, file("scene.json")...).(*jsonobj.Object).String("poster")
 				}
 				got := conclude(ResultOf(readJSON(t, file("expected.json")...)), poster)
 				path := filepath.Join(append([]string{repoRoot}, file("conclusion.json")...)...)

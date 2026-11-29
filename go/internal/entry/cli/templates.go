@@ -8,9 +8,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -193,7 +193,7 @@ func layerNames(conf *config.Settings, root string) []string {
 }
 
 func unknownLayer(layer string, known []string) string {
-	return "設定 " + pyfmt.Repr(layer) + " はありません（" + strings.Join(known, " / ") + "）"
+	return "設定 " + untyped.Show(layer) + " はありません（" + strings.Join(known, " / ") + "）"
 }
 
 // label は深刻度の欄（幅をそろえる）。
@@ -210,24 +210,24 @@ func label(severity string) string {
 }
 
 // JSON の答えの欄を読む小さな道具（答えは templates の JSON をそのまま描く）。
-func jstr(o *pyjson.Object, key string) string { return pyfmt.Str(o.Value(key)) }
-func jtrue(o *pyjson.Object, key string) bool  { return pyfmt.Truthy(o.Value(key)) }
-func jobj(o *pyjson.Object, key string) *pyjson.Object {
-	v, _ := o.Value(key).(*pyjson.Object)
+func jstr(o *jsonobj.Object, key string) string { return untyped.Text(o.Value(key)) }
+func jtrue(o *jsonobj.Object, key string) bool  { return untyped.Present(o.Value(key)) }
+func jobj(o *jsonobj.Object, key string) *jsonobj.Object {
+	v, _ := o.Value(key).(*jsonobj.Object)
 	return v
 }
-func jlist(o *pyjson.Object, key string) []*pyjson.Object {
+func jlist(o *jsonobj.Object, key string) []*jsonobj.Object {
 	list, _ := o.Value(key).([]any)
-	out := make([]*pyjson.Object, 0, len(list))
+	out := make([]*jsonobj.Object, 0, len(list))
 	for _, v := range list {
-		if obj, ok := v.(*pyjson.Object); ok {
+		if obj, ok := v.(*jsonobj.Object); ok {
 			out = append(out, obj)
 		}
 	}
 	return out
 }
 
-func writeProblems(w io.Writer, prefix string, o *pyjson.Object) {
+func writeProblems(w io.Writer, prefix string, o *jsonobj.Object) {
 	for _, said := range jlist(o, "problems") {
 		fmt.Fprintf(w, "  %s %s%s\n", label(jstr(said, "severity")), prefix, jstr(said, "detail"))
 	}
@@ -250,7 +250,7 @@ func checkTemplateFile(stdout io.Writer, conf *config.Settings, root, path, laye
 	return config.ExitOK
 }
 
-func listTemplates(w io.Writer, answer *pyjson.Object, layer string, filtered bool, drafted int) {
+func listTemplates(w io.Writer, answer *jsonobj.Object, layer string, filtered bool, drafted int) {
 	rows := jlist(answer, "templates")
 	fmt.Fprintf(w, "ccnavi: テンプレート（共通 + %s）\n", layer)
 	if len(rows) == 0 {
@@ -329,7 +329,7 @@ func showTemplate(stdout, stderr io.Writer, conf *config.Settings, root string, 
 	entry := scanned.Find(layer, name)
 	if entry == nil {
 		return failAnswer(stdout, stderr, asJSON, templates.JSONVersion,
-			"テンプレート "+pyfmt.Repr(name)+" はありません（共通 + "+layer+"）")
+			"テンプレート "+untyped.Show(name)+" はありません（共通 + "+layer+"）")
 	}
 	if entry.Layer == config.LayerCommon {
 		entry = templates.Recheck(entry, templates.TypesFor(conf, root, layer), &scanned.Catalog)
@@ -338,7 +338,7 @@ func showTemplate(stdout, stderr io.Writer, conf *config.Settings, root string, 
 	row := templates.EntryJSON(entry)
 	text, _ := fsio.DecodeBytes(yaml.TrimBOM(entry.Raw), fsio.Replace)
 	if asJSON {
-		writeAnswer(stdout, pyjson.NewObject("version", templates.JSONVersion, "root", root, "layer", layer,
+		writeAnswer(stdout, jsonobj.NewObject("version", templates.JSONVersion, "root", root, "layer", layer,
 			"template", row.With("text", text)))
 		return config.ExitOK
 	}
@@ -369,7 +369,7 @@ func showTemplate(stdout, stderr io.Writer, conf *config.Settings, root string, 
 			if after, _ := item.Value("after").([]any); len(after) > 0 {
 				nums := make([]string, len(after))
 				for i, n := range after {
-					nums[i] = pyfmt.Str(n)
+					nums[i] = untyped.Text(n)
 				}
 				extra = append(extra, "after "+strings.Join(nums, ", "))
 			}

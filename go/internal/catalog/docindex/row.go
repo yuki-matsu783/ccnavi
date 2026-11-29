@@ -1,7 +1,7 @@
 package docindex
 
 import (
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // 索引の 1 行のキー。
@@ -20,14 +20,14 @@ const rootDirectory = "."
 
 // Row は索引の 1 行。読み直した行は 4 つのキーをこの順に持つ。使い回した行は、ccnavi-index.jsonl に書かれたままの
 // 形（キーの順・余分なキー）を保つ。書き戻すときに中身を変えないため。
-type Row struct{ obj *pyjson.Object }
+type Row struct{ obj *jsonobj.Object }
 
-func newRow(conceptID, directory string, front *pyjson.Object, mtime string) Row {
+func newRow(conceptID, directory string, front *jsonobj.Object, mtime string) Row {
 	var fm any
 	if front != nil {
 		fm = front
 	}
-	return Row{pyjson.NewObject(keyConceptID, conceptID, keyDirectory, directory, keyFrontmatter, fm, keyMtime, mtime)}
+	return Row{jsonobj.NewObject(keyConceptID, conceptID, keyDirectory, directory, keyFrontmatter, fm, keyMtime, mtime)}
 }
 
 // ConceptID はツリーのルート（合わせた索引ではワークスペースルート）からの相対パスから `.md` を除いたもの。
@@ -40,13 +40,13 @@ func (r Row) directory() string { return r.obj.String(keyDirectory) }
 func (r Row) Mtime() string { return r.obj.String(keyMtime) }
 
 // Front は frontmatter。無い・読めなかったなら nil。
-func (r Row) Front() *pyjson.Object {
-	front, _ := r.obj.Value(keyFrontmatter).(*pyjson.Object)
+func (r Row) Front() *jsonobj.Object {
+	front, _ := r.obj.Value(keyFrontmatter).(*jsonobj.Object)
 	return front
 }
 
 // JSON は出力に書く形。呼び手は書き換えない。
-func (r Row) JSON() *pyjson.Object { return r.obj }
+func (r Row) JSON() *jsonobj.Object { return r.obj }
 
 // Line は ccnavi-index.jsonl と `--format jsonl` の 1 行（改行なし）。
 func (r Row) Line() string {
@@ -67,15 +67,15 @@ func (r Row) Prefixed(prefix string) Row {
 	return Row{r.obj.With(keyConceptID, JoinRel(prefix, r.ConceptID()), keyDirectory, directory)}
 }
 
-// compactOptions は json.dumps(v, ensure_ascii=False, separators=(",", ":"))。
-var compactOptions = pyjson.Options{RawUnicode: true, Compact: true}
+// compactOptions は詰めた JSON（既定の出力）。
+var compactOptions = jsonobj.Options{}
 
 // Compact は索引の行と、frontmatter の入れ子の値を比べる・出す形（詰めた JSON）。
-func Compact(v any) (string, error) { return pyjson.Dumps(v, compactOptions) }
+func Compact(v any) (string, error) { return jsonobj.Dumps(v, compactOptions) }
 
 // validRow は ccnavi が書いた形の 1 行か。
 func validRow(v any) (Row, bool) {
-	obj, ok := v.(*pyjson.Object)
+	obj, ok := v.(*jsonobj.Object)
 	if !ok {
 		return Row{}, false
 	}
@@ -90,7 +90,7 @@ func validRow(v any) (Row, bool) {
 		}
 	}
 	switch obj.Value(keyFrontmatter).(type) {
-	case nil, *pyjson.Object:
+	case nil, *jsonobj.Object:
 	default:
 		return Row{}, false
 	}

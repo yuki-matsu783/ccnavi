@@ -3,12 +3,13 @@ package guard
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
@@ -42,11 +43,11 @@ const (
 // C:\Git\git.exe はシェルが `\` を外して C:Gitgit.exe と読むので、ドライブ名で始まり git で終わる語も止める。
 const (
 	separator = `[\x00\n;&|({` + "`" + `!]`
-	keyword   = `(?:then|do|else|elif|if|while|until|time)\s++`
+	keyword   = `(?:then|do|else|elif|if|while|until|time)\s+`
 	pathChar  = `[^\s\x00\\/;&|({` + "`" + `!]`
 	// rawGitRegex は生の git の式。
-	rawGitRegex = `(?:^|` + separator + `)\s*+(?:` + keyword + `)*+` +
-		`(?:(?:` + pathChar + `*+[\\/])*+|[a-z]:` + pathChar + `*?)git(?:\.exe)?\s`
+	rawGitRegex = `(?:^|` + separator + `)\s*(?:` + keyword + `)*` +
+		`(?:(?:` + pathChar + `*[\\/])*|[a-z]:` + pathChar + `*?)git(?:\.exe)?\s`
 )
 
 // placeRegex は置き場のパスに当たる式。プロジェクトの名前を挟んだ形（wip/<name>/proposals）にも当たる。
@@ -54,13 +55,13 @@ func placeRegex(rel string) string {
 	var parts []string
 	for _, p := range strings.Split(rel, "/") {
 		if p != "" {
-			parts = append(parts, pyre.Escape(p))
+			parts = append(parts, regexp.QuoteMeta(p))
 		}
 	}
 	if len(parts) < 2 {
-		return optionalProjectInDir + strings.Join(parts, pyre.AnySeparator)
+		return optionalProjectInDir + strings.Join(parts, pathmatch.AnySeparator)
 	}
-	return parts[0] + pyre.AnySeparator + optionalProjectInDir + strings.Join(parts[1:], pyre.AnySeparator)
+	return parts[0] + pathmatch.AnySeparator + optionalProjectInDir + strings.Join(parts[1:], pathmatch.AnySeparator)
 }
 
 func guardedStates() string {
@@ -78,7 +79,7 @@ func stateDirRegex(ticketsRel string) string {
 
 // rule は組み込みの deny 1 本。大文字小文字はどの機械でも区別しない（DONE/ も同じ場所。大文字で書く正当な用事は無い）。
 func rule(id, match, regex, root string, text rules.TextRef) (*rules.Rule, error) {
-	compiled, err := pyre.Compile(regex, pyre.IgnoreCase)
+	compiled, err := regexp.Compile("(?i)" + regex)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", id, err)
 	}
@@ -183,8 +184,8 @@ func ProposeNotice(stderr io.Writer, conf *config.Settings, root string, in hook
 	}
 	// ワークスペースの中に限る。ツリーはどれもルートの下なので、正しい置き場は全部入り、外は入らない。
 	pattern := `^` + rules.RootPattern(root) + `[\\/][^\x00]*` + placeRegex(conf.Tickets) + `[\\/]` + string(place.Todo) + `[\\/]`
-	here, err := pyre.Compile(pattern, pyre.IgnoreCase)
-	if err != nil || !here.Search(subject) {
+	here, err := regexp.Compile("(?i)" + pattern)
+	if err != nil || !here.MatchString(subject) {
 		return ""
 	}
 	return ctxfile.DeliverOnce(stderr, conf.State, in, ctxfile.Once{ID: proposeRuleID, Text: proposeText(conf.Tickets)})

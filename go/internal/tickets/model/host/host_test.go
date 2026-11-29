@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 var repoRoot = filepath.Join("..", "..", "..", "..", "..")
@@ -18,7 +18,7 @@ func readJSON(t *testing.T, parts ...string) any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := pyjson.Loads(string(raw))
+	data, err := jsonobj.Loads(string(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,14 +27,14 @@ func readJSON(t *testing.T, parts ...string) any {
 
 // sh と同じ表で、分類と接続先を突き合わせる。
 func TestHostKindsTable(t *testing.T) {
-	table := readJSON(t, "tests", "fixtures", "host-kinds.json").(*pyjson.Object)
+	table := readJSON(t, "tests", "fixtures", "host-kinds.json").(*jsonobj.Object)
 	cases, _ := table.Value("cases").([]any)
 	more, _ := table.Value("sh_go_cases").([]any)
 	if len(cases) == 0 || len(more) == 0 {
 		t.Fatal("表が空")
 	}
 	for _, raw := range append(cases, more...) {
-		c := raw.(*pyjson.Object)
+		c := raw.(*jsonobj.Object)
 		origin := c.String("origin")
 		got := classify(origin)
 		if string(got.kind) != c.String("kind") || got.host != c.String("host") || got.path != c.String("path") ||
@@ -53,7 +53,7 @@ func TestHostKindsTable(t *testing.T) {
 
 // sh が読めない（ccnavi_host_parse が 0 以外で返す）表記は、実行ファイルも読めない。
 func TestHostKindsUnreadable(t *testing.T) {
-	table := readJSON(t, "tests", "fixtures", "host-kinds.json").(*pyjson.Object)
+	table := readJSON(t, "tests", "fixtures", "host-kinds.json").(*jsonobj.Object)
 	bad, _ := table.Value("unreadable").([]any)
 	if len(bad) == 0 {
 		t.Fatal("表が空")
@@ -151,7 +151,7 @@ func TestAcceptPlanRoundTrip(t *testing.T) {
 		t.Fatal(failed)
 	}
 	raw, _ := os.ReadFile(path)
-	want := `{"version": 1, "digest": "d", "op": "op1", "threads": [{"id": "PRRT_kw1", "key": "u#1", "reply": "<!-- ccnavi:accept -->\nccnavi: 期限ので、この指摘は対応せず、受け入れて進める。\nこのスレッドは解決済みにする。\n"}, {"id": "ab12", "key": "ab12", "reply": "r"}]}` + "\n"
+	want := `{"version":1,"digest":"d","op":"op1","threads":[{"id":"PRRT_kw1","key":"u#1","reply":"<!-- ccnavi:accept -->\nccnavi: 期限ので、この指摘は対応せず、受け入れて進める。\nこのスレッドは解決済みにする。\n"},{"id":"ab12","key":"ab12","reply":"r"}]}` + "\n"
 	if string(raw) != want {
 		t.Errorf("計画の形:\n%s", raw)
 	}
@@ -183,10 +183,10 @@ func TestLoadResultErrors(t *testing.T) {
 	if got := ResultOf([]any{}).Error; got != msgNotMap {
 		t.Errorf("マップでない: %q", got)
 	}
-	if got := ResultOf(pyjson.NewObject("error", "boom")).Error; got != "boom" {
+	if got := ResultOf(jsonobj.NewObject("error", "boom")).Error; got != "boom" {
 		t.Errorf("error の欄: %q", got)
 	}
-	r := ResultOf(pyjson.NewObject("host", "gitlab", "mr", pyjson.NewObject("number", "7", "draft", "yes")))
+	r := ResultOf(jsonobj.NewObject("host", "gitlab", "mr", jsonobj.NewObject("number", 7, "draft", "yes")))
 	if r.MR == nil || r.MR.Number != 7 || r.MR.Draft != nil {
 		t.Errorf("mr: %+v", r.MR)
 	}
@@ -196,9 +196,9 @@ func TestLoadResultErrors(t *testing.T) {
 
 const poster = "201"
 
-func scene(t *testing.T, name string) *pyjson.Object {
+func scene(t *testing.T, name string) *jsonobj.Object {
 	t.Helper()
-	return readJSON(t, "extensions", "chrome", "ccnavi-approval", "test", "fixtures", "host", "gitlab", name, "expected.json").(*pyjson.Object)
+	return readJSON(t, "extensions", "chrome", "ccnavi-approval", "test", "fixtures", "host", "gitlab", name, "expected.json").(*jsonobj.Object)
 }
 
 func byPrefix(r Result) map[string]Thread {
@@ -209,7 +209,7 @@ func byPrefix(r Result) map[string]Thread {
 	return out
 }
 
-func openIDs(r Result, ledger []*pyjson.Object) []string {
+func openIDs(r Result, ledger []*jsonobj.Object) []string {
 	var out []string
 	for _, th := range Unresolved(r.Threads, r.Host, poster, ledger) {
 		out = append(out, th.ID[:2])
@@ -247,7 +247,7 @@ func TestRepliesToTheRequestAreCounted(t *testing.T) {
 	// own が真偽でなければ目印と書き手で見る
 	copied := scene(t, "replies")
 	for _, raw := range copied.Value("threads").([]any) {
-		item := raw.(*pyjson.Object)
+		item := raw.(*jsonobj.Object)
 		if id := item.String("id"); strings.HasPrefix(id, "d0") || strings.HasPrefix(id, "e0") {
 			item.Set("own", "true")
 		}
@@ -269,13 +269,13 @@ func TestRepliesToTheRequestAreCounted(t *testing.T) {
 }
 
 func TestOwnTakesOnlyJSONBooleans(t *testing.T) {
-	for _, v := range []any{"true", "false", 1, 0, nil, []any{}, pyjson.NewObject(), "yes"} {
-		r := ResultOf(pyjson.NewObject("threads", []any{pyjson.NewObject("id", "x", "own", v)}))
+	for _, v := range []any{"true", "false", 1, 0, nil, []any{}, jsonobj.NewObject(), "yes"} {
+		r := ResultOf(jsonobj.NewObject("threads", []any{jsonobj.NewObject("id", "x", "own", v)}))
 		if r.Threads[0].own != nil {
 			t.Errorf("own=%v が読まれた", v)
 		}
 	}
-	r := ResultOf(pyjson.NewObject("threads", []any{pyjson.NewObject("id", "x", "own", false)}))
+	r := ResultOf(jsonobj.NewObject("threads", []any{jsonobj.NewObject("id", "x", "own", false)}))
 	if r.Threads[0].own == nil || *r.Threads[0].own {
 		t.Error("own=false が読めない")
 	}
@@ -311,12 +311,12 @@ func TestCcnaviPost(t *testing.T) {
 func TestLedgerComparesTheLastNonSystemComment(t *testing.T) {
 	result := ResultOf(scene(t, "replies"))
 	h3 := byPrefix(result)["h3"]
-	entry := pyjson.NewObject("key", ThreadKey(h3), "version", ThreadVersion(h3), "last_comment_id", "5317")
-	if !acceptedByLedger(h3, []*pyjson.Object{entry}) {
+	entry := jsonobj.NewObject("key", ThreadKey(h3), "version", ThreadVersion(h3), "last_comment_id", "5317")
+	if !acceptedByLedger(h3, []*jsonobj.Object{entry}) {
 		t.Error("受け入れ済みにならない")
 	}
 	stale := entry.With("last_comment_id", "5318")
-	if acceptedByLedger(h3, []*pyjson.Object{stale}) || !slices.Contains(openIDs(result, []*pyjson.Object{stale}), "h3") {
+	if acceptedByLedger(h3, []*jsonobj.Object{stale}) || !slices.Contains(openIDs(result, []*jsonobj.Object{stale}), "h3") {
 		t.Error("最後のコメントが違う項目で受け入れ済みになった")
 	}
 	// 後から付いた返信は版を変えないが、台帳の判定では再提起になる
@@ -328,8 +328,8 @@ func TestLedgerComparesTheLastNonSystemComment(t *testing.T) {
 	if ThreadVersion(shown) != ThreadVersion(later) || ThreadVersion(shown) == ThreadVersion(edited) {
 		t.Error("版の入力が違う")
 	}
-	e := pyjson.NewObject("key", ThreadKey(shown), "version", ThreadVersion(shown), "last_comment_id", "11")
-	if !acceptedByLedger(shown, []*pyjson.Object{e}) || acceptedByLedger(later, []*pyjson.Object{e}) {
+	e := jsonobj.NewObject("key", ThreadKey(shown), "version", ThreadVersion(shown), "last_comment_id", "11")
+	if !acceptedByLedger(shown, []*jsonobj.Object{e}) || acceptedByLedger(later, []*jsonobj.Object{e}) {
 		t.Error("台帳の再提起の判定が違う")
 	}
 }

@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/layer"
 	"ccnavi/internal/tickets/config/phases"
@@ -117,7 +117,7 @@ func factorValue(f *risk.Factor) any {
 // form はルールの書き方。書いた表記と翻訳後の式。when は書いた形も持つ（翻訳後の式が 1 本に定まらない）。
 type form struct {
 	kind, written, pattern string
-	when                   *pyjson.Object
+	when                   *jsonobj.Object
 }
 
 // ruleForm はルールの書き方。when の written は組み合わせ条件を 1 行にした形だけにする。kind が when を言うので、
@@ -125,7 +125,7 @@ type form struct {
 func ruleForm(r *rules.Rule) form {
 	pattern := ""
 	if r.Compiled != nil {
-		pattern = r.Compiled.Pattern()
+		pattern = rules.PatternText(r.Compiled)
 	}
 	if r.When != nil {
 		return form{kind: rules.WhenKey, written: r.When.Describe(), pattern: pattern, when: r.When.Written()}
@@ -137,7 +137,7 @@ func ruleForm(r *rules.Rule) form {
 }
 
 // put は書き方の欄を o の後ろに足す。
-func (f form) put(o *pyjson.Object) *pyjson.Object {
+func (f form) put(o *jsonobj.Object) *jsonobj.Object {
 	o.Set("kind", f.kind)
 	o.Set("written", f.written)
 	o.Set("pattern", f.pattern)

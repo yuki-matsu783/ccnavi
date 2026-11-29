@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -237,13 +237,13 @@ func toDiff(spec diffSpec) *Diff {
 	return d
 }
 
-func judgementsOf(t *testing.T, raw map[string]any) *pyjson.Object {
+func judgementsOf(t *testing.T, raw map[string]any) *jsonobj.Object {
 	text, _ := json.Marshal(raw)
-	v, err := pyjson.Loads(string(text))
+	v, err := jsonobj.Loads(string(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return v.(*pyjson.Object)
+	return v.(*jsonobj.Object)
 }
 
 func TestRiskMatchesGolden(t *testing.T) {
@@ -271,7 +271,7 @@ func TestRiskMatchesGolden(t *testing.T) {
 		d.markLayer("common", "")
 		diff := toDiff(c.Diff)
 		s := Evaluate(d, diff, "", "", nil, judgementsOf(t, c.Judgements))
-		record, err := pyjson.Dumps(s.Object(), pyjson.Options{})
+		record, err := jsonobj.Dumps(s.Object(), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}

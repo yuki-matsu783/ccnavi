@@ -145,13 +145,13 @@ func TestReportProjectFiles(t *testing.T) {
  "hooks": {"PostToolUse": [{"hooks": [{"type": "command", "command": "${CCNAVI_ENTRY_PATH}"}]}],
   "Stop": [{"hooks": [{"type": "agent", "prompt": "[ccnavi-stop-review] 判定する。とても長い prompt の残りの部分はここで切れる"},
    {"type": "agent", "prompt": "[ccnavi-stop-review] 2 本目"}, {"type": "agent", "prompt": "user own"}]}]}}`)
-	put(t, root, ".claude/settings.local.json", `{"env": {"CCNAVI_MODE": "enable", "CCNAVI_LOG_LEVEL": "debug", "CCNAVI_LEARNING": "x"}}`)
+	put(t, root, ".claude/settings.local.json", `{"env":{"CCNAVI_MODE":"enable","CCNAVI_LOG_LEVEL":"debug","CCNAVI_LEARNING":"x"}}`)
 	put(t, root, "bin/ccnavi", "#!/bin/sh\n")
 	put(t, root, ".ccnavi/scripts/ccnavi-common.sh", "CCNAVI_COMPAT=3\n")
 	put(t, root, ".ccnavi/CCNAVI.md", "# 決まり\n<!-- ccnavi:if no-such -->\nx\n<!-- ccnavi:endif -->\n{{unknown}}\n")
 	compare(t, "project-files", root, []reportRun{textRun, jsonRun}, nil)
 
-	put(t, root, ".claude/settings.json", `{"env": {"CCNAVI_MODE": "sideways"}`)
+	put(t, root, ".claude/settings.json", `{"env":{"CCNAVI_MODE":"sideways"}`)
 	put(t, root, ".claude/settings.local.json", "\ufeff{}")
 	put(t, root, ".ccnavi/scripts/ccnavi-common.sh", "# 版なし\n")
 	if err := os.Remove(filepath.Join(root, ".ccnavi", "CCNAVI.md")); err != nil {
@@ -182,7 +182,7 @@ func TestReportTickets(t *testing.T) {
 	put(t, todo, "broken.md", "---\nticket: 1\n---\n")
 	stray := testkit.Worktree(root, "stray")
 	put(t, stray, "wip/proposals/todo/feature-3-moved.md", testkit.ProposalParent("feature-3-moved", plan))
-	put(t, root, ".claude/settings.json", `{"hooks": {"PostToolUse": [{"hooks": [{"command": "ccnavi"}]}]}}`)
+	put(t, root, ".claude/settings.json", `{"hooks":{"PostToolUse":[{"hooks":[{"command":"ccnavi"}]}]}}`)
 	put(t, root, "logs/state/ops/0123456789abcdef0123456789abcdef.json", "{broken")
 	compare(t, "tickets", root, []reportRun{textRun, jsonRun}, [][2]string{{"feature-1-alpha", ""}, {"feature-1-alpha", "self"}, {"nope", "app"}, {"feature-9-gone", ""}})
 }

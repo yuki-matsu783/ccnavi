@@ -3,10 +3,11 @@ package stopreview
 import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"slices"
+	"strings"
 )
 
 // HookMark は登録した agent hook の prompt の先頭行（scripts/ccnavi-stop-review.sh と同じ）。
@@ -90,7 +91,7 @@ type Plan struct {
 // Setting は CCNAVI_STOP_REVIEW に全体のモードを掛けた実効値。既定と未知の値は dry-run。
 // 既定が dry-run で、読めない値を言わないので、enable に倒す selfguard.Resolve・config.ResolveMode とは分ける。
 func Setting(mode config.Mode, declared string) config.Mode {
-	value := config.Mode(pyfmt.Lower(ospath.Strip(declared)))
+	value := config.Mode(strings.ToLower(ospath.Strip(declared)))
 	if value != config.Disable && value != config.DryRun && value != config.Enable {
 		value = config.DryRun
 	}
@@ -160,16 +161,16 @@ func (s Store) ReadPlan(key string) (Plan, bool) {
 	return parsePlan(obj), true
 }
 
-func (p Plan) object() *pyjson.Object {
+func (p Plan) object() *jsonobj.Object {
 	proposals := make([]any, 0, len(p.Proposals))
 	for _, x := range p.Proposals {
 		proposals = append(proposals, x.object())
 	}
 	submitted := make([]any, 0, len(p.Submitted))
 	for _, x := range p.Submitted {
-		submitted = append(submitted, pyjson.NewObject("ident", x.Ident, "approved", x.Approved, "in_progress", x.InProgress))
+		submitted = append(submitted, jsonobj.NewObject("ident", x.Ident, "approved", x.Approved, "in_progress", x.InProgress))
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"is_candidate", p.IsCandidate,
 		"reason", string(p.Reason),
 		"final", string(p.Final),
@@ -189,8 +190,8 @@ func (p Plan) object() *pyjson.Object {
 	)
 }
 
-func (x Proposal) object() *pyjson.Object {
-	return pyjson.NewObject("key", x.Key, "ident", x.Ident, "route", string(x.Route), "commit", x.Commit, "files", filesList(x.Files))
+func (x Proposal) object() *jsonobj.Object {
+	return jsonobj.NewObject("key", x.Key, "ident", x.Ident, "route", string(x.Route), "commit", x.Commit, "files", filesList(x.Files))
 }
 
 func list(items []string) []any {
@@ -201,26 +202,26 @@ func list(items []string) []any {
 	return out
 }
 
-func parsePlan(obj *pyjson.Object) Plan {
+func parsePlan(obj *jsonobj.Object) Plan {
 	p := Plan{
-		IsCandidate:     pyfmt.Truthy(obj.Value("is_candidate")),
+		IsCandidate:     untyped.Present(obj.Value("is_candidate")),
 		Reason:          Reason(obj.String("reason")),
 		Final:           Final(obj.String("final")),
 		Targets:         strs(obj.Value("targets")),
 		NoR2:            strs(obj.Value("no_r2")),
 		MaterialVersion: obj.String("material_version"),
 		Refs:            strs(obj.Value("refs")),
-		Tainted:         pyfmt.Truthy(obj.Value("tainted")),
+		Tainted:         untyped.Present(obj.Value("tainted")),
 		Effective:       config.Mode(obj.String("effective")),
-		Rejudge:         pyfmt.Truthy(obj.Value("rejudge")),
+		Rejudge:         untyped.Present(obj.Value("rejudge")),
 		Original:        obj.String("original"),
-		ExistingNudge:   pyfmt.Truthy(obj.Value("existing_nudge")),
+		ExistingNudge:   untyped.Present(obj.Value("existing_nudge")),
 		key:             obj.String("key"),
 		AttemptID:       obj.String("attempt_id"),
 	}
 	items, _ := obj.Value("proposals").([]any)
 	for _, item := range items {
-		if x, ok := item.(*pyjson.Object); ok {
+		if x, ok := item.(*jsonobj.Object); ok {
 			p.Proposals = append(p.Proposals, Proposal{
 				Key: x.String("key"), Ident: x.String("ident"), Route: Route(x.String("route")),
 				Commit: x.String("commit"), Files: parseFiles(x.Value("files")),
@@ -229,10 +230,10 @@ func parsePlan(obj *pyjson.Object) Plan {
 	}
 	items, _ = obj.Value("submitted").([]any)
 	for _, item := range items {
-		if x, ok := item.(*pyjson.Object); ok {
+		if x, ok := item.(*jsonobj.Object); ok {
 			p.Submitted = append(p.Submitted, Submitted{
-				Ident: x.String("ident"), Approved: pyfmt.Truthy(x.Value("approved")),
-				InProgress: pyfmt.Truthy(x.Value("in_progress")),
+				Ident: x.String("ident"), Approved: untyped.Present(x.Value("approved")),
+				InProgress: untyped.Present(x.Value("in_progress")),
 			})
 		}
 	}

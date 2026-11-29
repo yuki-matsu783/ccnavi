@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ticket"
 )
@@ -93,7 +93,7 @@ func headings(body string) map[string]bool {
 			continue
 		}
 		if name, ok := strings.CutPrefix(line, "## "); ok {
-			found[pyfmt.Casefold(ospath.Strip(name))] = true
+			found[textutil.Casefold(ospath.Strip(name))] = true
 		}
 	}
 	return found
@@ -133,7 +133,7 @@ func Problems(t *ticket.Ticket, revision bool, sections Sections) []rules.Proble
 	present := headings(t.Body)
 	var missing []string
 	for _, h := range want {
-		if !present[pyfmt.Casefold(h.Name)] {
+		if !present[textutil.Casefold(h.Name)] {
 			missing = append(missing, "`## "+h.Name+"`")
 		}
 	}

@@ -5,7 +5,7 @@ import (
 	"io"
 	"slices"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/model/useronly"
 )
 
@@ -44,12 +44,12 @@ func Place(prefix, args []string) []string {
 	for at < len(args) && slices.Contains(wrapperOptions, args[at]) && at+1 < len(args) {
 		at += 2
 	}
-	if at >= len(args) || pyfmt.Casefold(args[at]) != userWord {
+	if at >= len(args) || textutil.Casefold(args[at]) != userWord {
 		return slices.Concat(prefix, args)
 	}
 	var words []string
 	for _, w := range args[at+1 : min(at+3, len(args))] {
-		words = append(words, pyfmt.Casefold(w))
+		words = append(words, textutil.Casefold(w))
 	}
 	size := 1
 	for _, v := range verbs {

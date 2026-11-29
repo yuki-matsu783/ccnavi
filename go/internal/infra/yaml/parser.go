@@ -1,6 +1,8 @@
 package yaml
 
-import "ccnavi/internal/infra/pyfmt"
+import (
+	"ccnavi/internal/infra/untyped"
+)
 
 type eventKind int
 
@@ -160,7 +162,7 @@ func (p *parser) parseDocumentStart() (*event, error) {
 	return &event{kind: eDocumentStart, start: start, end: t.end}, nil
 }
 
-func quoteID(t *token) string { return pyfmt.Quote(tokenIDs[t.kind]) }
+func quoteID(t *token) string { return untyped.Quote(tokenIDs[t.kind]) }
 
 func (p *parser) parseDocumentEnd() (*event, error) {
 	t, err := p.sc.peekToken()
@@ -225,7 +227,7 @@ func (p *parser) processDirectives() error {
 			hasVersion = true
 		case "TAG":
 			if _, dup := p.tagHandles[t.handle]; dup {
-				return markedError(parserError, "", nil, "duplicate tag handle "+pyfmt.Quote(t.handle), markPtr(t.start))
+				return markedError(parserError, "", nil, "duplicate tag handle "+untyped.Quote(t.handle), markPtr(t.start))
 			}
 			p.tagHandles[t.handle] = t.prefix
 		}
@@ -309,7 +311,7 @@ func (p *parser) parseNode(block, indentlessSequence bool) (*event, error) {
 			prefix, ok := p.tagHandles[tagToken.handle]
 			if !ok {
 				return nil, markedError(parserError, "while parsing a node", start,
-					"found undefined tag handle "+pyfmt.Quote(tagToken.handle), tagMark)
+					"found undefined tag handle "+untyped.Quote(tagToken.handle), tagMark)
 			}
 			tag = prefix + tagToken.prefix
 		} else {

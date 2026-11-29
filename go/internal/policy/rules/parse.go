@@ -9,7 +9,7 @@ import (
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -64,19 +64,19 @@ func loadYAML(text string) (any, error) {
 // 書き換えずに組み立てる呼び手（設定の取り込み）が同じ経路を通れるようにするため。
 func Parse(data *yaml.Map, root string) (*RuleSet, []Problem) {
 	written := data.Get("version")
-	if !pyfmt.Truthy(written) {
+	if !untyped.Present(written) {
 		written = 0
 	}
 	// 版が合わなくても読み込みは続ける（苦情に載せる）。版が違うファイルを読んで、保護を丸ごと失わないため。
 	rs := &RuleSet{Version: versionOf(written)}
 	var problems []Problem
-	if !pyfmt.EqualsInt(written, Version) {
+	if !untyped.IsInt(written, Version) {
 		problems = append(problems, Problem{Severity: Error, Detail: fmt.Sprintf(
 			"ルール書式の版 %s は扱えない（このビルドが読むのは %d）。"+
 				"書式は `%s` の 3 タイプで、照合に指定できるのは `glob` か `regex`。"+
 				"`glob` は fnmatch の glob で、文字列全体と一致したときだけヒットするので、"+
 				"部分一致が必要なら前後に `*` を書く",
-			pyfmt.Str(written), Version, joinSections("` `"))})
+			untyped.Text(written), Version, joinSections("` `"))})
 	}
 	for _, name := range sections {
 		raw, present := data.Lookup(string(name))
@@ -118,7 +118,7 @@ func joinSections(sep string) string {
 const versionLimit = math.MaxInt32
 
 func versionOf(v any) int {
-	if pyfmt.EqualsInt(v, Version) {
+	if untyped.IsInt(v, Version) {
 		return Version
 	}
 	switch x := v.(type) {
@@ -216,7 +216,7 @@ func build(raw rawRule, section Decision, where, root string) (*Rule, []Problem)
 	fail := func(detail string) (*Rule, []Problem) {
 		return nil, []Problem{{Severity: Error, Rule: name, Detail: detail}}
 	}
-	if !raw.builtin && strings.HasPrefix(pyfmt.Lower(raw.id), ReservedIDPrefix) {
+	if !raw.builtin && strings.HasPrefix(strings.ToLower(raw.id), ReservedIDPrefix) {
 		return fail("`" + ReservedIDPrefix + "` で始まる id は組み込みルールの名前で、" +
 			"ルールファイルには書けない。同じ名前で書いても組み込みは置き換わらない。" +
 			"別の名前にしてください。" +
@@ -396,7 +396,7 @@ func unknownKeys(m *yaml.Map, allowed []string) []string {
 		if s, ok := k.(string); ok && slices.Contains(allowed, s) {
 			continue
 		}
-		unknown = append(unknown, pyfmt.Str(k))
+		unknown = append(unknown, untyped.Text(k))
 	}
 	slices.Sort(unknown)
 	return unknown

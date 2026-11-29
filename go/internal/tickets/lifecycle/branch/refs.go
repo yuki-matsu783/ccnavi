@@ -2,17 +2,19 @@ package branch
 
 import (
 	"io"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/lookaround"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/ctxfile"
 )
@@ -38,33 +40,70 @@ const (
 // `#N`・`!N`）は、番号の直後に行末・空白・句読点・閉じ括弧・助詞だけを許す（`手順#2を`・`issue 2つ目` を読まない）。
 // `#N`・`!N` の直前は行頭・空白・開き括弧・引用符・読点・助詞だけ。URL は GitHub と GitLab の issues・pull・
 // merge_requests で、前の 2 要素（owner/repo）をリポジトリの手がかりに残す。
+//
+// RE2 に先読み・後読みは無いので、前後の字の条件は式から外し、当たった位置の前後を Go で見る（lookaround の Before・After）。
 const (
-	numPattern     = `(?P<num>[1-9][0-9]{0,8})(?![0-9A-Za-z_])`
-	afterPattern   = `(?=\Z|\s|[.,;:!?)\]}"'` + "`" + `]|[)」』）、。！？：，．…]|[をのがにはでともへや]|から|まで|だけ|より|って|です)`
-	bodyNumPattern = `(?P<num>[1-9][0-9]{0,8})` + afterPattern
-	beforePattern  = `(?:^|(?<=[\s(\[（「『、。,"'をのがにはでともへや]))`
+	numPattern     = `(?P<num>[1-9][0-9]{0,8})`
+	bodyNumPattern = numPattern
 )
 
+// afterWords は番号の直後に許す語（助詞など）。
+var afterWords = []string{"から", "まで", "だけ", "より", "って", "です"}
+
+// numberEnds は番号の直後が、英数字・`_` でないか（URL の番号）。
+func numberEnds(rest string) bool {
+	r, n := utf8.DecodeRuneInString(rest)
+	return n == 0 || !(r < utf8.RuneSelf && (r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)))
+}
+
+// bodyNumberEnds は番号の直後が、行末・空白・句読点・閉じ括弧・助詞のどれかか（本文の番号）。
+func bodyNumberEnds(rest string) bool {
+	r, n := utf8.DecodeRuneInString(rest)
+	if n == 0 || unicode.IsSpace(r) || strings.ContainsRune(".,;:!?)]}\"'`"+")」』）、。！？：，．…"+"をのがにはでともへや", r) {
+		return true
+	}
+	return slices.ContainsFunc(afterWords, func(w string) bool { return strings.HasPrefix(rest, w) })
+}
+
+// notWordBefore は直前が英数字・`_` でないか（語の頭）。
+func notWordBefore(prev rune, ok bool) bool {
+	return !ok || !(prev < utf8.RuneSelf && (prev == '_' || unicode.IsLetter(prev) || unicode.IsDigit(prev)))
+}
+
+// markBefore は直前が行頭・空白・開き括弧・引用符・読点・助詞か（`#N`・`!N` の頭）。
+func markBefore(prev rune, ok bool) bool {
+	return !ok || unicode.IsSpace(prev) || strings.ContainsRune("([（「『、。,\"'をのがにはでともへや", prev)
+}
+
+type pattern = lookaround.Pattern
+
+func plain(expr string) pattern { return lookaround.Plain(expr) }
+
 var (
-	fencePattern      = pyre.MustCompile("```.*?(?:```|\\Z)", pyre.DotAll)
-	inlineCodePattern = pyre.MustCompile("`[^`\\n]*`", 0)
-	urlIssuePattern   = pyre.MustCompile(`(?:(?P<repo>[\w.-]{1,100}/[\w.-]{1,100})/)?(?:-/)?issues/`+numPattern, 0)
-	urlMRPattern      = pyre.MustCompile(`(?:(?P<repo>[\w.-]{1,100}/[\w.-]{1,100})/)?(?:-/)?(?:pull|pulls|merge_requests)/`+numPattern, 0)
-	urlPattern        = pyre.MustCompile(`https?://\S+`, 0)
-	wordIssuePattern  = pyre.MustCompile(`(?<![A-Za-z0-9_])issues?[ \t]*[:：#＃-]?[ \t]*`+bodyNumPattern, pyre.IgnoreCase)
-	wordMRPattern     = pyre.MustCompile(`(?<![A-Za-z0-9_])`+
-		`(?:MR|PR|merge[ \t]+request|pull[ \t]+request|マージリクエスト|プルリクエスト|プルリク)`+
-		`[ \t]*[:：#＃!-]?[ \t]*`+bodyNumPattern, pyre.IgnoreCase)
-	hashPattern = pyre.MustCompile(beforePattern+`[#＃]`+bodyNumPattern, 0)
-	bangPattern = pyre.MustCompile(beforePattern+`!`+bodyNumPattern, 0)
+	fencePattern      = plain("(?s)```.*?(?:```|\\z)")
+	inlineCodePattern = plain("`[^`\\n]*`")
+	urlIssuePattern   = pattern{Re: regexp.MustCompile(`(?:(?P<repo>[\w.-]{1,100}/[\w.-]{1,100})/)?(?:-/)?issues/` + numPattern), After: numberEnds}
+	urlMRPattern      = pattern{Re: regexp.MustCompile(`(?:(?P<repo>[\w.-]{1,100}/[\w.-]{1,100})/)?(?:-/)?(?:pull|pulls|merge_requests)/` + numPattern), After: numberEnds}
+	urlPattern        = plain(`https?://\S+`)
+	wordIssuePattern  = pattern{Re: regexp.MustCompile(`(?i)issues?[ \t]*[:：#＃-]?[ \t]*` + bodyNumPattern), Before: notWordBefore, After: bodyNumberEnds}
+	wordMRPattern     = pattern{Re: regexp.MustCompile(`(?i)(?:MR|PR|merge[ \t]+request|pull[ \t]+request|マージリクエスト|プルリクエスト|プルリク)` +
+		`[ \t]*[:：#＃!-]?[ \t]*` + bodyNumPattern), Before: notWordBefore, After: bodyNumberEnds}
+	hashPattern = pattern{Re: regexp.MustCompile(`[#＃]` + bodyNumPattern), Before: markBefore, After: bodyNumberEnds}
+	bangPattern = pattern{Re: regexp.MustCompile(`!` + bodyNumPattern), Before: markBefore, After: bodyNumberEnds}
 	// `#` の前がこれなら CSS の色として読む（`color: #333333`）。
-	cssBeforePattern = pyre.MustCompile(`(?:color|background|border|fill|stroke|outline|shadow)[-a-z]*\s*:\s*$`, pyre.IgnoreCase)
+	cssBeforePattern = regexp.MustCompile(`(?i)(?:color|background|border|fill|stroke|outline|shadow)[-a-z]*\s*:\s*$`)
 	// ユーザの指定ではない文。貼り付けた内容・system-reminder・サブエージェントの報告の枠は閉じタグまで（閉じが
 	// 無ければ末尾まで）。`[ccnavi]` で始まる通知は次の空行までの 1 段落。他のセッションからの通知は末尾まで。
-	noiseTagPattern     = pyre.MustCompile(`<(?P<tag>pasted_content|system-reminder|agent-message)\b[^>]*>.*?(?:</(?P=tag)\s*>|\Z)`, pyre.DotAll|pyre.IgnoreCase)
-	noticePattern       = pyre.MustCompile(`^[ \t]*\[ccnavi\].*?(?:\n[ \t]*\n|\Z)`, pyre.DotAll|pyre.Multiline)
-	otherSessionPattern = pyre.MustCompile(`Another Claude session sent a message.*\Z`, pyre.DotAll|pyre.IgnoreCase)
+	// 閉じタグは開きと同じ名前（RE2 に後方参照は無いので、名前ごとに書く）。
+	noiseTagPattern     = plain(`(?is)<(?:` + noiseTag("pasted_content") + `|` + noiseTag("system-reminder") + `|` + noiseTag("agent-message") + `)`)
+	noticePattern       = plain(`(?sm)^[ \t]*\[ccnavi\].*?(?:\n[ \t]*\n|\z)`)
+	otherSessionPattern = plain(`(?is)Another Claude session sent a message.*\z`)
 )
+
+// noiseTag は枠の 1 種類（開きタグから、同じ名前の閉じタグか末尾まで）。
+func noiseTag(name string) string {
+	return name + `\b[^>]*>.*?(?:</` + name + `\s*>|\z)`
+}
 
 // Ref は依頼文の中の issue・MR の指定 1 つ。Repo は URL から読めたときの `owner/repo`（読めなければ空）。
 type Ref struct {
@@ -89,44 +128,47 @@ func (r Ref) Label() string {
 func (r Ref) mark() string { return string(r.kind) + ":" + strconv.Itoa(r.number) }
 
 // blank は当たった範囲を同じ長さ（符号位置）の空白に置き換える（位置は変えない）。
-func blank(text string, patterns ...*pyre.Regexp) string {
+func blank(text string, patterns ...pattern) string {
 	for _, p := range patterns {
-		text = sub(p, text, func(f pyre.Found) string { return strings.Repeat(" ", utf8.RuneCountInString(f.Text())) })
+		text = sub(p, text, func(found string) string { return strings.Repeat(" ", utf8.RuneCountInString(found)) })
 	}
 	return text
 }
 
-func sub(p *pyre.Regexp, text string, repl func(pyre.Found) string) string {
-	if p == nil {
-		return text
+// sub は当たった所を repl の答えに置き換える。
+func sub(p pattern, text string, repl func(found string) string) string {
+	var out strings.Builder
+	last := 0
+	for _, loc := range p.Find(text) {
+		out.WriteString(text[last:loc[0]])
+		out.WriteString(repl(text[loc[0]:loc[1]]))
+		last = loc[1]
 	}
-	return p.Sub(text, repl)
+	out.WriteString(text[last:])
+	return out.String()
 }
 
-func findAll(p *pyre.Regexp, text string) []pyre.Found {
-	if p == nil {
-		return nil
-	}
-	return p.FindAll(text)
-}
-
-func number(f pyre.Found) int {
-	n, _ := strconv.Atoi(named(f, "num"))
+// number は当たりの番号。
+func number(p pattern, text string, loc []int) int {
+	n, _ := strconv.Atoi(named(p, text, loc, "num"))
 	return n
 }
 
-func named(f pyre.Found, name string) string {
-	s, _ := f.Named(name)
-	return s
+// named は当たりの名前つきグループの文字列（無ければ空）。
+func named(p pattern, text string, loc []int, name string) string {
+	return p.Group(text, loc, name)
 }
+
+// at は当たりの始まりの符号位置。
+func at(text string, loc []int) int { return utf8.RuneCountInString(text[:loc[0]]) }
 
 // PromptRefs は依頼文の中の issue・MR の指定。見つけた順に、同じ種類と番号は 1 つにまとめる。
 func PromptRefs(text string) []Ref {
 	if text == "" {
 		return nil
 	}
-	space := func(pyre.Found) string { return " " }
-	body := blank(sub(inlineCodePattern, sub(fencePattern, pyfmt.Head(text, maxPrompt), space), space),
+	space := func(string) string { return " " }
+	body := blank(sub(inlineCodePattern, sub(fencePattern, textutil.Head(text, maxPrompt), space), space),
 		noiseTagPattern, otherSessionPattern, noticePattern)
 	type hit struct {
 		at  int
@@ -134,32 +176,33 @@ func PromptRefs(text string) []Ref {
 	}
 	var found []hit
 	for _, p := range []struct {
-		re   *pyre.Regexp
+		re   pattern
 		kind Kind
 	}{{urlIssuePattern, issue}, {urlMRPattern, mr}} {
-		for _, m := range findAll(p.re, body) {
-			found = append(found, hit{m.Start, Ref{p.kind, number(m), named(m, "repo")}})
+		for _, m := range p.re.Find(body) {
+			found = append(found, hit{at(body, m), Ref{p.kind, number(p.re, body, m), named(p.re, body, m, "repo")}})
 		}
 	}
 	// URL の中身を消してから語と記号を探す（`.../issues/152#issuecomment-1` を 2 度数えない）。
 	rest := blank(body, urlPattern)
-	for _, m := range findAll(wordIssuePattern, rest) {
-		found = append(found, hit{m.Start, Ref{kind: issue, number: number(m)}})
+	for _, m := range wordIssuePattern.Find(rest) {
+		found = append(found, hit{at(rest, m), Ref{kind: issue, number: number(wordIssuePattern, rest, m)}})
 	}
-	for _, m := range findAll(wordMRPattern, rest) {
-		found = append(found, hit{m.Start, Ref{kind: mr, number: number(m)}})
+	for _, m := range wordMRPattern.Find(rest) {
+		found = append(found, hit{at(rest, m), Ref{kind: mr, number: number(wordMRPattern, rest, m)}})
 	}
 	// 語で読んだ分も消す（`PR #12` の `#12` を issue としても数えない）。
 	rest = blank(rest, wordIssuePattern, wordMRPattern)
-	for _, m := range findAll(bangPattern, rest) {
-		found = append(found, hit{m.Start, Ref{kind: mr, number: number(m)}})
+	for _, m := range bangPattern.Find(rest) {
+		found = append(found, hit{at(rest, m), Ref{kind: mr, number: number(bangPattern, rest, m)}})
 	}
 	runes := []rune(rest)
-	for _, m := range findAll(hashPattern, rest) {
-		if cssBeforePattern != nil && cssBeforePattern.Search(string(runes[max(0, m.Start-cssWindow):m.Start])) {
+	for _, m := range hashPattern.Find(rest) {
+		start := at(rest, m)
+		if cssBeforePattern.MatchString(string(runes[max(0, start-cssWindow):start])) {
 			continue
 		}
-		found = append(found, hit{m.Start, Ref{kind: issue, number: number(m)}})
+		found = append(found, hit{start, Ref{kind: issue, number: number(hashPattern, rest, m)}})
 	}
 	sort.SliceStable(found, func(i, j int) bool { return found[i].at < found[j].at })
 	var refs []Ref

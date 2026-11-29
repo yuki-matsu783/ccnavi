@@ -2,6 +2,7 @@ package judge
 
 import (
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -10,10 +11,9 @@ import (
 	"ccnavi/internal/hook/reasons"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/builtin"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
@@ -50,7 +50,7 @@ var gateRuleIDs = []string{
 }
 
 // entryWord は書き直しを求める形のうち、生の git や ccnavi の入口を隠しうる語（パスの一部の `/ccnavi/` は数えない）。
-var entryWord = pyre.MustCompile(`(?<![\w/.-])(?:git|ccnavi)(?:\.exe)?(?![\w-])|ccnavi-[\w-]+\.sh`, pyre.IgnoreCase)
+var entryWord = regexp.MustCompile(`(?i)(?:^|[^\w/.-])(?:git|ccnavi)(?:\.exe)?(?:[^\w-]|$)|ccnavi-[\w-]+\.sh`)
 
 // judgement は 1 回の判定で持ち回る呼び出しの文脈。
 type judgement struct {
@@ -69,7 +69,7 @@ type judgement struct {
 type refusal struct {
 	kind     config.HoldKind
 	context  string
-	updated  *pyjson.Object
+	updated  *jsonobj.Object
 	checkAsk bool
 }
 
@@ -86,7 +86,7 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 		}
 	}
 	// 空行で区切るのは、1 件ずつが閉じた文であることを見た目でも保つため。
-	reason := strings.Join(parts, pyfmt.ParagraphBreak)
+	reason := strings.Join(parts, textutil.ParagraphBreak)
 	decision := audit.Ask
 	if verdict == rules.Deny {
 		decision = audit.Deny
@@ -98,7 +98,7 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 	// dry-run は通すのが基本だが、ゲートなど dry-run でも止める種類（holds）は強制する。止めた回には、dry-run でも止めたと文に添える。
 	holds := config.HoldsInDryRun(o.kind)
 	if j.mode == config.DryRun && holds {
-		reason += pyfmt.ParagraphBreak + dryRunHoldsNote
+		reason += textutil.ParagraphBreak + dryRunHoldsNote
 	}
 	if j.mode == config.DryRun && !holds {
 		record.Decision, record.Enforced = decision, false
@@ -108,10 +108,10 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 		}
 		text := config.DryRunWould(would+" this call:\n") + reason
 		if streak != "" {
-			text += pyfmt.ParagraphBreak + streak
+			text += textutil.ParagraphBreak + streak
 		}
 		if o.context != "" {
-			text += pyfmt.ParagraphBreak + o.context
+			text += textutil.ParagraphBreak + o.context
 		}
 		return config.ExitOK, writePass(j.stdout, text, o.updated)
 	}
@@ -120,10 +120,10 @@ func (j *judgement) refuse(verdict rules.Decision, parts []string, o refusal) (i
 	record.Decision, record.Enforced = decision, true
 	if verdict == rules.Deny {
 		if n := tally.CountDeny(j.conf.State, record); n >= tally.DenyThreshold(j.conf.DenyRepeat) {
-			reason += pyfmt.ParagraphBreak + tally.DenyNote(tally.RuleOf(record), n)
+			reason += textutil.ParagraphBreak + tally.DenyNote(tally.RuleOf(record), n)
 		}
 		if streak != "" {
-			reason += pyfmt.ParagraphBreak + streak
+			reason += textutil.ParagraphBreak + streak
 		}
 	}
 	answer := hookio.Ask
@@ -146,7 +146,7 @@ func (j *judgement) builtinRefusal(notices []string, code, ruleID, text string, 
 }
 
 // writePass は通す・渡す回の応答。判定（permissionDecision）は付けない（付けると allow で権限の確認を飛ばす）。
-func writePass(stdout io.Writer, text string, updated *pyjson.Object) error {
+func writePass(stdout io.Writer, text string, updated *jsonobj.Object) error {
 	if updated == nil {
 		return hookio.WriteContext(stdout, hookio.PreToolUse, text, "")
 	}
@@ -194,7 +194,7 @@ func rewriteKind(conf *config.Settings, in hookio.Input, subject string, inner [
 		}
 		texts = append(texts, r.Text)
 	}
-	if slices.ContainsFunc(texts, entryWord.Search) {
+	if slices.ContainsFunc(texts, entryWord.MatchString) {
 		return config.Aux
 	}
 	return config.General
@@ -229,7 +229,7 @@ func askContextRefusal(record *audit.Record, subject, text string) string {
 func askSubject(in hookio.Input) string {
 	if in.ToolInput != nil {
 		if questions, ok := in.ToolInput.Value("questions").([]any); ok && len(questions) > 0 {
-			if first, ok := questions[0].(*pyjson.Object); ok {
+			if first, ok := questions[0].(*jsonobj.Object); ok {
 				if text, ok := first.Value("question").(string); ok && text != "" {
 					return redact.Redact(text)
 				}

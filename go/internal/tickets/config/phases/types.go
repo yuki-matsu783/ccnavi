@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"io/fs"
 	"iter"
+	"regexp"
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
@@ -268,9 +269,9 @@ func Parse(text, where string) (*Types, []rules.Problem) {
 	if !ok {
 		return nil, []rules.Problem{problem(rules.Error, where, "最上位がマップではない")}
 	}
-	if v := top.Get("version"); !pyfmt.EqualsInt(v, Version) {
+	if v := top.Get("version"); !untyped.IsInt(v, Version) {
 		return nil, []rules.Problem{problem(rules.Error, where,
-			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", pyfmt.Repr(v), Version))}
+			fmt.Sprintf("版 %s は扱えない（このビルドが読むのは %d）", untyped.Show(v), Version))}
 	}
 	raw, ok := top.Get("phases").(*yaml.Map)
 	if !ok || raw.Len() == 0 {
@@ -290,7 +291,7 @@ func readDefs(raw *yaml.Map) (*Types, []rules.Problem) {
 	var problems []rules.Problem
 	titles := map[string]string{}
 	for key, body := range raw.All() {
-		id := ospath.Strip(pyfmt.Str(key))
+		id := ospath.Strip(untyped.Text(key))
 		if strings.Contains(id, rules.IDSeparator) {
 			// 設定の名前をつけた形（lib:build）と見分けが付かず、記録を読んだユーザが直すファイルを決められない。
 			problems = append(problems, problem(rules.Error, id, "識別子に `"+rules.IDSeparator+"` は書けない。"+
@@ -346,7 +347,7 @@ func one(id string, body *yaml.Map) (*PhaseType, []rules.Problem) {
 	if present {
 		b, ok := review.(bool)
 		if !ok {
-			return bad("`review` は true か false で書く（`" + pyfmt.Str(review) + "` は読めない。" +
+			return bad("`review` は true か false で書く（`" + untyped.Text(review) + "` は読めない。" +
 				"以前の `none` は false、`mr` は true に書き直す）")
 		}
 		p.Review = b
@@ -405,7 +406,7 @@ func one(id string, body *yaml.Map) (*PhaseType, []rules.Problem) {
 				p.Learning = LearningOn
 			}
 		case string:
-			l := Learning(pyfmt.Lower(ospath.Strip(x)))
+			l := Learning(strings.ToLower(ospath.Strip(x)))
 			if l != LearningOn && l != LearningOff {
 				return bad("`learning` は " + joinLearnings())
 			}
@@ -468,7 +469,7 @@ func globs(id, key string, raw []any) ([]ticket.Entry, []rules.Problem) {
 			continue
 		}
 		glob = strings.Trim(strings.ReplaceAll(glob, `\`, "/"), "/")
-		compiled, err := pyre.Compile("^"+pyre.TranslateGlob(glob), pyre.IgnoreCase)
+		compiled, err := regexp.Compile("(?i)^" + pathmatch.TranslateGlob(glob))
 		if err != nil {
 			problems = append(problems, problem(rules.Error, id, at+" を式にできない: "+err.Error()))
 			continue

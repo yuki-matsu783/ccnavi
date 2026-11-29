@@ -2,6 +2,7 @@ package ccnavimd
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -9,9 +10,8 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 )
@@ -36,13 +36,13 @@ const (
 )
 
 var (
-	ifLine       = pyre.MustCompile(`^\s*<!--\s*ccnavi:if\s+(?P<name>\S+)\s*-->\s*$`, 0)
-	elseLine     = pyre.MustCompile(`^\s*<!--\s*ccnavi:else\s*-->\s*$`, 0)
-	endifLine    = pyre.MustCompile(`^\s*<!--\s*ccnavi:endif\s*-->\s*$`, 0)
-	directive    = pyre.MustCompile(`<!--\s*ccnavi:`, 0)
-	substitution = pyre.MustCompile(`\{\{\s*(?P<name>\w+)\s*\}\}`, 0)
-	// function は sh に書かれた条件の関数。名前は Unicode の単語文字で拾う（形の検査は shell.IsIdentifier がする）。
-	function = pyre.MustCompile(`^\s*`+functionPrefix+`(?P<name>\w+)\s*\(\s*\)`, pyre.Multiline)
+	ifLine       = regexp.MustCompile(`^\s*<!--\s*ccnavi:if\s+(?P<name>\S+)\s*-->\s*$`)
+	elseLine     = regexp.MustCompile(`^\s*<!--\s*ccnavi:else\s*-->\s*$`)
+	endifLine    = regexp.MustCompile(`^\s*<!--\s*ccnavi:endif\s*-->\s*$`)
+	directive    = regexp.MustCompile(`<!--\s*ccnavi:`)
+	substitution = regexp.MustCompile(`\{\{\s*(?P<name>\w+)\s*\}\}`)
+	// function は sh に書かれた条件の関数。名前は ASCII の単語文字（RE2 の \w）で拾う（形の検査は shell.IsIdentifier がする）。
+	function = regexp.MustCompile(`(?m)^\s*` + functionPrefix + `(?P<name>\w+)\s*\(\s*\)`)
 )
 
 // situation は条件の判定に渡す、そのセッションの状況。
@@ -106,7 +106,7 @@ func Problems(text string, scripts map[string]bool) []string {
 				found = append(found, fmt.Sprintf("%d 行目: 条件 %s は指定できない（組み込みの条件でも %s の %s でもない）",
 					number, name, scriptFile, functionPrefix+name))
 			}
-		} else if elseLine.Match(line) {
+		} else if elseLine.MatchString(line) {
 			switch {
 			case len(elses) == 0:
 				found = append(found, fmt.Sprintf("%d 行目: ccnavi:else に対応する ccnavi:if がありません。", number))
@@ -115,18 +115,18 @@ func Problems(text string, scripts map[string]bool) []string {
 			default:
 				elses[len(elses)-1] = true
 			}
-		} else if endifLine.Match(line) {
+		} else if endifLine.MatchString(line) {
 			if len(elses) == 0 {
 				found = append(found, fmt.Sprintf("%d 行目: ccnavi:endif に対応する ccnavi:if がありません。", number))
 			} else {
 				elses = elses[:len(elses)-1]
 			}
-		} else if directive.Search(line) {
+		} else if directive.MatchString(line) {
 			found = append(found, fmt.Sprintf("%d 行目: ccnavi: の囲みは 1 行に 1 つ、単独で書く", number))
 		}
 		// 差し込みは囲みの種類に関わらず、どの行でも調べる。
-		for _, m := range substitution.FindAll(line) {
-			name, _ := m.Named("name")
+		for _, m := range substitution.FindAllStringSubmatch(line, -1) {
+			name := m[substitution.SubexpIndex("name")]
 			if !known(name) {
 				found = append(found, fmt.Sprintf("%d 行目: 差し込み {{%s}} は指定できない", number, name))
 			}
@@ -139,12 +139,11 @@ func Problems(text string, scripts map[string]bool) []string {
 }
 
 func opened(line string) (string, bool) {
-	m, ok := ifLine.Find(line)
-	if !ok {
+	m := ifLine.FindStringSubmatch(line)
+	if m == nil {
 		return "", false
 	}
-	name, _ := m.Named("name")
-	return name, true
+	return m[ifLine.SubexpIndex("name")], true
 }
 
 func known(name string) bool {
@@ -180,13 +179,13 @@ func render(text string, flags map[string]bool, values map[string]string) string
 			stack = append(stack, flags[name])
 			continue
 		}
-		if elseLine.Match(line) {
+		if elseLine.MatchString(line) {
 			if len(stack) > 0 {
 				stack[len(stack)-1] = !stack[len(stack)-1]
 			}
 			continue
 		}
-		if endifLine.Match(line) {
+		if endifLine.MatchString(line) {
 			if len(stack) > 0 {
 				stack = stack[:len(stack)-1]
 			}
@@ -197,12 +196,12 @@ func render(text string, flags map[string]bool, values map[string]string) string
 			continue
 		}
 		line = dedent(line, len(stack))
-		out = append(out, substitution.Sub(line, func(m pyre.Found) string {
-			name, _ := m.Named("name")
+		out = append(out, substitution.ReplaceAllStringFunc(line, func(found string) string {
+			name := substitution.FindStringSubmatch(found)[substitution.SubexpIndex("name")]
 			if v, ok := values[name]; ok {
 				return v
 			}
-			return m.Text()
+			return found
 		}))
 	}
 	var lines []string
@@ -253,8 +252,8 @@ func ScriptNames(conf *config.Settings, root string) map[string]bool {
 	if err != nil {
 		return names
 	}
-	for _, m := range function.FindAll(text) {
-		name, _ := m.Named("name")
+	for _, m := range function.FindAllStringSubmatch(text, -1) {
+		name := m[function.SubexpIndex("name")]
 		if _, builtin := conditions[name]; !builtin {
 			names[name] = true
 		}
@@ -353,7 +352,7 @@ func SessionText(conf *config.Settings, root string, docs bool, denyIDs map[stri
 	}
 	text := render(raw, flags, valuesFor(conf, root))
 	if len([]rune(text)) > maxChars {
-		text = ospath.Rstrip(pyfmt.Head(text, maxChars)) +
+		text = ospath.Rstrip(textutil.Head(text, maxChars)) +
 			fmt.Sprintf("\n（長すぎるので %d 文字で切った。続きは %s を読む）", maxChars, shown)
 	}
 	return text

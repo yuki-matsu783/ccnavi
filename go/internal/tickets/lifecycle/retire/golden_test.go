@@ -109,9 +109,9 @@ func TestMatchesGolden(t *testing.T) {
 	run("abandon", func(o, e *bytes.Buffer) int { return RunAbandon(o, e, conf, root, "i0001") })
 	run("abandon again", func(o, e *bytes.Buffer) int { return RunAbandon(o, e, conf, root, "i0001") })
 	for name, text := range map[string]string{
-		"i0005.json": "{", "i0006.json": `{"parent": "i0006", "children": {}}`, "i0007.json": `{"parent": "i0007", "mr": true}`,
-		"i0008.json": `{"parent": "x"}`, "i0009.json": `{"parent": "I0009", "mr": " 0012 ", "branch": "a b"}`,
-		"i0010.json": `{"parent": "i0010", "mr": 3, "branch": "b", "project": "p"}`, "i0011.tmp.json": "{}", "x y.json": "{}",
+		"i0005.json": "{", "i0006.json": `{"parent":"i0006","children":{}}`, "i0007.json": `{"parent":"i0007","mr":true}`,
+		"i0008.json": `{"parent":"x"}`, "i0009.json": `{"parent":"I0009","mr":" 0012 ","branch":"a b"}`,
+		"i0010.json": `{"parent":"i0010","mr":3,"branch":"b","project":"p"}`, "i0011.tmp.json": "{}", "x y.json": "{}",
 	} {
 		testkit.Put(t, filepath.Join(filepath.Dir(record), name), text)
 	}

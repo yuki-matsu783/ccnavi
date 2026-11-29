@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 評価の集計。採用を判断する材料を、基準ごとの単位（R1・R3 は Stop の機会、R2・R4 は提案の版）で偏りなく出す。
@@ -76,15 +76,15 @@ func Report(state, logDir string) string {
 	return render(summarize(state, logDir), unlinkedTotal(state))
 }
 
-func jsonl(path string) []*pyjson.Object {
+func jsonl(path string) []*jsonobj.Object {
 	if !ospath.IsFile(path) {
 		return nil
 	}
 	text, _ := fsio.ReadText(path, fsio.Replace)
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	for _, line := range ospath.Splitlines(text) {
-		if v, err := pyjson.Loads(line); err == nil {
-			if row, ok := v.(*pyjson.Object); ok {
+		if v, err := jsonobj.Loads(line); err == nil {
+			if row, ok := v.(*jsonobj.Object); ok {
 				rows = append(rows, row)
 			}
 		}
@@ -93,7 +93,7 @@ func jsonl(path string) []*pyjson.Object {
 }
 
 // allEvents は試行のイベント。ローテートした `events.<日時>.jsonl` も読む。
-func allEvents(logDir string) []*pyjson.Object {
+func allEvents(logDir string) []*jsonobj.Object {
 	current := logPath(logDir, EventsFile)
 	dir := ospath.Dirname(current)
 	paths := []string{current}
@@ -102,7 +102,7 @@ func allEvents(logDir string) []*pyjson.Object {
 			paths = append(paths, ospath.Join(dir, name))
 		}
 	}
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	for _, p := range paths {
 		rows = append(rows, jsonl(p)...)
 	}
@@ -110,11 +110,11 @@ func allEvents(logDir string) []*pyjson.Object {
 }
 
 // waitOf は計画の作成から判定の完了まで（秒）。完了した試行だけ。
-func waitOf(attempts []*pyjson.Object) *latency {
+func waitOf(attempts []*jsonobj.Object) *latency {
 	var waits []float64
 	for _, a := range attempts {
-		doneAt, ok1 := pyjson.Number(a.Value(keyDoneAt), pyjson.BoolsAsNumbers)
-		created, ok2 := pyjson.Number(a.Value(keyCreated), pyjson.BoolsAsNumbers)
+		doneAt, ok1 := jsonobj.Number(a.Value(keyDoneAt), jsonobj.BoolsAsNumbers)
+		created, ok2 := jsonobj.Number(a.Value(keyCreated), jsonobj.BoolsAsNumbers)
 		if ok1 && ok2 {
 			waits = append(waits, doneAt-created)
 		}
@@ -126,7 +126,7 @@ func waitOf(attempts []*pyjson.Object) *latency {
 	return &latency{n: len(waits), median: waits[len(waits)/2], max: waits[len(waits)-1]}
 }
 
-func countEvents(events []*pyjson.Object, name event) int {
+func countEvents(events []*jsonobj.Object, name event) int {
 	n := 0
 	for _, e := range events {
 		if e.Value("event") == string(name) {
@@ -139,9 +139,9 @@ func countEvents(events []*pyjson.Object, name event) int {
 func summarize(state, logDir string) summary {
 	Store{State: state}.ExpireOverdue(time.Now())
 	// 再判定の試行は元の試行の修正率にだけ使う。Stop の機会を二重に数えない。
-	var attempts []*pyjson.Object
+	var attempts []*jsonobj.Object
 	for _, a := range records(state, AttemptPrefix) {
-		if !pyfmt.Truthy(a.Value(keyOriginal)) {
+		if !untyped.Present(a.Value(keyOriginal)) {
 			attempts = append(attempts, a)
 		}
 	}
@@ -152,7 +152,7 @@ func summarize(state, logDir string) summary {
 	var f fix
 	for _, a := range attempts {
 		final, judge, st := a.Value(keyFinal), a.Value(keyJudge), stateOf(a)
-		sent := pyfmt.Truthy(a.Value(keySentAt))
+		sent := untyped.Present(a.Value(keySentAt))
 		switch {
 		case sent:
 			c.flawed++ // 差し戻した試行は、期限で閉じても最終分類（不備検出）で数える
@@ -181,7 +181,7 @@ func summarize(state, logDir string) summary {
 		if a.Value(keyAccepted) == false {
 			c.rejected++
 		}
-		if pyfmt.Truthy(a.Value(keyTainted)) {
+		if untyped.Present(a.Value(keyTainted)) {
 			c.tainted++
 		}
 		if sent {
@@ -237,12 +237,12 @@ type labelKey struct {
 }
 
 // units は (試行, 基準, 対象) → 検出の結果。対象は大文字小文字を区別せずに比べる。
-func units(attempts []*pyjson.Object) map[labelKey]detection {
+func units(attempts []*jsonobj.Object) map[labelKey]detection {
 	out := map[labelKey]detection{}
 	for _, a := range attempts {
 		rows, _ := a.Value(keyResults).([]any)
 		for _, r := range rows {
-			row, ok := r.(*pyjson.Object)
+			row, ok := r.(*jsonobj.Object)
 			if !ok {
 				continue
 			}
@@ -269,7 +269,7 @@ type label struct {
 }
 
 // cleanLabels は独立した評価を整える。形の違う行・不正な truth を捨て、同じ単位の重複を除く。
-func cleanLabels(rows []*pyjson.Object) []label {
+func cleanLabels(rows []*jsonobj.Object) []label {
 	seen := map[labelKey]bool{}
 	var kept []label
 	for _, row := range rows {
@@ -290,7 +290,7 @@ func cleanLabels(rows []*pyjson.Object) []label {
 	return kept
 }
 
-func byCriterion(attempts, labelRows []*pyjson.Object) []criterionSummary {
+func byCriterion(attempts, labelRows []*jsonobj.Object) []criterionSummary {
 	found := units(attempts)
 	labels := cleanLabels(labelRows)
 	var out []criterionSummary

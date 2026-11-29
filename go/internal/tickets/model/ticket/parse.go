@@ -7,13 +7,15 @@ import (
 	"math/big"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
@@ -54,7 +56,7 @@ func text(v any) string {
 	case nil, *yaml.Map, []any, bool:
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // Load はチケットを読んで組み立てる。無いことは不備ではない。fsio を通すので、承認の plan の中では同じ承認で
@@ -118,9 +120,9 @@ func readIdentity(t *Ticket, front *yaml.Map, problems *[]rules.Problem) bool {
 		return true
 	}
 	// 1. 書式の版と識別子の形を確かめる。
-	if version := front.Get("version"); !pyfmt.EqualsInt(version, Version) {
+	if version := front.Get("version"); !untyped.IsInt(version, Version) {
 		return fail(fmt.Sprintf("チケット書式の版 %s は扱えない（このビルドが読むのは %d）。"+
-			"タイプは rules.yml と同じ deny / ask / allow で、`target_directories` は読まない", pyfmt.Repr(version), Version))
+			"タイプは rules.yml と同じ deny / ask / allow で、`target_directories` は読まない", untyped.Show(version), Version))
 	}
 	if p := ids.IDProblem(name); p != "" {
 		return fail(p)
@@ -391,7 +393,7 @@ func issueOf(raw any) (string, int) {
 					return "", 0
 				}
 			}
-			n, err := pyfmt.ParseInt(m[2])
+			n, err := strconv.Atoi(m[2])
 			if err != nil || n <= 0 {
 				return repo, 0
 			}
@@ -421,11 +423,11 @@ func issueNumber(raw any) int {
 	case int:
 		return max(v, 0)
 	}
-	s := ospath.Strip(strings.TrimLeft(ospath.Strip(pyfmt.Str(raw)), "#"))
-	if !pyfmt.IsDigit(s) {
+	s := ospath.Strip(strings.TrimLeft(ospath.Strip(untyped.Text(raw)), "#"))
+	if !textutil.IsASCIIDigits(s) {
 		return 0
 	}
-	n, err := pyfmt.ParseInt(s)
+	n, err := strconv.Atoi(s)
 	if err != nil || n <= 0 {
 		return 0
 	}
@@ -564,12 +566,16 @@ func readEntries(front *yaml.Map, name string) ([]Entry, []rules.Problem) {
 			}
 			// glob は区切りを `/` にそろえ、前後の `/` を落としてから式にする（Windows の書き方を同じ範囲として扱う）。
 			glob = strings.Trim(strings.ReplaceAll(glob, `\`, "/"), "/")
-			expression := regex
-			if expression == "" {
-				expression = "^" + pyre.TranslateGlob(glob)
+			// regex は文字列の先頭から当てる（`^` を書かなくても先頭で始まる）。
+			expression := "^(?:" + regex + ")"
+			if regex == "" {
+				expression = "^" + pathmatch.TranslateGlob(glob)
+			} else if _, err := rules.CompileIgnoreCase(regex); err != nil {
+				bad(where + " を式にできない: " + err.Error())
+				continue
 			}
 			// 大文字小文字を区別せずに組む。区別したい式は `(?-i:...)` で囲んで書く。
-			compiled, err := pyre.Compile(expression, pyre.IgnoreCase)
+			compiled, err := rules.CompileIgnoreCase(expression)
 			if err != nil {
 				bad(where + " を式にできない: " + err.Error())
 				continue
@@ -680,7 +686,7 @@ func CopyFields(source string) (DoneCopy, bool) {
 		case nil, *yaml.Map, []any:
 			return ""
 		default:
-			return ospath.Strip(pyfmt.Str(v))
+			return ospath.Strip(untyped.Text(v))
 		}
 	}
 	return DoneCopy{Ticket: field("ticket"), Parent: field("parent")}, true

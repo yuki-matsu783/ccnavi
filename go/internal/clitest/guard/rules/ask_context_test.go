@@ -173,7 +173,7 @@ func TestAGateConfirmWithoutTheSectionsIsStoppedNotAsked(t *testing.T) {
 	a := newAskRepo(t, "1")
 	a.put(t, promptRow(), assistantRow("取り込みます"))
 	r := a.bash(t, doneCommand, "enable")
-	if !stopped(t, r) || strings.Contains(r.Stdout, `"permissionDecision": "ask"`) {
+	if !stopped(t, r) || strings.Contains(r.Stdout, `"permissionDecision":"ask"`) {
 		t.Errorf("確認でなく止めるはず: %s", r.Stdout)
 	}
 	// dry-run でもゲートの確認は止めたまま。

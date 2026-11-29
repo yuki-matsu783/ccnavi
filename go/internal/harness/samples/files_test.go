@@ -10,7 +10,7 @@ import (
 
 	"ccnavi/internal/harness/base"
 	"ccnavi/internal/harness/exe"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/oplog"
 )
 
@@ -44,15 +44,15 @@ func TestOprecordMainWritesARecordTheExecutableTypeReadsAndAPlanWithItsID(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := pyjson.Loads(string(raw))
+	data, err := jsonobj.Loads(string(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if op := data.(*pyjson.Object).String("op"); op != ids[0] {
+	if op := data.(*jsonobj.Object).String("op"); op != ids[0] {
 		t.Errorf("計画の op = %q, 記録 = %q", op, ids[0])
 	}
-	if string(raw) != `{"version": 1, "digest": "d0", "op": "`+ids[0]+`"}` {
-		t.Errorf("計画は Python の json.dump の形: %s", raw)
+	if string(raw) != `{"version":1,"digest":"d0","op":"`+ids[0]+`"}` {
+		t.Errorf("計画は JSON の形: %s", raw)
 	}
 	var again strings.Builder
 	if code := OprecordMain([]string{state}, &again); code != 1 || again.Len() == 0 {
@@ -178,7 +178,7 @@ func TestChromePlacementAnswersTheNamesTheExtensionUses(t *testing.T) {
 }
 
 func toString(v any) string {
-	out, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	out, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		return ""
 	}

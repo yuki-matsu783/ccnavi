@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 const long = "s3cr3t-value-that-is-long-enough"
 
 var ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
 
-func writeOne(t *testing.T, r *Record) *pyjson.Object {
+func writeOne(t *testing.T, r *Record) *jsonobj.Object {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "logs", "decisions.jsonl")
 	if err := NewLog(path).Write(r); err != nil {
@@ -30,11 +30,11 @@ func writeOne(t *testing.T, r *Record) *pyjson.Object {
 	if len(lines) != 1 {
 		t.Fatalf("lines = %q", lines)
 	}
-	v, err := pyjson.Loads(lines[0])
+	v, err := jsonobj.Loads(lines[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	return v.(*pyjson.Object)
+	return v.(*jsonobj.Object)
 }
 
 // 欄の順と省き方は記録を読む側との約束。空の欄は省き、decision と enforced は空でも入れる。
@@ -73,7 +73,7 @@ func TestFieldsAreRedacted(t *testing.T) {
 		Detail:    "password=hunter2",
 	}
 	line := writeOne(t, r)
-	text, _ := pyjson.Dumps(line, pyjson.Options{})
+	text, _ := jsonobj.Dumps(line, jsonobj.Options{})
 	for _, secret := range []string{long, ghp, "hunter2"} {
 		if strings.Contains(text, secret) {
 			t.Errorf("line has %q: %s", secret, text)

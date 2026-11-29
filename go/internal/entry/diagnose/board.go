@@ -11,9 +11,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -83,7 +83,7 @@ func hookSettings(conf *config.Settings, root string, stderr io.Writer, modeFlag
 
 // board はボードの中身。形は docs/11_requirements/json-shapes.md「ボードの JSON」。不備と要対応（markAttention）は、
 // 全チケットと親が揃ってから決める（親の有無やフェーズの状態を見るため）。
-func board(conf *config.Settings, root string, stderr io.Writer, modeFlag, ticketControlFlag string) *pyjson.Object {
+func board(conf *config.Settings, root string, stderr io.Writer, modeFlag, ticketControlFlag string) *jsonobj.Object {
 	mode, control := hookSettings(conf, root, stderr, modeFlag, ticketControlFlag)
 	// ボードの中身も hook が受け取るはずのチケット制御で組む。settings に出す値と食い違わせない。
 	c := *conf
@@ -95,7 +95,7 @@ func board(conf *config.Settings, root string, stderr io.Writer, modeFlag, ticke
 	treeRows := make([]any, len(trees))
 	projects := []string{}
 	for i, t := range trees {
-		treeRows[i] = pyjson.NewObject("name", t.Name, "root", t.Root, "project", t.Project, "kind", string(t.Kind))
+		treeRows[i] = jsonobj.NewObject("name", t.Name, "root", t.Root, "project", t.Project, "kind", string(t.Kind))
 		if t.Kind == tree.KindProject {
 			projects = append(projects, t.Name)
 		}
@@ -104,13 +104,13 @@ func board(conf *config.Settings, root string, stderr io.Writer, modeFlag, ticke
 	handoffs := handoffWaiting(trees)
 	turns := []any{}
 	for _, t := range turn.Active(conf.State, time.Now()) {
-		turns = append(turns, pyjson.NewObject("session", t.Session, "since", t.Since.Unix(), "seen", t.Seen.Unix()))
+		turns = append(turns, jsonobj.NewObject("session", t.Session, "since", t.Since.Unix(), "seen", t.Seen.Unix()))
 	}
-	payload := pyjson.NewObject(
+	payload := jsonobj.NewObject(
 		"version", boardVersion,
 		"root", root,
 		"generated_at", fsio.Stamp(),
-		"settings", pyjson.NewObject("mode", string(mode), "ticket_control", string(control), "tickets", conf.Tickets,
+		"settings", jsonobj.NewObject("mode", string(mode), "ticket_control", string(control), "tickets", conf.Tickets,
 			"approved", conf.Approved, "projects", conf.Projects),
 		"trees", treeRows,
 		"projects", projects,
@@ -256,7 +256,7 @@ func byIDValues(list []*ticket.Ticket) []*ticket.Ticket {
 }
 
 // objOrNil は読めた JSON のオブジェクトか null。型付きの nil を JSON に渡すと {} になるため、ここで分ける。
-func objOrNil(o *pyjson.Object, ok bool) any {
+func objOrNil(o *jsonobj.Object, ok bool) any {
 	if !ok || o == nil {
 		return nil
 	}
@@ -270,7 +270,7 @@ func archivedRecords(root string, skip map[[2]string]bool) []any {
 		if skip[[2]string{t.Project, t.ID}] {
 			continue
 		}
-		out = append(out, pyjson.NewObject("ticket", t.ID, "parent", t.Parent, "phase", phaseOf(t), "title", t.Title,
+		out = append(out, jsonobj.NewObject("ticket", t.ID, "parent", t.Parent, "phase", phaseOf(t), "title", t.Title,
 			"project", t.Project, "path", t.Path, "started_at", t.StartedAt, "completed_at", t.CompletedAt,
 			// finish が親のブランチへ合流した子の先頭（表示だけ）
 			"merged_sha", t.MergedSHA, "cancelled_at", t.CancelledAt, "cancel_reason", t.CancelReason))
@@ -286,12 +286,12 @@ func phaseOf(t *ticket.Ticket) any {
 	return t.Phase
 }
 
-func ruleRecords(rs *rules.RuleSet) *pyjson.Object {
-	o := pyjson.NewObject()
+func ruleRecords(rs *rules.RuleSet) *jsonobj.Object {
+	o := jsonobj.NewObject()
 	for _, section := range rules.Sections() {
 		list := []any{}
 		for _, r := range *rs.Section(section) {
-			list = append(list, ruleForm(r).put(pyjson.NewObject("id", r.ID, "section", string(r.Decision),
+			list = append(list, ruleForm(r).put(jsonobj.NewObject("id", r.ID, "section", string(r.Decision),
 				"source", r.Source, "match", r.Match)).With("message", r.Message))
 		}
 		o.Set(string(section), list)
@@ -299,13 +299,13 @@ func ruleRecords(rs *rules.RuleSet) *pyjson.Object {
 	return o
 }
 
-func phaseTypeRecord(layerName string, pt *phases.PhaseType) *pyjson.Object {
-	return pyjson.NewObject("id", pt.ID, "source", layerName, "kind", string(pt.Kind), "title", pt.Title,
+func phaseTypeRecord(layerName string, pt *phases.PhaseType) *jsonobj.Object {
+	return jsonobj.NewObject("id", pt.ID, "source", layerName, "kind", string(pt.Kind), "title", pt.Title,
 		"review", pt.Review, "scope", scopeWords(pt))
 }
 
-func factorRecord(layerName string, f *risk.Factor) *pyjson.Object {
-	return pyjson.NewObject("id", f.ID, "source", layerName, "kind", string(f.Kind), "value", factorValue(f),
+func factorRecord(layerName string, f *risk.Factor) *jsonobj.Object {
+	return jsonobj.NewObject("id", f.ID, "source", layerName, "kind", string(f.Kind), "value", factorValue(f),
 		"points", f.Points, "message", f.Message)
 }
 
@@ -327,16 +327,16 @@ func layerRecords(conf *config.Settings, root string, stderr io.Writer) []any {
 		for _, f := range factors {
 			factorRows = append(factorRows, factorRecord(view.Name, f))
 		}
-		rulesObj := pyjson.NewObject("path", view.Path, "unreadable", view.Unreadable)
+		rulesObj := jsonobj.NewObject("path", view.Path, "unreadable", view.Unreadable)
 		for k, v := range ruleRecords(view.RuleSet).All() {
 			rulesObj.Set(k.(string), v)
 		}
-		out = append(out, pyjson.NewObject(
+		out = append(out, jsonobj.NewObject(
 			"name", view.Name,
 			"rules", rulesObj,
 			"phases", typeRows,
-			"risk", pyjson.NewObject("path", riskPath, "unreadable", riskUnreadable, "factors", factorRows),
-			"phases_file", pyjson.NewObject("path", phasesPath, "unreadable", phasesUnreadable),
+			"risk", jsonobj.NewObject("path", riskPath, "unreadable", riskUnreadable, "factors", factorRows),
+			"phases_file", jsonobj.NewObject("path", phasesPath, "unreadable", phasesUnreadable),
 		))
 	}
 	return out
@@ -356,7 +356,7 @@ func sumRecords(conf *config.Settings, root string, stderr io.Writer) []any {
 		phasesPath := layerConfig(conf, root, l.Name, config.KindPhases)
 		_, phasesUnreadable := layerPhaseSet(phasesPath)
 		types, _ := phases.LayerTypes(conf, root, project)
-		rulesObj := pyjson.NewObject("path", l.Path, "unreadable", view.Unreadable, "missing", view.Missing)
+		rulesObj := jsonobj.NewObject("path", l.Path, "unreadable", view.Unreadable, "missing", view.Missing)
 		for k, v := range ruleRecords(view.RuleSet).All() {
 			rulesObj.Set(k.(string), v)
 		}
@@ -372,13 +372,13 @@ func sumRecords(conf *config.Settings, root string, stderr io.Writer) []any {
 		for pt := range types.All() {
 			typeRows = append(typeRows, phaseTypeRecord(orName(pt.Source, l.Name), pt))
 		}
-		out = append(out, pyjson.NewObject(
+		out = append(out, jsonobj.NewObject(
 			"name", l.Name,
 			"layers", []string{config.LayerCommon, l.Name},
 			"rules", rulesObj,
-			"risk", pyjson.NewObject("levels", risk.EffectiveLevels(definition.Levels).Object(), "factors", factorRows,
+			"risk", jsonobj.NewObject("levels", risk.EffectiveLevels(definition.Levels).Object(), "factors", factorRows,
 				"fallback", definition.Fallback, "problems", problemRows),
-			"phases", pyjson.NewObject("path", phasesPath, "unreadable", phasesUnreadable, "types", typeRows),
+			"phases", jsonobj.NewObject("path", phasesPath, "unreadable", phasesUnreadable, "types", typeRows),
 		))
 	}
 	return out
@@ -395,7 +395,7 @@ func orName(source, name string) string {
 func whereList(list []*ticket.Ticket) []any {
 	out := []any{}
 	for _, t := range list {
-		out = append(out, pyjson.NewObject("tree", t.Tree, "state", string(t.State), "path", t.Path))
+		out = append(out, jsonobj.NewObject("tree", t.Tree, "state", string(t.State), "path", t.Path))
 	}
 	return out
 }
@@ -421,14 +421,14 @@ type indexes struct{ proposal, open, closed map[string]*ticket.Ticket }
 
 // ticketRow はチケット 1 件の JSON と、不備と要対応を決めるのに読む欄。
 type ticketRow struct {
-	obj                 *pyjson.Object
+	obj                 *jsonobj.Object
 	id, parent, project string
 	phase               int
 	hasProposal         bool
 	status              copyStatus
 	blocked             string
 	worktree            bool
-	risk                *pyjson.Object
+	risk                *jsonobj.Object
 	scattered           bool
 	// flowDraft はフローの下書きが「提案あり」か（flow.draft.differs）。attention は markAttention が決める。
 	flowDraft, attention bool
@@ -469,32 +469,32 @@ func ticketRecord(conf *config.Settings, root, id string, idx indexes, worktrees
 	unmet := []any{}
 	if status != statusClosed {
 		for _, p := range approval.UnmetPredecessors(source, preds) {
-			unmet = append(unmet, pyjson.NewObject("ticket", p.Ticket, "state", string(p.State), "label", p.Label()))
+			unmet = append(unmet, jsonobj.NewObject("ticket", p.Ticket, "state", string(p.State), "label", p.Label()))
 		}
 	}
 	var proposalObj any
 	if proposal != nil {
 		// 親の提案が全体計画（plan:）を持つか。承認前の親は parents に出ないので、ボードが計画の順序を直すタブの入口を
 		// 出し分けるのに使う。子は偽。
-		proposalObj = pyjson.NewObject("state", string(proposal.State), "tree", proposal.Tree, "tree_root", proposal.TreeRoot,
+		proposalObj = jsonobj.NewObject("state", string(proposal.State), "tree", proposal.Tree, "tree_root", proposal.TreeRoot,
 			"path", proposal.Path, "has_plan", !proposal.IsChild() && proposal.HasPlan())
 	}
 	blocked := ""
 	if isOpen {
 		blocked = openCopy.Blocked
 	}
-	copyObj := pyjson.NewObject("status", string(status))
+	copyObj := jsonobj.NewObject("status", string(status))
 	if copied != nil {
 		at := times[copied.Path]
 		copyObj.Set("approved_at", at.At)
 		copyObj.Set("approved_from", string(at.Source))
 		copyObj.Set("path", copied.Path)
 	}
-	var worktreeObj *pyjson.Object
+	var worktreeObj *jsonobj.Object
 	if hasTree {
-		worktreeObj = pyjson.NewObject("exists", true, "path", found.Root, "project", found.Project)
+		worktreeObj = jsonobj.NewObject("exists", true, "path", found.Root, "project", found.Project)
 	} else {
-		worktreeObj = pyjson.NewObject("exists", false, "path", tree.WorktreePath(root, id))
+		worktreeObj = jsonobj.NewObject("exists", false, "path", tree.WorktreePath(root, id))
 	}
 	flowSource := copied
 	if flowSource == nil {
@@ -503,7 +503,7 @@ func ticketRecord(conf *config.Settings, root, id string, idx indexes, worktrees
 	flowInfo := flow.FlowInfo(conf, root, flowSource)
 	flowDraft := flow.DraftDiffers(flowInfo)
 	var riskRecord, judgeRecord any
-	var riskObj *pyjson.Object
+	var riskObj *jsonobj.Object
 	if source.Parent != "" {
 		home := approval.HomeDirRead(conf, root, id, source.Parent, source.Project)
 		r, ok := marks.ReadRecord(home, source.Parent, id, marks.Risk)
@@ -513,7 +513,7 @@ func ticketRecord(conf *config.Settings, root, id string, idx indexes, worktrees
 		}
 		judgeRecord = objOrNil(marks.ReadRecord(home, source.Parent, id, marks.Judge))
 	}
-	obj := pyjson.NewObject(
+	obj := jsonobj.NewObject(
 		"ticket", id,
 		"parent", source.Parent,
 		"phase", phaseOf(source),
@@ -527,7 +527,7 @@ func ticketRecord(conf *config.Settings, root, id string, idx indexes, worktrees
 		"predecessors", nonNil(source.Predecessors),
 		// 満たしていない先行。承認と着手はこれが空でなければ止まる。クローズしたチケットは空。
 		"predecessors_unmet", unmet,
-		"human_review", pyjson.NewObject("required", needValue(source.ReviewRequired), "reason", source.ReviewReason),
+		"human_review", jsonobj.NewObject("required", needValue(source.ReviewRequired), "reason", source.ReviewReason),
 		"proposal", proposalObj,
 		// 完了した親から下書きを作れるか（`ccnavi --templates --draft <親>` が通る形）。
 		"template_draft", status == statusClosed && !source.IsChild() && source.HasPlan() && source.State != place.Cancelled,
@@ -590,15 +590,15 @@ func flowObject(info *flow.Info, differs bool) any {
 	if info.Locked() {
 		kind = string(info.LockKind)
 	}
-	return pyjson.NewObject("path", info.Path, "rel", info.Rel, "tree", info.Tree, "exists", info.Exists,
+	return jsonobj.NewObject("path", info.Path, "rel", info.Rel, "tree", info.Tree, "exists", info.Exists,
 		"linked", info.Linked, "locked", info.Locked(), "lock_kind", kind,
-		"draft", pyjson.NewObject("path", info.Draft.Path, "rel", info.Draft.Rel, "exists", info.Draft.Exists,
+		"draft", jsonobj.NewObject("path", info.Draft.Path, "rel", info.Draft.Rel, "exists", info.Draft.Exists,
 			"linked", info.Draft.Linked, "differs", differs))
 }
 
 // parentRow は親 1 件の JSON と、要対応を決めるのに読むフェーズの欄。
 type parentRow struct {
-	obj    *pyjson.Object
+	obj    *jsonobj.Object
 	id     string
 	phases []phaseRow
 }
@@ -613,7 +613,7 @@ type phaseRow struct {
 func (p phaseRow) needsUser() bool { return p.gateClosed || p.reviewWaiting || p.escalates }
 
 // phaseRecord はフェーズ 1 つ。判定と同じ Phase から組む。manual は手で done/ に動かされた子の確認待ちなど（無ければ空）。
-func phaseRecord(ph *phase.Phase, manual string, confirm core.Confirmability) (*pyjson.Object, phaseRow) {
+func phaseRecord(ph *phase.Phase, manual string, confirm core.Confirmability) (*jsonobj.Object, phaseRow) {
 	state := phaseActive
 	switch {
 	case len(ph.Tickets) == 0:
@@ -626,12 +626,12 @@ func phaseRecord(ph *phase.Phase, manual string, confirm core.Confirmability) (*
 		typeName = ph.Item.Type
 	}
 	ids := []string{}
-	states := pyjson.NewObject()
+	states := jsonobj.NewObject()
 	for _, t := range ph.Tickets {
 		ids = append(ids, t.ID)
 		states.Set(t.ID, string(ph.States[t.ID]))
 	}
-	markObj := pyjson.NewObject()
+	markObj := jsonobj.NewObject()
 	for _, kind := range marks.Kinds() {
 		if data, ok := ph.Marks[kind]; ok {
 			markObj.Set(string(kind), data)
@@ -645,7 +645,7 @@ func phaseRecord(ph *phase.Phase, manual string, confirm core.Confirmability) (*
 	for _, n := range ph.Covers() {
 		covers = append(covers, n)
 	}
-	obj := pyjson.NewObject(
+	obj := jsonobj.NewObject(
 		"number", ph.Number,
 		"type", typeName,
 		"title", ph.Title(),
@@ -671,8 +671,8 @@ func phaseRecord(ph *phase.Phase, manual string, confirm core.Confirmability) (*
 }
 
 // confirmObject は「レビュー完了にできるか」の JSON。断るときだけ code と reason を持つ（できるなら空文字）。
-func confirmObject(c core.Confirmability) *pyjson.Object {
-	return pyjson.NewObject("ok", c.OK, "code", c.Code, "reason", c.Reason)
+func confirmObject(c core.Confirmability) *jsonobj.Object {
+	return jsonobj.NewObject("ok", c.OK, "code", c.Code, "reason", c.Reason)
 }
 
 // parentRecord は親 1 件。局面、計画、計画の流れ（図の中身）、親のマーカー、フェーズの並び。クローズした親は局面を持たない
@@ -709,7 +709,7 @@ func parentRecord(conf *config.Settings, root string, parent *ticket.Ticket, clo
 		phaseObjs = append(phaseObjs, obj)
 		rows = append(rows, row)
 	}
-	obj := pyjson.NewObject(
+	obj := jsonobj.NewObject(
 		"ticket", parent.ID,
 		"closed", closed,
 		"stage", stage,

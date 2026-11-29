@@ -133,7 +133,7 @@ const half = `#!/bin/sh
   printf '{"mr": 1, "accepted": ["u1"], "at": "t"}' >"$tree/$rel"
   [ -z "$list" ] || printf '%s\n' "$rel" >"$list"
   mkdir -p "$root/logs/state"
-  op=$(sed -n 's/.*"op": "\([0-9a-f]*\)".*/\1/p' "$done_plan" 2>/dev/null)
+  op=$(sed -n 's/.*"op": *"\([0-9a-f]*\)".*/\1/p' "$done_plan" 2>/dev/null)
   [ -z "$op" ] || '@EXE@' --root "$root" ops applied "$op" local true
   printf '<!-- ccnavi:decide -->\n決めた\n' >"$root/logs/state/review-decide-i0001-1.md"
   printf '{"version":1,"ok":true,"reviewed":true,"followup":""}\n'

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/ticket"
@@ -307,7 +307,7 @@ func AfterProblems(parent *ticket.Ticket, only Part) []rules.Problem {
 		for i, item := range p.items {
 			for _, e := range item.AfterErrors {
 				found = append(found, problem(rules.Error, parent.ID, fmt.Sprintf(
-					"`%s[%d]` の `after` の %s は読めない（%s）", p.key, i, pyfmt.Repr(e.Value), e.Reason)))
+					"`%s[%d]` の `after` の %s は読めない（%s）", p.key, i, untyped.Show(e.Value), e.Reason)))
 			}
 		}
 	}

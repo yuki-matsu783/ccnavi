@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -29,7 +29,7 @@ var errTooDeep = errors.New("入れ子が深すぎる")
 // FrontMatter は頭の frontmatter（`---` で始まる YAML。別名は読まない）を返す。
 // 無い、閉じていない、読めない、マッピングでない、JSON に書けないのいずれかなら nil を返す。
 // JSON に無い値（日付・バイト列・NaN など）は文字列にする。
-func FrontMatter(raw []byte) *pyjson.Object {
+func FrontMatter(raw []byte) *jsonobj.Object {
 	if len(raw) > headLimit {
 		raw = raw[:headLimit]
 	}
@@ -45,7 +45,7 @@ func FrontMatter(raw []byte) *pyjson.Object {
 	if _, ok := data.(*yaml.Map); !ok {
 		return nil
 	}
-	front, ok := jsonable(data).(*pyjson.Object)
+	front, ok := jsonable(data).(*jsonobj.Object)
 	if !ok || checkJSON(front) != nil {
 		return nil
 	}
@@ -57,9 +57,9 @@ func FrontMatter(raw []byte) *pyjson.Object {
 func jsonable(v any) any {
 	switch x := v.(type) {
 	case *yaml.Map:
-		out := pyjson.NewObject()
+		out := jsonobj.NewObject()
 		for k, inner := range x.All() {
-			out.Set(pyfmt.Str(k), jsonable(inner))
+			out.Set(untyped.Text(k), jsonable(inner))
 		}
 		return out
 	case []any:
@@ -70,7 +70,7 @@ func jsonable(v any) any {
 		return x
 	case float64:
 		if math.IsInf(x, 0) || math.IsNaN(x) {
-			return pyfmt.Str(x)
+			return untyped.Text(x)
 		}
 		return x
 	case yaml.Date:
@@ -81,7 +81,7 @@ func jsonable(v any) any {
 		text, _ := fsio.DecodeBytes(x, fsio.Replace)
 		return text
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 func jsonableList(items []any) []any {
@@ -98,9 +98,7 @@ func checkJSON(v any) error {
 	if deep(v) {
 		return errTooDeep
 	}
-	opts := compactOptions
-	opts.RejectNaN = true
-	_, err := pyjson.Dumps(v, opts)
+	_, err := jsonobj.Dumps(v, compactOptions)
 	return err
 }
 
@@ -117,8 +115,8 @@ func deep(v any) bool {
 }
 
 // Walk は JSON の値の入れ子を、書かれた順に頭から辿る（再帰しない。深い入れ子で落ちないように）。visit は
-// 入れ物（*pyjson.Object・[]any）とそのほかの値の両方に、深さ（v が 1）とともに呼ぶ。偽を返したらやめる。
-// nil の *pyjson.Object は飛ばす。
+// 入れ物（*jsonobj.Object・[]any）とそのほかの値の両方に、深さ（v が 1）とともに呼ぶ。偽を返したらやめる。
+// nil の *jsonobj.Object は飛ばす。
 func Walk(v any, visit func(node any, depth int) bool) {
 	type item struct {
 		v     any
@@ -128,7 +126,7 @@ func Walk(v any, visit func(node any, depth int) bool) {
 	for len(stack) > 0 {
 		top := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		if obj, ok := top.v.(*pyjson.Object); ok && obj == nil {
+		if obj, ok := top.v.(*jsonobj.Object); ok && obj == nil {
 			continue
 		}
 		if !visit(top.v, top.depth) {
@@ -144,7 +142,7 @@ func Walk(v any, visit func(node any, depth int) bool) {
 // children は入れ物の中身と、入れ物でない（葉）か。
 func children(v any) ([]any, bool) {
 	switch x := v.(type) {
-	case *pyjson.Object:
+	case *jsonobj.Object:
 		var values []any
 		for _, inner := range x.All() {
 			values = append(values, inner)

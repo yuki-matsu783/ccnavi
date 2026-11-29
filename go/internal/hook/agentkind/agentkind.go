@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -49,7 +49,7 @@ func Of(roots []string, agentType string, tools []string) Kind {
 	if tools != nil {
 		return kindOfTools(tools)
 	}
-	name := pyfmt.Casefold(ospath.Strip(agentType))
+	name := textutil.Casefold(ospath.Strip(agentType))
 	if name == "" {
 		return Edit
 	}
@@ -76,7 +76,7 @@ func kindOfTools(tools []string) Kind {
 		return Edit
 	}
 	for _, n := range tools {
-		if !slices.Contains(readOnlyTools, pyfmt.Casefold(ospath.Strip(n))) {
+		if !slices.Contains(readOnlyTools, textutil.Casefold(ospath.Strip(n))) {
 			return Edit
 		}
 	}

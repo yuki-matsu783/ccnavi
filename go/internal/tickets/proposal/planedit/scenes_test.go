@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -64,7 +64,7 @@ func (e *sceneEnv) say(name, out string) {
 
 func (e *sceneEnv) dump(v any) string {
 	e.t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func sameFiles(a, b map[string]string) bool {
 }
 
 const (
-	reverse      = `{"plan": {"1": [2], "2": [], "3": [1]}}`
+	reverse      = `{"plan":{"1":[2],"2":[],"3":[1]}}`
 	feedbackDefs = "  implement-feedback:\n    kind: feedback\n    title: 実装の指摘\n    review: true\n    scope: inherit\n" +
 		"  chores-feedback:\n    kind: feedback\n    title: 雑務の指摘\n    review: true\n    scope: inherit\n"
 )
@@ -156,7 +156,7 @@ func TestPlanScenesMatchGolden(t *testing.T) {
 	e := newPlanScene(t, "延期の引き受け手が無い")
 	e.todo("i0001", testkit.ProposalParent("i0001", []string{"  - research", "  - {type: design, deferred: true, after: [1]}", "  - {type: implement, after: [2]}"}))
 	before := e.files()
-	e.body("body", `{"plan": {"1": [], "2": [1, 3], "3": [1]}}`)
+	e.body("body", `{"plan":{"1":[],"2":[1,3],"3":[1]}}`)
 	if !sameFiles(before, e.files()) {
 		t.Error("読むだけで提案が変わった")
 	}
@@ -166,7 +166,7 @@ func TestPlanScenesMatchGolden(t *testing.T) {
 	e = newPlanScene(t, "feedback の計画")
 	e.todo("i0001", withFeedbackDefs(testkit.ProposalParent("i0001", []string{"  - design"},
 		"feedback:\n  - {type: implement-feedback, after: []}\n  - {type: chores-feedback, after: []}\n  - {type: implement-feedback, after: [2, 3]}")))
-	e.body("body", `{"feedback": {"2": [3], "3": [], "4": [2, 3]}}`)
+	e.body("body", `{"feedback":{"2":[3],"3":[],"4":[2,3]}}`)
 	got = append(got, e.finish())
 
 	// 提案に元からある after の誤りは、振り直しても検査から消えず、書かない。feedback の側の誤りも残る。
@@ -188,8 +188,8 @@ func TestPlanScenesMatchGolden(t *testing.T) {
 	e = newPlanScene(t, "書かずに止まる形")
 	text = testkit.ProposalParent("i0001", planThree)
 	e.todo("i0001", text)
-	e.save("single-end", `{"plan": {"2": [1]}}`)
-	e.save("cycle", `{"plan": {"1": [3], "2": [1], "3": [2]}}`)
+	e.save("single-end", `{"plan":{"2":[1]}}`)
+	e.save("cycle", `{"plan":{"1":[3],"2":[1],"3":[2]}}`)
 	head, rest, _ := strings.Cut(text, "plan:\n")
 	items, tail, _ := strings.Cut(rest, "human_review:")
 	e.todo("i0001", head+"plan: &steps\n"+items+"rationale_extra: *steps\nhuman_review:"+tail)
@@ -217,7 +217,7 @@ func TestPlanScenesMatchGolden(t *testing.T) {
 		snapshot := e.files()
 		body := e.body(name+"-body", reverse)
 		e.save(name+"-save", reverse)
-		if !strings.Contains(body, `"writable": false`) || !sameFiles(snapshot, e.files()) {
+		if !strings.Contains(body, `"writable":false`) || !sameFiles(snapshot, e.files()) {
 			t.Errorf("%s: 付け替えを止めずに書いた", name)
 		}
 	}

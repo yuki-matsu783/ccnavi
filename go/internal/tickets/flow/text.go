@@ -9,7 +9,8 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -68,11 +69,11 @@ func textOf(v any) string {
 			}
 			return strconv.FormatFloat(x, 'f', 0, 64)
 		}
-		return pyfmt.Str(x)
+		return untyped.Text(x)
 	case string:
 		return x
 	case int, *big.Int:
-		return pyfmt.Str(x)
+		return untyped.Text(x)
 	}
 	return ""
 }
@@ -87,10 +88,10 @@ func Line(v any) string {
 			text = textOf(v)
 		}
 	}
-	shown := ospath.Squeeze(Clean(pyfmt.Head(text, textLimit*8)))
+	shown := ospath.Squeeze(Clean(textutil.Head(text, textLimit*8)))
 	shown = neutral(shown)
 	if utf8.RuneCountInString(shown) > textLimit {
-		shown = pyfmt.Head(shown, textLimit) + "…"
+		shown = textutil.Head(shown, textLimit) + "…"
 	}
 	return shown
 }
@@ -106,12 +107,12 @@ func skeleton(text []rune) ([]rune, []int) {
 	var chars []rune
 	var origin []int
 	for i, ch := range text {
-		for _, part := range pyfmt.NFD(string(ch)) {
+		for _, part := range textutil.NFD(string(ch)) {
 			if ospath.IsSpace(part) || unicode.In(part, ignored...) {
 				continue
 			}
 			// 1 字の大文字小文字をそろえる（パスではないので、区切りは読み替えない）。
-			for _, folded := range pyfmt.Casefold(string(part)) {
+			for _, folded := range textutil.Casefold(string(part)) {
 				chars = append(chars, folded)
 				origin = append(origin, i)
 			}

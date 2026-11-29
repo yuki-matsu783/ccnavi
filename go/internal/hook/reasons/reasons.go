@@ -2,6 +2,7 @@ package reasons
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -10,9 +11,8 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/useronly"
@@ -205,11 +205,11 @@ func ReasonFor(root string, h Hit, git string) string {
 // 自動拒否のときに届かないので、ここに置く。direct-worktree-confirm の `--adopt` は、確認が通ってもスクリプトが断るので、
 // 「了承されたら打ち直す」だけを言うと通らない案内になる。
 var askAlternative = map[string]struct {
-	needle *pyre.Regexp
+	needle *regexp.Regexp
 	id     string
 }{
 	"prefer-webfetch":         {nil, "RULE_ASK__PREFER_WEBFETCH"},
-	"direct-worktree-confirm": {pyre.MustCompile(`\s--adopt(?:\s|=|$)`, pyre.IgnoreCase), "RULE_ASK__ADOPT"},
+	"direct-worktree-confirm": {regexp.MustCompile(`(?i)\s--adopt(?:\s|=|$)`), "RULE_ASK__ADOPT"},
 }
 
 // AskHint は確認（ask）の理由に足す説明の行。非対話のときだけ返す（確認に答える人がいないので ask は自動で拒否され、
@@ -219,7 +219,7 @@ func AskHint(root, bareID, subject string) []string {
 		return nil
 	}
 	id := CodeRuleAsk
-	if alt, ok := askAlternative[bareID]; ok && (alt.needle == nil || alt.needle.Search(subject)) {
+	if alt, ok := askAlternative[bareID]; ok && (alt.needle == nil || alt.needle.MatchString(subject)) {
 		id = alt.id
 	}
 	return ospath.Splitlines(texts.Say(root, id, texts.Values{"subject": shorten(subject)}, nil))
@@ -245,7 +245,7 @@ func oneLine(text string) string {
 func shorten(text string) string {
 	shown := ospath.Squeeze(text)
 	if n := len([]rune(shown)); n > texts.ShownSubjectLimit {
-		shown = pyfmt.Head(shown, texts.ShownSubjectLimit) + fmt.Sprintf("…(+%d)", n-texts.ShownSubjectLimit)
+		shown = textutil.Head(shown, texts.ShownSubjectLimit) + fmt.Sprintf("…(+%d)", n-texts.ShownSubjectLimit)
 	}
 	return shown
 }
@@ -379,7 +379,7 @@ func DeadlineExceeded(root, code string, deadline time.Duration, passed bool) st
 		what = "passed"
 	}
 	return hookio.Head + code + "\n" + texts.Say(root, "DENY_DEADLINE_EXCEEDED",
-		texts.Values{"seconds": pyfmt.FormatG(deadline.Seconds())}, texts.Variants{"what": what})
+		texts.Values{"seconds": strconv.FormatFloat(deadline.Seconds(), 'g', -1, 64)}, texts.Variants{"what": what})
 }
 
 // Rewrite は書き直しを求める形を止めた文（形ごとに 1 件）。ルールにヒットしたのではないので、禁止された操作をしたとは

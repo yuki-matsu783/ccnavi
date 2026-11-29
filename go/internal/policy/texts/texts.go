@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -128,7 +128,7 @@ func entryIn(text, path, id string) *Entry {
 		v, _ = parsedFiles.LoadOrStore(key, body)
 	}
 	for k, raw := range v.(*yaml.Map).All() {
-		if pyfmt.Str(k) == id {
+		if untyped.Text(k) == id {
 			entry, _ := checkEntry(id, raw, path)
 			return entry
 		}
@@ -193,7 +193,7 @@ func (e *Entry) pick(name string, variants Variants) (string, error) {
 	c := variants[name]
 	text, ok := v.byKey[c]
 	if !ok {
-		return "", failf("%s: `%s` の場合 %s を選べない（%s）", e.id, name, pyfmt.Repr(c), strings.Join(v.cases, " "))
+		return "", failf("%s: `%s` の場合 %s を選べない（%s）", e.id, name, untyped.Show(c), strings.Join(v.cases, " "))
 	}
 	return text, nil
 }
@@ -255,7 +255,7 @@ func Render(e *Entry, values Values, variants Variants, root string) (string, er
 		}
 		lines = append(lines, text)
 	}
-	for _, name := range []string{fieldWhy, fieldNext, fieldNoBypass} {
+	for _, name := range []string{fieldWhy, fieldNext} {
 		if e.has(name) {
 			text, err := one(name)
 			if err != nil {
@@ -290,11 +290,7 @@ func Fallback(id string) string {
 	case kindNext:
 		return NextLabel + ask + "（" + gone + "）"
 	}
-	lines := []string{gone + "止めた判定は変わらず、短い既定の文で伝えます。", NextLabel + ask}
-	if kind == kindDeny {
-		lines = append(lines, noBypassLabel+"言い換えや別の経路でも、同じゲートに当たります。")
-	}
-	return strings.Join(lines, "\n")
+	return gone + "止めた判定は変わらず、短い既定の文で伝えます。\n" + NextLabel + ask
 }
 
 // Say は識別子の文を組み立てる。引けなければ既定の文（Fallback）。失敗しない。

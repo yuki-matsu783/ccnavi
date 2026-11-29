@@ -2,6 +2,7 @@ package events
 
 import (
 	"ccnavi/internal/infra/ospath"
+	"ccnavi/internal/infra/textutil"
 	"fmt"
 	"io"
 	"sort"
@@ -9,7 +10,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/records/stopreview"
 	"ccnavi/internal/tickets/approval"
@@ -71,11 +71,11 @@ func planStopReview(stderr io.Writer, conf *config.Settings, root string, in hoo
 	// 同じ識別子の approval-request の操作があれば（止めた・失敗した理由が分かる）、未送信としては重ねない。
 	operated := map[string]bool{}
 	for _, op := range ops {
-		operated[pyfmt.Casefold(op.Ident)] = true
+		operated[textutil.Casefold(op.Ident)] = true
 	}
 	writes := stopreview.UnsentWrites(stopreview.TurnWrites(conf.State, in.SessionID, since), ops)
 	for _, w := range writes {
-		if unstarted(w.Ident) && !operated[pyfmt.Casefold(w.Ident)] {
+		if unstarted(w.Ident) && !operated[textutil.Casefold(w.Ident)] {
 			proposals = append(proposals, stopreview.Proposal{Key: stopreview.UnsentKey(w.Ident), Ident: w.Ident,
 				Route: stopreview.RouteUnsent, Files: []stopreview.File{{Path: w.Path}}})
 		}

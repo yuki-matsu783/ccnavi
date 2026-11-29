@@ -56,7 +56,7 @@
       "match": "Write|Edit|NotebookEdit",
       "kind": "glob",
       "written": "*/.ccnavi/*",
-      "pattern": "(?s:(?>.*?[///]/.ccnavi[///]).*)/Z",
+      "pattern": "(?s:.*?[///]/.ccnavi[///].*)/z",
       "message": "ガードの設定と承認済みチケットです。ユーザに依頼してください。"
      }
     ],
@@ -186,7 +186,7 @@
       "match": "Write|Edit|NotebookEdit",
       "kind": "glob",
       "written": "*/.ccnavi/*",
-      "pattern": "(?s:(?>.*?[///]/.ccnavi[///]).*)/Z",
+      "pattern": "(?s:.*?[///]/.ccnavi[///].*)/z",
       "message": "ガードの設定と承認済みチケットです。ユーザに依頼してください。"
      }
     ],

@@ -8,11 +8,11 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -379,7 +379,7 @@ var (
 	secretSuffixes = []string{".pem", ".key"}
 )
 
-func key(s string) string { return pathcase.Fold(pyfmt.NFC(s)) }
+func key(s string) string { return pathcase.Fold(textutil.NFC(s)) }
 
 func pathOf(state, session string) string {
 	return fsio.RecordPath(state, Prefix, fsio.SafeNameOr(session, unknownSession, fsio.SafeNameLimit), fsio.JSONExt)
@@ -395,23 +395,23 @@ func read(state, session string) []Entry {
 }
 
 // entriesOf は読んだ記録の項目（形の検査だけ済んだもの）。
-func entriesOf(data *pyjson.Object) []Entry {
+func entriesOf(data *jsonobj.Object) []Entry {
 	items, _ := data.Value("entries").([]any)
 	var out []Entry
 	for _, raw := range items {
-		item, ok := raw.(*pyjson.Object)
+		item, ok := raw.(*jsonobj.Object)
 		if !ok {
 			continue
 		}
 		path, okPath := item.Value("path").(string)
-		seen, okSeen := pyjson.Number(item.Value("seen"), pyjson.BoolsRejected)
-		counts, okTools := item.Value("tools").(*pyjson.Object)
+		seen, okSeen := jsonobj.Number(item.Value("seen"), jsonobj.BoolsRejected)
+		counts, okTools := item.Value("tools").(*jsonobj.Object)
 		if !okPath || path == "" || !okSeen || !okTools {
 			continue
 		}
 		tools := map[string]int{}
 		for _, name := range counts.Keys() {
-			if n := pyjson.PositiveInt(counts.Value(name)); n > 0 {
+			if n := jsonobj.PositiveInt(counts.Value(name)); n > 0 {
 				tools[name] = n
 			}
 		}
@@ -440,11 +440,11 @@ func save(state, session string, entries []Entry) {
 			names = append(names, name)
 		}
 		slices.Sort(names)
-		counts := pyjson.NewObject()
+		counts := jsonobj.NewObject()
 		for _, name := range names {
 			counts.Set(name, e.Tools[name])
 		}
-		rows = append(rows, pyjson.NewObject("path", e.Path, "tools", counts, "seen", e.Seen))
+		rows = append(rows, jsonobj.NewObject("path", e.Path, "tools", counts, "seen", e.Seen))
 	}
-	fsio.WriteJSON(pathOf(state, session), pyjson.NewObject("session", session, "entries", rows))
+	fsio.WriteJSON(pathOf(state, session), jsonobj.NewObject("session", session, "entries", rows))
 }

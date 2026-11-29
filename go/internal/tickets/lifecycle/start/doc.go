@@ -17,5 +17,5 @@
 //   - prepare: ワークツリーの作成・早送り・空の初期コミット（積めなければ作った分を片付ける）
 //   - report・dry: 結果と --dry-run の出力
 //
-// 本文の Closes の式は後読みを使うので、pyre で読む。
+// 本文の Closes の式は RE2 で読み、語の前後の字の条件は infra/lookaround で見る。
 package start

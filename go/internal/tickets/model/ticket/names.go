@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/model/ids"
 )
 
@@ -15,7 +15,7 @@ import (
 // integration は統合先の名前（渡したときだけ予約に足す）、prefixes は使える先頭の語。
 func (t *Ticket) BranchNameProblems(integration string, prefixes []string) []string {
 	name := t.ID
-	folded := pyfmt.Casefold(name)
+	folded := textutil.Casefold(name)
 	var found []string
 	if strings.Contains(name, "..") {
 		found = append(found, "識別子に `..` を含む。git のブランチ名に使えない")
@@ -56,7 +56,7 @@ func (t *Ticket) formProblems(prefixes []string) []string {
 			"（`ccnavi-start.sh --issue <番号>` が決める名前にする）"}
 	}
 	var found []string
-	slug, project := pyfmt.Casefold(form.Slug), pyfmt.Casefold(t.Project)
+	slug, project := textutil.Casefold(form.Slug), textutil.Casefold(t.Project)
 	switch {
 	case ownIssue && form.Number != t.Issue:
 		found = append(found, fmt.Sprintf("識別子の番号 %d が `issue: %d` と違う。"+

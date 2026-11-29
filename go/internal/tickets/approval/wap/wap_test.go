@@ -81,35 +81,35 @@ func TestSort(t *testing.T) {
 		{"変わっていなければ何も無い", func(f *fixture) map[string]string { return map[string]string{} }, false},
 		{"hook のマーカーは b", func(f *fixture) map[string]string {
 			return map[string]string{
-				f.put(marks+"2.pending", `{"review": true, "source": "common", "at": "t"}`): "b",
-				f.put(marks+"3.skipped", `{"deferred_to": 4, "at": "t"}`):                   "b",
+				f.put(marks+"2.pending", `{"review":true,"source":"common","at":"t"}`): "b",
+				f.put(marks+"3.skipped", `{"deferred_to":4,"at":"t"}`):                 "b",
 			}
 		}, false},
 		{"別の親・全角の数字のマーカーは b にしない", func(f *fixture) map[string]string {
 			return map[string]string{
-				f.put(approved+"/phases/i0099/2.pending", `{"review": true, "at": "t"}`): "d",
-				f.put(marks+"２.pending", `{"review": true, "at": "t"}`):                  "d",
+				f.put(approved+"/phases/i0099/2.pending", `{"review":true,"at":"t"}`): "d",
+				f.put(marks+"２.pending", `{"review":true,"at":"t"}`):                  "d",
 			}
 		}, false},
 		{"偽のマーカーとユーザの判断のマーカー", func(f *fixture) map[string]string {
 			return map[string]string{
-				f.put(marks+"1.reviewed", `{"by": "decide", "at": "t"}`):                  "c",
-				f.put(marks+"2.skipped", `{"by": "close-early", "at": "t"}`):              "c",
-				f.put(marks+"3.pending", `{"review": true, "at": "t", "reviewed": true}`): "d",
-				f.put(marks+"4.pending", "\xff"):                                          "d",
-				f.put(marks+"close-early.json", "{}"):                                     "c",
-				f.put(marks+"accepted.json", "{}"):                                        "c",
+				f.put(marks+"1.reviewed", `{"by":"decide","at":"t"}`):                "c",
+				f.put(marks+"2.skipped", `{"by":"close-early","at":"t"}`):            "c",
+				f.put(marks+"3.pending", `{"review":true,"at":"t","reviewed":true}`): "d",
+				f.put(marks+"4.pending", "\xff"):                                     "d",
+				f.put(marks+"close-early.json", "{}"):                                "c",
+				f.put(marks+"accepted.json", "{}"):                                   "c",
 			}
 		}, false},
 		{"書き直した hook のマーカーは d", func(f *fixture) map[string]string {
-			rel := f.put(marks+"2.pending", `{"review": true, "at": "t"}`)
+			rel := f.put(marks+"2.pending", `{"review":true,"at":"t"}`)
 			f.commit("mark")
-			f.put(rel, `{"review": true, "at": "u"}`)
+			f.put(rel, `{"review":true,"at":"u"}`)
 			return map[string]string{rel: "d"}
 		}, false},
 		{"ユーザの判断が一緒に書く移動とマーカーの消去は c", func(f *fixture) map[string]string {
 			review := f.put("wip/proposals/review/i0001-01-01.md", "x\n")
-			mark := f.put(marks+"1.pending", `{"review": true, "at": "t"}`)
+			mark := f.put(marks+"1.pending", `{"review":true,"at":"t"}`)
 			early := f.put(approved+"/doing/i0001-01-02.md", "y\n")
 			f.commit("in review")
 			f.remove(review)
@@ -140,8 +140,8 @@ func TestSort(t *testing.T) {
 			}
 		}, false},
 		{"版から後にコミットに入った変更", func(f *fixture) map[string]string {
-			pending := f.put(marks+"2.pending", `{"review": true, "at": "t"}`)
-			reviewed := f.put(marks+"1.reviewed", `{"by": "decide", "at": "t"}`)
+			pending := f.put(marks+"2.pending", `{"review":true,"at":"t"}`)
+			reviewed := f.put(marks+"1.reviewed", `{"by":"decide","at":"t"}`)
 			judge := f.put(marks+"i0001-01-01.judge.json", "{}")
 			f.put("src/code.py", "x = 1\n")
 			f.commit("unsent")

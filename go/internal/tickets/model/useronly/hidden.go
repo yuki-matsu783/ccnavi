@@ -7,8 +7,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/texts"
 )
@@ -126,7 +124,7 @@ func unmark(s string) string {
 }
 
 // baseName は語の最後の要素を小文字で。
-func baseName(word string) string { return pyfmt.Lower(lastPart(word)) }
+func baseName(word string) string { return strings.ToLower(lastPart(word)) }
 
 func isOpen(word string) bool { return openRx.MatchString(word) }
 
@@ -143,7 +141,7 @@ func couldBe(word string, flags []string) bool {
 	var pattern strings.Builder
 	last := 0
 	for _, loc := range openPartRx.FindAllStringIndex(word, -1) {
-		pattern.WriteString(pyre.Escape(word[last:loc[0]]))
+		pattern.WriteString(regexp.QuoteMeta(word[last:loc[0]]))
 		part := word[loc[0]:loc[1]]
 		if part == "?" || strings.HasPrefix(part, "[") {
 			pattern.WriteString(".")
@@ -152,14 +150,14 @@ func couldBe(word string, flags []string) bool {
 		}
 		last = loc[1]
 	}
-	pattern.WriteString(pyre.Escape(word[last:]))
-	re, err := pyre.Compile(pattern.String(), pyre.IgnoreCase|pyre.DotAll)
+	pattern.WriteString(regexp.QuoteMeta(word[last:]))
+	re, err := regexp.Compile("(?is)^(?:" + pattern.String() + ")$")
 	if err != nil {
 		// 語から組む式は文字を逃がしてあるので読めないことは無い。読めなければなりうる側に倒す。
 		return true
 	}
 	for _, f := range flags {
-		if re.FullMatch(f) || re.FullMatch(f+"=x") {
+		if re.MatchString(f) || re.MatchString(f+"=x") {
 			return true
 		}
 	}
@@ -308,7 +306,7 @@ func hiddenArgs(kind string, args []string) string {
 		}
 		deciding := isOpen(first) && couldBe(first, []string{"decide"})
 		for _, a := range args {
-			deciding = deciding || pyfmt.Lower(a) == "decide"
+			deciding = deciding || strings.ToLower(a) == "decide"
 		}
 		if !deciding || slices.Contains(args, optPreview) || !slices.ContainsFunc(args, isOpen) {
 			return ""

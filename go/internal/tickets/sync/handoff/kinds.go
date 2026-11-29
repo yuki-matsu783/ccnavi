@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/model/place"
 )
 
@@ -123,7 +123,7 @@ var kinds = sync.OnceValue(func() []*Kind {
 
 // FoldPart はパスの 1 要素を比べるための形（NFC と fold）。開く表記には使わない。
 func FoldPart(part string) string {
-	return pyfmt.NFC(pathcase.Fold(pyfmt.NFC(part)))
+	return textutil.NFC(pathcase.Fold(textutil.NFC(part)))
 }
 
 // Key は相対パス（"/" 区切り）を、表に当てて比べるための形にする。

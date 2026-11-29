@@ -82,7 +82,7 @@ func (g *gate) runIn(t *testing.T, mode, command string, extra map[string]any) r
 }
 
 func stopped(r run.Result) bool { return strings.Contains(r.Stdout, needTurn) }
-func asked(r run.Result) bool   { return strings.Contains(r.Stdout, `"permissionDecision": "ask"`) }
+func asked(r run.Result) bool   { return strings.Contains(r.Stdout, `"permissionDecision":"ask"`) }
 
 func (g *gate) entries() []string {
 	names, _ := os.ReadDir(filepath.Join(g.root, "logs", "state"))
@@ -128,7 +128,7 @@ func TestAStepThatNeedsAUserTurnIsStoppedUntilTheUserSpeaks(t *testing.T) {
 			if !stopped(done) {
 				t.Fatalf("同じ発言の中は止まる: %s", done.Stdout)
 			}
-			mustHave(t, done.Stdout, `"permissionDecision": "deny"`, c.rule, c.text)
+			mustHave(t, done.Stdout, `"permissionDecision":"deny"`, c.rule, c.text)
 			denied := g.decisions(t, "deny")
 			if len(denied) != 1 || str(denied[0], "code") != needTurn || strings.Join(strs(denied[0], "rules"), "|") != c.rule {
 				t.Errorf("止めた記録は拒否コードと宣言を残す: %v", denied)

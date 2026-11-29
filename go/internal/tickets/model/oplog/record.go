@@ -11,9 +11,9 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // version は記録の形の版。読むときに違えば壊れた記録として扱う。
@@ -109,15 +109,15 @@ type StageSpec struct {
 type Record struct {
 	ID          string
 	Kind        Kind
-	Repo        *pyjson.Object
+	Repo        *jsonobj.Object
 	Parent      string
 	Phase       int
 	MR          int
 	requestHead string
 	Shown       []any
-	Choices     *pyjson.Object
-	Plan        *pyjson.Object
-	Applied     *pyjson.Object
+	Choices     *jsonobj.Object
+	Plan        *jsonobj.Object
+	Applied     *jsonobj.Object
 	Stages      []Stage
 	createdAt   string
 	updatedAt   string
@@ -162,10 +162,10 @@ func (r *Record) stage(id string) *Stage {
 }
 
 // Object は記録を、ファイルに書く形（キーの順序も同じ）の JSON にする。`ops show` はこれを出す。
-func (r *Record) Object() *pyjson.Object {
+func (r *Record) Object() *jsonobj.Object {
 	stages := make([]any, 0, len(r.Stages))
 	for _, s := range r.Stages {
-		stages = append(stages, pyjson.NewObject(
+		stages = append(stages, jsonobj.NewObject(
 			"id", s.ID, "kind", string(s.kind), "state", string(s.State),
 			"url", s.URL, "account", s.account, "tries", s.tries, "at", s.at,
 		))
@@ -174,7 +174,7 @@ func (r *Record) Object() *pyjson.Object {
 	if shown == nil {
 		shown = []any{}
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"version", version,
 		"id", r.ID,
 		"kind", string(r.Kind),
@@ -226,7 +226,7 @@ func (r *Record) ResumeLines() []string {
 	// 選択ごとの件数。選択の値の順に並べる。
 	var picked []string
 	for _, v := range orEmpty(r.Choices).All() {
-		picked = append(picked, pyfmt.Str(v))
+		picked = append(picked, untyped.Text(v))
 	}
 	slices.Sort(picked)
 	var counts []string
@@ -238,10 +238,10 @@ func (r *Record) ResumeLines() []string {
 		counts = append(counts, picked[i]+" "+strconv.Itoa(j-i)+" 件")
 		i = j
 	}
-	choices, _ := pyjson.Dumps(orEmpty(r.Choices), pyjson.Options{Compact: true, RawUnicode: true})
+	choices, _ := jsonobj.Dumps(orEmpty(r.Choices), jsonobj.Options{})
 	digest := ""
 	if d := orEmpty(r.Plan).Value("digest"); d != nil {
-		digest = pyfmt.Str(d)
+		digest = untyped.Text(d)
 	}
 	return []string{
 		"kind " + string(r.Kind), "parent " + one(r.Parent), "phase " + strconv.Itoa(r.Phase), "mr " + strconv.Itoa(r.MR),
@@ -263,9 +263,9 @@ func Summary(r *Record) string {
 	return fmt.Sprintf(msgSummary, r.Kind, where, r.ID, strings.Join(left, ", "))
 }
 
-func orEmpty(o *pyjson.Object) *pyjson.Object {
+func orEmpty(o *jsonobj.Object) *jsonobj.Object {
 	if o == nil {
-		return pyjson.NewObject()
+		return jsonobj.NewObject()
 	}
 	return o
 }
@@ -285,7 +285,7 @@ func validID(id string) bool {
 
 func checkID(id string) error {
 	if !validID(id) {
-		return fail(msgBadID, pyfmt.Quote(id))
+		return fail(msgBadID, untyped.Quote(id))
 	}
 	return nil
 }
@@ -306,9 +306,9 @@ func recordPath(state, id string) string { return ospath.Join(dir(state), id+fsi
 
 // fromObject は読んだ JSON を記録にする。version・id・stages に加えて、
 // 段階とマップの欄の型も確かめる（合わなければ形が合わない記録として止める）。
-func fromObject(id string, o *pyjson.Object) (*Record, error) {
+func fromObject(id string, o *jsonobj.Object) (*Record, error) {
 	bad := fail(msgBadShape, id)
-	if !pyfmt.EqualsInt(o.Value("version"), version) {
+	if !untyped.IsInt(o.Value("version"), version) {
 		return nil, bad
 	}
 	if got, ok := o.Value("id").(string); !ok || got != id {
@@ -326,14 +326,14 @@ func fromObject(id string, o *pyjson.Object) (*Record, error) {
 		createdAt:   o.String("created_at"),
 		updatedAt:   o.String("updated_at"),
 	}
-	r.Phase, _ = pyfmt.IntOf(o.Value("phase"))
-	r.MR, _ = pyfmt.IntOf(o.Value("mr"))
+	r.Phase, _ = untyped.Int(o.Value("phase"))
+	r.MR, _ = untyped.Int(o.Value("mr"))
 	for _, field := range []struct {
 		key string
-		to  **pyjson.Object
+		to  **jsonobj.Object
 	}{{"repo", &r.Repo}, {"choices", &r.Choices}, {"plan", &r.Plan}, {"applied", &r.Applied}} {
 		v, has := o.Get(field.key)
-		obj, isObj := v.(*pyjson.Object)
+		obj, isObj := v.(*jsonobj.Object)
 		if has && !isObj {
 			return nil, bad
 		}
@@ -345,11 +345,11 @@ func fromObject(id string, o *pyjson.Object) (*Record, error) {
 		}
 	}
 	for _, raw := range rawStages {
-		s, ok := raw.(*pyjson.Object)
+		s, ok := raw.(*jsonobj.Object)
 		if !ok {
 			return nil, bad
 		}
-		tries, _ := pyfmt.IntOf(s.Value("tries"))
+		tries, _ := untyped.Int(s.Value("tries"))
 		r.Stages = append(r.Stages, Stage{
 			ID: s.String("id"), kind: StageKind(s.String("kind")), State: State(s.String("state")),
 			URL: s.String("url"), account: s.String("account"), tries: tries, at: s.String("at"),

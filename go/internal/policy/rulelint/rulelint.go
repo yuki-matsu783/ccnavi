@@ -9,9 +9,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/rules"
 )
@@ -221,11 +221,9 @@ var anythingProbes = []string{"", "\x02"}
 // 見ないので deny の本体はこれで見る。英字を入れるのは、記号だけに当たる式を何にでも当たると言わないため）。
 var nonemptyProbes = []string{"\x02", "~", "a"}
 
-type searcher interface{ Search(string) bool }
-
-func hitsAll(re searcher, probes []string) bool {
+func hitsAll(re *regexp.Regexp, probes []string) bool {
 	for _, p := range probes {
-		if !re.Search(p) {
+		if !re.MatchString(p) {
 			return false
 		}
 	}
@@ -254,7 +252,7 @@ func exceptProblems(rule *rules.Rule, name string) []rules.Problem {
 		if e.Compiled != nil && hitsAll(e.Compiled, anythingProbes) {
 			problems = append(problems, warn(name, fmt.Sprintf("except[%d] は何にでもヒットする。このルールはどの呼び出しにもヒットしない", i)))
 		}
-		if e.Compiled != nil && !boundToCommand(e.Compiled.Pattern()) {
+		if e.Compiled != nil && !boundToCommand(rules.PatternText(e.Compiled)) {
 			loose = true
 		}
 	}
@@ -464,7 +462,7 @@ func everyProblems(rule *rules.Rule, name string) []rules.Problem {
 		return nil
 	}
 	if rules.ReadableEvery(rule.EveryWritten) == 0 {
-		return []rules.Problem{fail(name, "every の "+pyfmt.Repr(rule.EveryWritten)+" は間隔として読めない。"+
+		return []rules.Problem{fail(name, "every の "+untyped.Show(rule.EveryWritten)+" は間隔として読めない。"+
 			"1 以上の整数で書いてください。このままだと間隔を空けず、毎回渡る")}
 	}
 	if rule.AdditionalContext == "" && rule.AdditionalContextFile == "" && rule.AdditionalContextOnce == "" && rule.AdditionalContextOnceFile == "" {
@@ -520,7 +518,7 @@ func alternatives(regex string) int {
 // inert は match に並んだツール名のうち、判定が対象を取り出せないものを返す。一覧を写さず、rules.SubjectOf を
 // 実際に呼んで確かめる。判定がツールを増やしたときに、こちらが気づかないうちに古くならないようにするため。
 func inert(match string) []string {
-	probe := pyjson.NewObject()
+	probe := jsonobj.NewObject()
 	for _, f := range rules.SubjectFields() {
 		probe.Set(f.Field, "x")
 	}

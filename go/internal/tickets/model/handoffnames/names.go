@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 )
 
 // namesFile は表のファイル名。`.ccnavi/scripts/` に置き、sh と実行ファイルが同じものを読む。
@@ -47,7 +47,7 @@ func parse(text string) (*Table, error) {
 		}
 		words := ospath.Fields(line)
 		if len(words) != 2 || !usable(words[0]) || !usable(words[1]) {
-			return nil, fmt.Errorf(msgBadLine, i+1, pyfmt.Quote(raw))
+			return nil, fmt.Errorf(msgBadLine, i+1, untyped.Quote(raw))
 		}
 		t.put(Pair{words[0], words[1]})
 	}

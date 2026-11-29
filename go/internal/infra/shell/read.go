@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // 目印の文字。シェルなら一致がまたげない場所に置き、ルールの `[^\x00]*` が「同じコマンドの中」だけを
@@ -297,9 +297,9 @@ func readAt(src string, depth int) (Reading, []runnable, []runnable, bool) {
 		}
 	}
 	return Reading{
-		Text:     pyfmt.JoinNonEmpty(Sep, texts...),
-		Bare:     pyfmt.JoinNonEmpty(Sep, bares...),
-		Moved:    pyfmt.JoinNonEmpty(Sep, moveds...),
+		Text:     textutil.JoinNonEmpty(Sep, texts...),
+		Bare:     textutil.JoinNonEmpty(Sep, bares...),
+		Moved:    textutil.JoinNonEmpty(Sep, moveds...),
 		Rewrites: rewrites,
 	}, runnables, full, fullOK
 }

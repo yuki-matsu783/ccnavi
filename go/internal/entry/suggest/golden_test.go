@@ -47,12 +47,12 @@ func line(fields string) string {
 
 func handover(tool, subject string) string {
 	s, _ := json.Marshal(subject)
-	return line(fmt.Sprintf(`"event": "PreToolUse", "tool": %q, "subject": %s, "decision": "handover", "enforced": false, "code": "UNDECLARED"`, tool, s))
+	return line(fmt.Sprintf(`"event": "PreToolUse", "tool": %q, "subject": %s, "decision":"handover", "enforced": false, "code": "UNDECLARED"`, tool, s))
 }
 
 func deny(subject, rule string) string {
 	s, _ := json.Marshal(subject)
-	return line(fmt.Sprintf(`"event": "PreToolUse", "tool": "Bash", "subject": %s, "decision": "deny", "enforced": true, "code": "DENY_COMMAND_PATTERN", "rules": [%q]`, s, rule))
+	return line(fmt.Sprintf(`"event": "PreToolUse", "tool": "Bash", "subject": %s, "decision":"deny", "enforced": true, "code": "DENY_COMMAND_PATTERN", "rules": [%q]`, s, rule))
 }
 
 func repeat(n int, f func(int) string) []string {

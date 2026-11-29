@@ -6,17 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // obj は JSON の文からオブジェクトを作る（判定役の結果・記録の行）。
-func obj(t *testing.T, text string) *pyjson.Object {
+func obj(t *testing.T, text string) *jsonobj.Object {
 	t.Helper()
-	v, err := pyjson.Loads(text)
+	v, err := jsonobj.Loads(text)
 	if err != nil {
 		t.Fatalf("%s: %v", text, err)
 	}
-	o, ok := v.(*pyjson.Object)
+	o, ok := v.(*jsonobj.Object)
 	if !ok {
 		t.Fatalf("%s: オブジェクトでない", text)
 	}
@@ -25,7 +25,7 @@ func obj(t *testing.T, text string) *pyjson.Object {
 
 func load(t *testing.T, text string) any {
 	t.Helper()
-	v, err := pyjson.Loads(text)
+	v, err := jsonobj.Loads(text)
 	if err != nil {
 		t.Fatalf("%s: %v", text, err)
 	}
@@ -52,7 +52,7 @@ func lines(t *testing.T, dir string, rows ...string) string {
 
 func dumps(t *testing.T, v any) string {
 	t.Helper()
-	s, err := pyjson.Dumps(v, pyjson.Options{RawUnicode: true})
+	s, err := jsonobj.Dumps(v, jsonobj.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

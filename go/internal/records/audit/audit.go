@@ -8,9 +8,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/records/redact"
 )
 
@@ -116,7 +116,7 @@ func (l *Log) Write(r *Record) error {
 	if l.path == "" {
 		return nil
 	}
-	line, err := pyjson.Dumps(l.object(r), pyjson.Options{RawUnicode: true})
+	line, err := jsonobj.Dumps(l.object(r), jsonobj.Options{})
 	if err != nil {
 		return err
 	}
@@ -131,14 +131,14 @@ func (l *Log) Write(r *Record) error {
 }
 
 // object は 1 行の欄。空の欄は省く（Decision と Enforced は空でも入れる）。
-func (l *Log) object(r *Record) *pyjson.Object {
+func (l *Log) object(r *Record) *jsonobj.Object {
 	// 切る前に伏せる（上限で値の途中が切れると形が崩れて伏せられない）。伏せる前にも redactLimit で切る。
-	subject := limited(redact.Redact(pyfmt.Head(r.Subject, redactLimit)), runeLen(r.Subject))
-	unwrapped := limited(redact.Redact(pyfmt.Head(r.Unwrapped, redactLimit)), runeLen(r.Unwrapped))
+	subject := limited(redact.Redact(textutil.Head(r.Subject, redactLimit)), runeLen(r.Subject))
+	unwrapped := limited(redact.Redact(textutil.Head(r.Unwrapped, redactLimit)), runeLen(r.Unwrapped))
 	detail := redact.Redact(r.Detail)
 	elapsed := float64(time.Since(l.start)) / float64(time.Millisecond)
 
-	out := pyjson.NewObject("ts", fsio.ISOFormat(time.Now()), "mode", string(r.Mode))
+	out := jsonobj.NewObject("ts", fsio.ISOFormat(time.Now()), "mode", string(r.Mode))
 	putText(out, "permission_mode", r.PermissionMode)
 	putText(out, "event", r.Event)
 	putText(out, "tool", r.Tool)
@@ -166,13 +166,13 @@ func (l *Log) object(r *Record) *pyjson.Object {
 	return out
 }
 
-func putText(o *pyjson.Object, key, value string) {
+func putText(o *jsonobj.Object, key, value string) {
 	if value != "" {
 		o.Set(key, value)
 	}
 }
 
-func putList(o *pyjson.Object, key string, values []string) {
+func putList(o *jsonobj.Object, key string, values []string) {
 	if len(values) > 0 {
 		o.Set(key, values)
 	}
@@ -184,7 +184,7 @@ func limited(text string, whole int) string {
 	if rest <= 0 {
 		return text
 	}
-	return pyfmt.Head(text, recordedSubjectLimit) + "…(+" + strconv.Itoa(rest) + ")"
+	return textutil.Head(text, recordedSubjectLimit) + "…(+" + strconv.Itoa(rest) + ")"
 }
 
 func runeLen(s string) int { return utf8.RuneCountInString(s) }

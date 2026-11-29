@@ -15,8 +15,9 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/builtin"
 	"ccnavi/internal/policy/ruleload"
 	"ccnavi/internal/policy/rules"
@@ -56,7 +57,7 @@ const explainRejectsBudget = 5 * time.Second
 func displayWidth(text string) int {
 	n := 0
 	for _, r := range text {
-		if w := pyfmt.EastAsianWidth(r); w == "W" || w == "F" {
+		if w := textutil.EastAsianWidth(r); w == "W" || w == "F" {
 			n += 2
 		} else {
 			n++
@@ -237,7 +238,7 @@ func explainRisk(w io.Writer, conf *config.Settings, root string, views []rulelo
 			fmt.Fprintf(w, "  %s: 読めない: %s。この設定は空として扱う\n", layerLabel(tb.name), tb.unreadable)
 		}
 		for _, f := range tb.items {
-			how := fmt.Sprintf("%s %s", f.Kind, pyfmt.Str(factorValue(f)))
+			how := fmt.Sprintf("%s %s", f.Kind, untyped.Text(factorValue(f)))
 			fmt.Fprintf(w, "  %s%s%s%s%s\n", ljust(f.ID, 16), pad(layerLabel(tb.name), layerCol), ljust(how, 20),
 				ljust(strconv.Itoa(f.Points), 8), f.Message)
 		}
@@ -411,7 +412,7 @@ func explainParent(w io.Writer, conf *config.Settings, root string, parent *tick
 	if wrapped, ok := marks.ReadFilledParent(home, parent.ID, marks.CloseEarly); ok {
 		reason := ""
 		if v, ok := wrapped.Get("reason"); ok {
-			reason = pyfmt.Str(v)
+			reason = untyped.Text(v)
 		}
 		p("  %s はユーザが早めにクローズした: %s\n", parent.ID, reason)
 	}

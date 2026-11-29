@@ -8,8 +8,7 @@ import (
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 )
@@ -28,20 +27,19 @@ const (
 	kindNote    kind = "note"
 	// kindNotice は止めない通知。見出しと状態の行はコードに残し、文面ファイルには本文だけを書く。
 	kindNotice kind = "notice"
-	// kindError は読み手に届くエラーの文。拒否から no_bypass を除いた形で、境界が SayFault で引く。
+	// kindError は読み手に届くエラーの文。拒否と同じ欄を持ち、境界は SayFault で決める。
 	kindError kind = "error"
 )
 
 // 欄の名前。
 const (
-	fieldWhat     = "what"
-	fieldWhy      = "why"
-	fieldNext     = "next"
-	fieldNoBypass = "no_bypass"
-	fieldNote     = "note"
-	fieldItems    = "items"
-	keyKind       = "kind"
-	keyValues     = "values"
+	fieldWhat  = "what"
+	fieldWhy   = "why"
+	fieldNext  = "next"
+	fieldNote  = "note"
+	fieldItems = "items"
+	keyKind    = "kind"
+	keyValues  = "values"
 )
 
 // fields は種類ごとの（必須の欄, 任意の欄）。並びは出力の行の順。
@@ -51,8 +49,8 @@ type fields struct {
 }
 
 var kindFields = map[kind]fields{
-	kindDeny:    {[]string{fieldWhat, fieldWhy, fieldNext, fieldNoBypass}, []string{fieldNote}},
-	kindNudge:   {[]string{fieldWhat, fieldNext}, []string{fieldWhy, fieldNoBypass, fieldNote}},
+	kindDeny:    {[]string{fieldWhat, fieldWhy, fieldNext}, []string{fieldNote}},
+	kindNudge:   {[]string{fieldWhat, fieldNext}, []string{fieldWhy, fieldNote}},
 	kindNext:    {[]string{fieldNext}, []string{fieldNote}},
 	kindChoices: {[]string{fieldItems}, nil},
 	kindNote:    {[]string{fieldNote}, nil},
@@ -65,7 +63,7 @@ var kindOrder = []kind{kindDeny, kindNudge, kindNext, kindChoices, kindNote, kin
 
 // ruleLooseFields は `RULE_` の文（組み込みルールの文）の欄。what だけが必須で、言うことが無い欄は作り足さない。
 // ruleAsk とその場合は、記録の code と同じ識別子を持ち、ほかの拒否と同じ 4 欄を必ず持つ。
-var ruleLooseFields = fields{[]string{fieldWhat}, []string{fieldWhy, fieldNext, fieldNoBypass, fieldNote}}
+var ruleLooseFields = fields{[]string{fieldWhat}, []string{fieldWhy, fieldNext, fieldNote}}
 
 const (
 	// rulePrefix は組み込みルールの文の識別子の頭。
@@ -85,14 +83,13 @@ var prefixes = []struct {
 
 // 出力で欄の前に付ける語。what と items には付けない（items は番号を付ける）。
 const (
-	whyLabel      = "なぜ: "
-	NextLabel     = "次: "
-	noBypassLabel = "迂回しない: "
-	NoteLabel     = "案内: "
-	choicesHead   = "次の手:"
+	whyLabel    = "なぜ: "
+	NextLabel   = "次: "
+	NoteLabel   = "案内: "
+	choicesHead = "次の手:"
 )
 
-var labels = map[string]string{fieldWhy: whyLabel, fieldNext: NextLabel, fieldNoBypass: noBypassLabel}
+var labels = map[string]string{fieldWhy: whyLabel, fieldNext: NextLabel}
 
 const (
 	// ShownSubjectLimit は、理由や報告に載せる対象の文字列の長さの上限。ヒアドキュメントの全文で本体を押し出さないため。
@@ -110,13 +107,13 @@ var (
 	unsafeChars  = regexp.MustCompile(`[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}\x{3000}]+`)
 )
 
-// adrPattern は ADR 番号の書き方。`\s` と `\d` は Unicode で読む。
-const adrPattern = `ADR[-\s]?\d`
+// adrPattern は ADR 番号の書き方。空白と数字は Unicode の字（全角の空白・数字）も数える。
+const adrPattern = `ADR[-\s\p{Z}]?\p{Nd}`
 
-var adr, adrErr = pyre.Compile(adrPattern, pyre.IgnoreCase)
+var adr, adrErr = regexp.Compile("(?i)" + adrPattern)
 
 // hasADR は文に ADR 番号があるか。
-func hasADR(text string) bool { return adrErr == nil && adr.Search(text) }
+func hasADR(text string) bool { return adrErr == nil && adr.MatchString(text) }
 
 // modifiers は値の差し込みに付けられる修飾。
 var modifiers = []string{"sh", "path"}
@@ -405,7 +402,7 @@ func checkEntry(id string, raw any, path string) (*Entry, []rules.Problem) {
 		if s, ok := k.(string); ok && slices.Contains(known, s) {
 			continue
 		}
-		unknown = append(unknown, pyfmt.Str(k))
+		unknown = append(unknown, untyped.Text(k))
 	}
 	if len(unknown) > 0 {
 		slices.Sort(unknown)
@@ -489,7 +486,7 @@ func parseFile(text, path string) (*yaml.Map, []rules.Problem) {
 		return fail("読めない: " + err.Error())
 	}
 	m, ok := data.(*yaml.Map)
-	if !ok || !pyfmt.EqualsInt(m.Get("version"), version) {
+	if !ok || !untyped.IsInt(m.Get("version"), version) {
 		return fail(fmt.Sprintf("`version: %d` の表で書く", version))
 	}
 	body, ok := m.Get("messages").(*yaml.Map)
@@ -515,7 +512,7 @@ func checkFile(text, path string) ([]*Entry, []rules.Problem) {
 	body, problems := parseFile(text, path)
 	var entries []*Entry
 	for k, raw := range body.All() {
-		entry, found := checkEntry(pyfmt.Str(k), raw, path)
+		entry, found := checkEntry(untyped.Text(k), raw, path)
 		problems = append(problems, found...)
 		if entry != nil {
 			entries = append(entries, entry)

@@ -2,6 +2,7 @@ package wiki
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // fileLimit は 1 本の上限（バイト）。パターンも採否の記録も、これを超えない。
@@ -139,11 +140,11 @@ func LoadCommit(repo, rev string, deadline time.Time) *Wiki {
 		mode, typ, sha, size := fields[0], fields[1], fields[2], fields[3]
 		// サイズが数字でない、または fileLimit を超えるものは「大きすぎる」として名指しする。
 		// 数字に見えて整数に読めない字（²）も同じ扱い。
-		n, sizeErr := pyfmt.ParseInt(size)
+		n, sizeErr := strconv.Atoi(size)
 		switch {
 		case typ != "blob" || !regularModes[mode]:
 			t.broken = append(t.broken, Broken{path, kind, problemIrregular})
-		case !pyfmt.IsDigit(size) || sizeErr != nil || n > fileLimit:
+		case !textutil.IsASCIIDigits(size) || sizeErr != nil || n > fileLimit:
 			t.broken = append(t.broken, Broken{path, kind, problemTooLarge})
 		default:
 			blob := git.Run(repo, []string{"cat-file", "blob", sha}, git.Options{Deadline: deadline})

@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/untyped"
 )
 
 // 投稿に付ける目印。機構自身の投稿を、確認のときに除くため。
@@ -23,6 +23,10 @@ const (
 	// 検索して作り直しで重複しないようにする。
 	markerIssue = "<!-- ccnavi:issue op=%s -->"
 )
+
+// IssueURLSlot は返信の本文の、issue の URL を入れる枠。issue を作った呼び手が置き換える（issue を先に作るので、
+// 返信を書くときには URL が決まっている。順は WriteOrder）。
+const IssueURLSlot = "{issue_url}"
 
 // IssueMarker は操作ID op の issue に入れる目印。
 func IssueMarker(op string) string { return fmt.Sprintf(markerIssue, op) }
@@ -87,9 +91,9 @@ type AcceptItem struct {
 func WriteAcceptPlan(path string, items []AcceptItem, digest, op string) string {
 	threads := make([]any, 0, len(items))
 	for _, it := range items {
-		threads = append(threads, pyjson.NewObject("id", it.Thread.ID, "key", ThreadKey(it.Thread), "reply", it.Reply))
+		threads = append(threads, jsonobj.NewObject("id", it.Thread.ID, "key", ThreadKey(it.Thread), "reply", it.Reply))
 	}
-	body := pyjson.NewObject("version", acceptPlanVersion, "digest", digest, "op", op, "threads", threads)
+	body := jsonobj.NewObject("version", acceptPlanVersion, "digest", digest, "op", op, "threads", threads)
 	return fsio.WriteJSONAs(path, body, fsio.JSONFormat{FinalNewline: true, Newline: fsio.LF})
 }
 
@@ -104,7 +108,7 @@ type AcceptPlan struct {
 // ReadAcceptPlan は書いた計画。読めなければ nil（計画の段階を通っていない）。
 func ReadAcceptPlan(path string) *AcceptPlan {
 	data, ok := fsio.ReadObject(path)
-	if !ok || data.Len() == 0 || !pyfmt.EqualsInt(data.Value("version"), acceptPlanVersion) {
+	if !ok || data.Len() == 0 || !untyped.IsInt(data.Value("version"), acceptPlanVersion) {
 		return nil
 	}
 	plan := &AcceptPlan{Digest: text(data.Value("digest")), Op: text(data.Value("op"))}

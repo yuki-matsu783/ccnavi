@@ -12,7 +12,7 @@ import (
 	"ccnavi/internal/hook/turngate"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/selfguard"
 	"ccnavi/internal/records/audit"
 	"ccnavi/internal/records/turn"
@@ -75,7 +75,7 @@ func atPrompt(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings,
 		outcomes, told = subagent.Notices(conf.State, in)
 	}
 	manual := manualConfirmNote(stderr, conf, root, in, raw)
-	if text := pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, guarded, mirrored, hint, unchecked, outcomes, manual); text != "" {
+	if text := textutil.JoinNonEmpty(textutil.ParagraphBreak, guarded, mirrored, hint, unchecked, outcomes, manual); text != "" {
 		if err := hookio.WriteContext(stdout, hookio.UserPromptSubmit, text, ""); err != nil {
 			return config.ExitOK, err
 		}

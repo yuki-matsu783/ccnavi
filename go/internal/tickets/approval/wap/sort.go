@@ -13,8 +13,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/model/archive"
@@ -253,8 +253,8 @@ func hookMark(parts []string, parent string, now, before []byte) bool {
 	if !utf8.Valid(now) {
 		return false
 	}
-	data, err := pyjson.Loads(string(now))
-	obj, isObj := data.(*pyjson.Object)
+	data, err := jsonobj.Loads(string(now))
+	obj, isObj := data.(*jsonobj.Object)
 	if err != nil || !isObj {
 		return false
 	}

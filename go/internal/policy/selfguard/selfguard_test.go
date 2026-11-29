@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +13,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -92,7 +92,7 @@ func TestShellRuleTable(t *testing.T) {
 
 // 長い入力でも照合がすぐ返る（#241。割り方が 1 通りに決まる形と、最初の語での決め打ち）。
 func TestShellRuleDoesNotBlowUp(t *testing.T) {
-	regex, err := pyre.Compile(ShellRegex(testRoot, "", config.DefaultProjectHome, defaultCommon(testRoot)), pyre.IgnoreCase)
+	regex, err := regexp.Compile("(?i)" + ShellRegex(testRoot, "", config.DefaultProjectHome, defaultCommon(testRoot)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestShellRuleDoesNotBlowUp(t *testing.T) {
 	texts = append(texts, "sed -i"+strings.Repeat(" -i", 4000)+" x")
 	for _, text := range texts {
 		start := time.Now()
-		regex.Search(text)
+		regex.MatchString(text)
 		if took := time.Since(start); took > 2*time.Second {
 			t.Errorf("%q…: %v", text[:20], took)
 		}
@@ -118,7 +118,7 @@ func TestShellRuleDoesNotBlowUp(t *testing.T) {
 
 // sed の枝のヒットの仕方（最初の -i で決め打ちしても変わらない）。
 func TestSedBranch(t *testing.T) {
-	regex, err := pyre.Compile(WriteVerbs+`(\.ccnavi/x)`, 0)
+	regex, err := regexp.Compile(WriteVerbs + `(\.ccnavi/x)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestSedBranch(t *testing.T) {
 		"sed s/a/b/ .ccnavi/x":           false,
 		"sed -i s/a/b/\x00cat .ccnavi/x": false,
 	} {
-		if got := regex.Search(subject); got != want {
+		if got := regex.MatchString(subject); got != want {
 			t.Errorf("%q: got %v", subject, got)
 		}
 	}
@@ -141,28 +141,28 @@ func TestSedBranch(t *testing.T) {
 
 // リダイレクトの適用し始めは `>` の並びの頭だけで、行き先の語は並びの文字で始まらない（手数の約束）。
 func TestRedirectStarts(t *testing.T) {
-	regex, err := pyre.Compile(redirect, 0)
+	regex, err := regexp.Compile(`^(?:` + redirect + `)`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// 正規表現の match(text, i) と同じに、i の手前の 1 文字を読んでから始める（i > 0 では `^` が当たらない）。
-	after, err := pyre.Compile(`(?s:.)(?:`+redirect+`)`, 0)
+	after, err := regexp.Compile(`^(?s:.)(?:` + redirect + `)`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := []rune(shell.Read("echo x " + strings.Repeat(">", 50) + ` "a b"`).Text)
 	var starts []int
 	for i := range text {
-		if (i == 0 && regex.Match(string(text))) || (i > 0 && after.Match(string(text[i-1:]))) {
+		if (i == 0 && regex.MatchString(string(text))) || (i > 0 && after.MatchString(string(text[i-1:]))) {
 			starts = append(starts, i)
 		}
 	}
 	if want := slices.Index(text, '>') - 1; !slices.Equal(starts, []int{want}) {
 		t.Errorf("適用し始め %v, want [%d]", starts, want)
 	}
-	whole, _ := pyre.Compile(redirect+`\Z`, 0)
+	whole, _ := regexp.Compile(`^(?:` + redirect + `)\z`)
 	for _, s := range []string{" > >a", " > |a", " > &a"} {
-		if whole.Match(s) {
+		if whole.MatchString(s) {
 			t.Errorf("%q に当たった", s)
 		}
 	}

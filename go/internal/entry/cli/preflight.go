@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/preflight"
 )
 
@@ -22,7 +22,7 @@ import (
 //   - uid <user の応答>: GitLab の自分の id（`uid <id>`。読めなければ何も出さない）
 func runPreflight(stdout, stderr io.Writer, root string, args []string) int {
 	usage := func() int {
-		fmt.Fprintf(stderr, "ccnavi: preflight の引数が読めない（%s）\n", pyfmt.Repr(args))
+		fmt.Fprintf(stderr, "ccnavi: preflight の引数が読めない（%s）\n", untyped.Show(args))
 		return config.ExitError
 	}
 	if len(args) == 0 {

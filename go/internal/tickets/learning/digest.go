@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/audit"
 )
 
@@ -68,10 +68,10 @@ var digestKinds = []struct {
 // buildDigest はログの記録から、判定の件数と繰り返した止めを作る。treeName が nil でなければその木の記録だけ。
 // repeated は、強制された deny のうち（先頭のルート・ツール・コマンドの語）が同じものを回数の多い順に並べ、
 // 2 回以上のものだけ入れる。
-func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyjson.Object {
+func buildDigest(records []*jsonobj.Object, recorded bool, treeName *string) *jsonobj.Object {
 	// 1. 木（ワークツリー）の指定があれば、その木の記録だけに絞る。木の欄が無い記録は、木の名前が空のときだけ残す。
 	if treeName != nil {
-		var kept []*pyjson.Object
+		var kept []*jsonobj.Object
 		for _, r := range records {
 			if v, ok := r.Get("tree"); (ok && v == any(*treeName)) || (!ok && *treeName == "") {
 				kept = append(kept, r)
@@ -80,8 +80,8 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 		records = kept
 	}
 	// 2. 判定ごとの件数を数える。
-	is := func(r *pyjson.Object, d audit.Decision) bool { return r.Value("decision") == any(string(d)) }
-	counts := pyjson.NewObject()
+	is := func(r *jsonobj.Object, d audit.Decision) bool { return r.Value("decision") == any(string(d)) }
+	counts := jsonobj.NewObject()
 	for _, k := range digestKinds {
 		n := 0
 		for _, r := range records {
@@ -95,7 +95,7 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 	type key struct{ rule, tool, word string }
 	tally := map[key]int{}
 	for _, r := range records {
-		if !is(r, audit.Deny) || !pyfmt.Truthy(r.Value("enforced")) {
+		if !is(r, audit.Deny) || !untyped.Present(r.Value("enforced")) {
 			continue
 		}
 		rules, ok := r.Value("rules").([]any)
@@ -107,8 +107,8 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 			continue
 		}
 		tool := ""
-		if v := r.Value("tool"); pyfmt.Truthy(v) {
-			tool = pyfmt.Str(v)
+		if v := r.Value("tool"); untyped.Present(v) {
+			tool = untyped.Text(v)
 		}
 		word := ""
 		if slices.Contains(config.ShellTools(), tool) {
@@ -139,8 +139,8 @@ func buildDigest(records []*pyjson.Object, recorded bool, treeName *string) *pyj
 	repeated := []any{}
 	for _, k := range keys {
 		if n := tally[k]; n >= minRepeated {
-			repeated = append(repeated, pyjson.NewObject("rule", k.rule, "tool", k.tool, "word", k.word, "count", n))
+			repeated = append(repeated, jsonobj.NewObject("rule", k.rule, "tool", k.tool, "word", k.word, "count", n))
 		}
 	}
-	return pyjson.NewObject("recorded", recorded, "counts", counts, "repeated", repeated)
+	return jsonobj.NewObject("recorded", recorded, "counts", counts, "repeated", repeated)
 }

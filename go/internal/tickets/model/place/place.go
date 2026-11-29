@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // State はチケットの状態。置き場のディレクトリの名前そのもの。
@@ -87,8 +87,8 @@ var ArchiveDir = ospath.Join("logs", archiveName)
 // rel の "\" は "/" に直さない（Linux・macOS では `wip\proposals\x` という名前の 1 ファイルになる）。
 // 置き場のパス（設定の値）だけは直す。
 func under(rel, placeRel string) bool {
-	base := pyfmt.Lower(strings.Trim(strings.ReplaceAll(placeRel, `\`, "/"), "/"))
-	return base != "" && strings.HasPrefix(pyfmt.Lower(rel), base+"/")
+	base := strings.ToLower(strings.Trim(strings.ReplaceAll(placeRel, `\`, "/"), "/"))
+	return base != "" && strings.HasPrefix(strings.ToLower(rel), base+"/")
 }
 
 // IsTicketPlace はツリーのルートからの相対パスが、提案か承認済みチケットの置き場の下にあるか。
@@ -100,7 +100,7 @@ func IsTicketPlace(rel, ticketsRel, approvedRel string) bool {
 
 // InWip は git が出したパスが途中の作業の置き場の下か。大文字小文字と "\" の区切りを問わない。
 func InWip(path string) bool {
-	folded := pyfmt.Lower(path)
+	folded := strings.ToLower(path)
 	return folded == WipRoot || strings.HasPrefix(folded, WipRoot+"/") || strings.HasPrefix(folded, WipRoot+`\`)
 }
 
@@ -138,7 +138,7 @@ func File(treeRoot, ticketsRel string, s State, id string) string {
 // IsHandoffPlace は相対パスが下書きの置き場（wip/handoff/）の下にあるか。大文字小文字は区別しない。
 // "\" は "/" に直さない（under と同じ理由）。
 func IsHandoffPlace(rel string) bool {
-	return strings.HasPrefix(pyfmt.Casefold(rel), Handoff+"/")
+	return strings.HasPrefix(textutil.Casefold(rel), Handoff+"/")
 }
 
 // IsUnscoped はチケットの範囲を適用しない場所か（実行前チェックが使う）。

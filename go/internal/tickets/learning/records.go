@@ -2,6 +2,7 @@ package learning
 
 import (
 	"math/big"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -11,8 +12,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/records/wiki"
 	"ccnavi/internal/tickets/model/place"
@@ -48,12 +48,14 @@ const (
 	noneCount     = "none"
 )
 
-// `\S` と `\d` は Unicode の字で読むので pyre を使う。区切りには日本語入力で入りやすい全角空白（U+3000）も使える。
+// 区切りには日本語入力で入りやすい全角空白（U+3000）も使える。`\S` は全角空白を含まないので、空白でない字は `[^\s\p{Z}]` と書く。
+const nonSpace = `[^\s\p{Z}]`
+
 var (
-	signalLine, signalErr   = pyre.Compile(`^- 信号:[ \t\u3000]*(?P<value>\S+)`, 0)
-	issueRest, issueErr     = pyre.Compile(`^#?\d+[ \t\u3000]+\S`, 0)
-	processForm, processErr = pyre.Compile(`^- 処理:[ \t\u3000]+(?P<kind>`+processReflect+`|`+processSkip+`|`+processIssue+
-		`)(?:[ \t\u3000]+(?P<rest>.*\S))?[ \t\u3000]*$`, 0)
+	signalLine  = regexp.MustCompile(`^- 信号:[ \t\x{3000}]*(?P<value>` + nonSpace + `+)`)
+	issueRest   = regexp.MustCompile(`^#?\d+[ \t\x{3000}]+` + nonSpace)
+	processForm = regexp.MustCompile(`^- 処理:[ \t\x{3000}]+(?P<kind>` + processReflect + `|` + processSkip + `|` + processIssue +
+		`)(?:[ \t\x{3000}]+(?P<rest>.*` + nonSpace + `))?[ \t\x{3000}]*$`)
 )
 
 // section は気づき 1 件の節。
@@ -66,15 +68,15 @@ type section struct {
 
 // process は (反映|対象外|issue, 後ろ)。行が 1 つで形が合うときだけ ok。
 func (s *section) process() (kind, rest string, ok bool) {
-	if len(s.processLines) != 1 || processErr != nil {
+	if len(s.processLines) != 1 {
 		return "", "", false
 	}
-	found, ok := processForm.Find(s.processLines[0])
-	if !ok {
+	found := processForm.FindStringSubmatch(s.processLines[0])
+	if found == nil {
 		return "", "", false
 	}
-	kind, _ = found.Named("kind")
-	rest, _ = found.Named("rest")
+	kind = found[processForm.SubexpIndex("kind")]
+	rest = found[processForm.SubexpIndex("rest")]
 	return kind, ospath.Strip(rest), true
 }
 
@@ -140,9 +142,9 @@ func parse(ident, text string) (*record, string) {
 			rec.sections = append(rec.sections, section{title: ospath.Strip(line[len(headingMk):])})
 		case n > 0 && strings.HasPrefix(line, processPrefix):
 			rec.sections[n-1].processLines = append(rec.sections[n-1].processLines, line)
-		case n > 0 && signalErr == nil:
-			if found, ok := signalLine.Find(line); ok {
-				rec.sections[n-1].signal, _ = found.Named("value")
+		case n > 0:
+			if found := signalLine.FindStringSubmatch(line); found != nil {
+				rec.sections[n-1].signal = found[signalLine.SubexpIndex("value")]
 			}
 		}
 	}
@@ -150,7 +152,7 @@ func parse(ident, text string) (*record, string) {
 }
 
 func badCount(raw any) string {
-	return "`learnings: " + pyfmt.Str(raw) + "` は `none` か 0 以上の整数でなければならない"
+	return "`learnings: " + untyped.Text(raw) + "` は `none` か 0 以上の整数でなければならない"
 }
 
 // frontmatterEnd は frontmatter の閉じ `---` の行の位置。frontmatter が無いか閉じなければ -1。
@@ -374,7 +376,7 @@ func sectionProblem(treeRoot, ident string, sec *section) string {
 		}
 		return ""
 	case processIssue:
-		if issueErr == nil && issueRest.Match(rest) {
+		if issueRest.MatchString(rest) {
 			return ""
 		}
 		return "`処理: issue` の後ろは `<番号> <理由>` の形で書く"

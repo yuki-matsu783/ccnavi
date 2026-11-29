@@ -10,13 +10,12 @@ import (
 	"math/big"
 	"os"
 	"sort"
-	"strings"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -167,8 +166,8 @@ const (
 	markOther    markKind = "other"
 )
 
-func marked(kind markKind, kv ...any) *pyjson.Object {
-	return pyjson.NewObject(append([]any{jsonMark, string(kind)}, kv...)...)
+func marked(kind markKind, kv ...any) *jsonobj.Object {
+	return jsonobj.NewObject(append([]any{jsonMark, string(kind)}, kv...)...)
 }
 
 // AsJSON は読めた中身を JSON に載せる形にする（--lint --json --flow の flow.data）。拡張のフロー編集画面は
@@ -183,16 +182,12 @@ func AsJSON(v any) any {
 		if -safeInt <= x && x <= safeInt {
 			return x
 		}
-		return marked(markInt, "text", pyfmt.Str(x))
+		return marked(markInt, "text", untyped.Text(x))
 	case *big.Int:
 		if x.IsInt64() && -safeInt <= x.Int64() && x.Int64() <= safeInt {
 			return int(x.Int64())
 		}
-		text := x.String()
-		if len(strings.TrimPrefix(text, "-")) > pyfmt.MaxIntDigits {
-			text = "(桁が多すぎる)"
-		}
-		return marked(markInt, "text", text)
+		return marked(markInt, "text", x.String())
 	case float64:
 		switch {
 		case math.IsNaN(x):
@@ -211,7 +206,7 @@ func AsJSON(v any) any {
 		return out
 	case *yaml.Map:
 		if keys, ok := x.StringKeys(); ok && !x.Has(jsonMark) {
-			out := pyjson.NewObject()
+			out := jsonobj.NewObject()
 			for _, k := range keys {
 				out.Set(k, AsJSON(x.Get(k)))
 			}
@@ -231,12 +226,12 @@ func AsJSON(v any) any {
 	case yaml.Set:
 		shown := make([]string, len(x))
 		for i, item := range x {
-			shown[i] = pyfmt.Repr(item)
+			shown[i] = untyped.Show(item)
 		}
 		sort.Strings(shown)
-		return marked(markSet, "text", Line(pyfmt.Repr(shown)))
+		return marked(markSet, "text", Line(untyped.Show(shown)))
 	case yaml.Tuple:
-		return marked(markTuple, "text", Line(x.PyRepr()))
+		return marked(markTuple, "text", Line(x.Show()))
 	}
 	return marked(markOther, "text", fmt.Sprintf("%T", v))
 }

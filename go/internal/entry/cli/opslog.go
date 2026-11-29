@@ -4,13 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/review/decide"
@@ -88,7 +90,7 @@ func opsStep(stdout, stderr io.Writer, state string, words []string) (code int, 
 		if r == nil {
 			return config.ExitError, true, err
 		}
-		if err := pyjson.Write(stdout, r.Object(), pyjson.Options{RawUnicode: true}); err != nil {
+		if err := jsonobj.Write(stdout, r.Object(), jsonobj.Options{}); err != nil {
 			return 0, true, err
 		}
 		return config.ExitOK, true, nil
@@ -265,10 +267,10 @@ func opsBegin(stdout, stderr io.Writer, state string, words []string) (int, bool
 
 // digits は数字だけの語の数（数字でない語は 0）。
 func digits(text string) int {
-	if !pyfmt.IsDigit(text) {
+	if !textutil.IsASCIIDigits(text) {
 		return 0
 	}
-	n, _ := pyfmt.ParseInt(text)
+	n, _ := strconv.Atoi(text)
 	return n
 }
 
@@ -278,7 +280,10 @@ func opsPostText(stderr io.Writer, state string, words []string) (int, bool, err
 	if r == nil {
 		return config.ExitError, true, err
 	}
-	if r.Kind != oplog.KindDecide || r.Applied == nil || !pyfmt.Truthy(r.Applied.Value("local")) {
+	// issue と続きのコメントは、置く前に送る（host.WriteOrder）ので、適用が済んでいなくても作れる。決めた内容のコメントは、
+	// 起こした続きの子の名前が要るので、置いたあと（適用が済んだあと）に作る。
+	needApplied := words[2] == decide.StageNote
+	if r.Kind != oplog.KindDecide || (needApplied && (r.Applied == nil || !untyped.Present(r.Applied.Value("local")))) {
 		fmt.Fprintln(stderr, "ccnavi: この記録は、まだ適用が済んでいない（投稿の本文は作れない）")
 		return config.ExitError, true, nil
 	}

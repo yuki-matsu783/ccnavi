@@ -3,8 +3,8 @@ package tally
 import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/untyped"
 )
 
 // コマンドが失敗や拒否で止まっても、エージェントは資料を引かずに試行錯誤を重ねることがある。
@@ -58,7 +58,7 @@ func Fail(stateDir, session, agent string, n int) (Notice, int) {
 	path := streakPath(stateDir, session, agent)
 	data, ok := fsio.ReadObject(path)
 	if !ok {
-		data = pyjson.NewObject()
+		data = jsonobj.NewObject()
 	}
 	count, ok := recordedInt(data.Value(keyCount))
 	if !ok {
@@ -71,7 +71,7 @@ func Fail(stateDir, session, agent string, n int) (Notice, int) {
 	} else if data.Value(keyFirst) != true {
 		kind = First
 	}
-	if fsio.WriteJSON(path, pyjson.NewObject(keyCount, count, keyFirst, true)) != "" {
+	if fsio.WriteJSON(path, jsonobj.NewObject(keyCount, count, keyFirst, true)) != "" {
 		return NoNotice, 0
 	}
 	return kind, count
@@ -83,7 +83,7 @@ func Reset(stateDir, session, agent string, n int) {
 		return
 	}
 	path := streakPath(stateDir, session, agent)
-	if data, ok := fsio.ReadObject(path); ok && pyfmt.Truthy(data.Value(keyCount)) {
-		fsio.WriteJSON(path, pyjson.NewObject(keyFirst, true))
+	if data, ok := fsio.ReadObject(path); ok && untyped.Present(data.Value(keyCount)) {
+		fsio.WriteJSON(path, jsonobj.NewObject(keyFirst, true))
 	}
 }

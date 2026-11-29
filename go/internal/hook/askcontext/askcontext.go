@@ -1,6 +1,7 @@
 package askcontext
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -8,9 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 )
@@ -38,7 +38,7 @@ const (
 )
 
 // heading は行頭の見出し。`## 背景`・`### 1. 背景`・`**背景**`・`【背景】`・`背景:` が当たり、`背景を説明すると…` は外れる。
-func heading(words []string) *pyre.Regexp {
+func heading(words []string) *regexp.Regexp {
 	sorted := slices.Clone(words)
 	// 長い言い方を先に試す（長さの降順。同じ長さは元の並びを保つ）。短い語が先に当たって、長い語の途中で切れるのを防ぐ。
 	slices.SortStableFunc(sorted, func(a, b string) int {
@@ -46,13 +46,13 @@ func heading(words []string) *pyre.Regexp {
 	})
 	escaped := make([]string, len(sorted))
 	for i, w := range sorted {
-		escaped[i] = pyre.Escape(w)
+		escaped[i] = regexp.QuoteMeta(w)
 	}
-	return pyre.MustCompile(`^[ \t　#>*\-・【\[]*(?:\d+[.)．][ \t　]*)?(?:`+strings.Join(escaped, "|")+`)[*】\]]*(?:[:：]|[ \t\r　]*$)`, pyre.Multiline)
+	return regexp.MustCompile(`(?m)^[ \t　#>*\-・【\[]*(?:\d+[.)．][ \t　]*)?(?:` + strings.Join(escaped, "|") + `)[*】\]]*(?:[:：]|[ \t\r　]*$)`)
 }
 
-var patterns = func() []*pyre.Regexp {
-	out := make([]*pyre.Regexp, len(sections))
+var patterns = func() []*regexp.Regexp {
+	out := make([]*regexp.Regexp, len(sections))
 	for i, s := range sections {
 		out[i] = heading(s.words)
 	}
@@ -71,14 +71,14 @@ func tailLines(path string) ([]string, error) {
 	return lines, err
 }
 
-func isToolResult(row *pyjson.Object) bool {
-	message, _ := row.Value("message").(*pyjson.Object)
+func isToolResult(row *jsonobj.Object) bool {
+	message, _ := row.Value("message").(*jsonobj.Object)
 	content, ok := message.Value("content").([]any)
 	if !ok {
 		return false
 	}
 	for _, block := range content {
-		if b, ok := block.(*pyjson.Object); ok && b.Value("type") == "tool_result" {
+		if b, ok := block.(*jsonobj.Object); ok && b.Value("type") == "tool_result" {
 			return true
 		}
 	}
@@ -99,12 +99,12 @@ func stepText(path, toolUseID string) (string, bool, error) {
 	written := false
 	// 記録を末尾から遡り、最後のユーザの発言まで（その発言より後）のアシスタントの text を集める。
 	for i := len(lines) - 1; i >= 0; i-- {
-		data, err := pyjson.Loads(lines[i])
+		data, err := jsonobj.Loads(lines[i])
 		if err != nil {
 			continue
 		}
-		row, ok := data.(*pyjson.Object)
-		if !ok || pyfmt.Truthy(row.Value("isSidechain")) || pyfmt.Truthy(row.Value("isMeta")) {
+		row, ok := data.(*jsonobj.Object)
+		if !ok || untyped.Present(row.Value("isSidechain")) || untyped.Present(row.Value("isMeta")) {
 			continue
 		}
 		kind := row.Value("type")
@@ -118,13 +118,13 @@ func stepText(path, toolUseID string) (string, bool, error) {
 		if kind != "assistant" {
 			continue
 		}
-		message, _ := row.Value("message").(*pyjson.Object)
+		message, _ := row.Value("message").(*jsonobj.Object)
 		content, ok := message.Value("content").([]any)
 		if !ok {
 			continue
 		}
 		for _, block := range content {
-			b, ok := block.(*pyjson.Object)
+			b, ok := block.(*jsonobj.Object)
 			if !ok {
 				continue
 			}
@@ -147,7 +147,7 @@ func stepText(path, toolUseID string) (string, bool, error) {
 func absentSections(text string) []string {
 	var out []string
 	for i, s := range sections {
-		if !patterns[i].Search(text) {
+		if !patterns[i].MatchString(text) {
 			out = append(out, s.name)
 		}
 	}

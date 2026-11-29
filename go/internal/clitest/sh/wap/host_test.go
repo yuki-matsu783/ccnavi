@@ -277,7 +277,7 @@ func TestTerminalDecideChoosesOutsideWriteAndPushAndWritesInside(t *testing.T) {
 		"  printf '.ccnavi/approved/phases/i0001/1.reviewed\\n' >\"$list\"\n"+
 		"  prev=\"\"; for a in \"$@\"; do\n"+
 		"    [ \"$prev\" = --accept-done ] && dp=\"$a\"; [ \"$prev\" = --root ] && r=\"$a\"; prev=\"$a\"; done\n"+
-		"  op=$(sed -n 's/.*\"op\": \"\\([0-9a-f]*\\)\".*/\\1/p' \"$dp\")\n"+
+		"  op=$(sed -n 's/.*\"op\": *\"\\([0-9a-f]*\\)\".*/\\1/p' \"$dp\")\n"+
 		"  [ -z \"$op\" ] || '"+h.exePath+"' --root \"$r\" ops applied \"$op\" local true\n"+
 		"  printf '{\"version\":1,\"ok\":true}\\n'; exit 0 ;;\nesac\n", h.half)
 	done := okRun(t, h.review(opts{script: "ccnavi-user-decide.sh", env: map[string]string{env.EntryPath: chooser}}, "1"))

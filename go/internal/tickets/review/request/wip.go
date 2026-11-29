@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/treegate"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/sync/handoff"
@@ -77,7 +77,7 @@ func named(names []string) string {
 	shown := make([]string, 0, namedLimit)
 	for _, r := range names[:min(len(names), namedLimit)] {
 		if strings.ContainsAny(r, "\n\r") {
-			r = pyfmt.Repr(r)
+			r = untyped.Show(r)
 		}
 		shown = append(shown, r)
 	}

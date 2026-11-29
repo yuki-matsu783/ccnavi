@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -12,10 +13,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rulelint"
@@ -51,7 +51,7 @@ const (
 )
 
 // cut は記録の subject が上限で切られた目印。切れた文字列は期待する判定にできない。
-var cut = pyre.MustCompile(`…\(\+\d+\)$`, 0)
+var cut = regexp.MustCompile(`…\(\+\d+\)$`)
 
 // candidate は候補 1 件。rule は rules.yml に置く 1 件（書いた表記の形）、expectations は rule-expectations.yml の
 // 1 件ずつ（subject のルートは diagnose.ExpectationPlaceholder）。
@@ -61,7 +61,7 @@ type candidate struct {
 	tool         string
 	count        int
 	summary      string
-	rule         *pyjson.Object
+	rule         *jsonobj.Object
 	layer        string
 	rulesPath    string
 	expectations []any
@@ -69,9 +69,9 @@ type candidate struct {
 
 // yamlText は候補の下書き。rules と expectations を並べ、頭に 1 行の説明を付ける。
 func (c candidate) yamlText() (string, error) {
-	body := pyjson.NewObject(
-		"rules", pyjson.NewObject(string(c.section), []any{c.rule}),
-		"expectations", pyjson.NewObject(string(c.section), c.expectations),
+	body := jsonobj.NewObject(
+		"rules", jsonobj.NewObject(string(c.section), []any{c.rule}),
+		"expectations", jsonobj.NewObject(string(c.section), c.expectations),
 	)
 	dumped, err := yaml.Dump(yamljson.FromJSON(body), yaml.DumpOptions{Width: yamlWidth})
 	if err != nil {
@@ -81,7 +81,7 @@ func (c candidate) yamlText() (string, error) {
 }
 
 // object は `--suggest --json` の候補 1 件。
-func (c candidate) object() (*pyjson.Object, error) {
+func (c candidate) object() (*jsonobj.Object, error) {
 	text, err := c.yamlText()
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func (c candidate) object() (*pyjson.Object, error) {
 	if id == nil {
 		id = ""
 	}
-	return pyjson.NewObject("kind", string(c.kind), "section", string(c.section), "id", id, "tool", c.tool,
+	return jsonobj.NewObject("kind", string(c.kind), "section", string(c.section), "id", id, "tool", c.tool,
 		"count", c.count, "summary", c.summary, "layer", c.layer, "rules_path", c.rulesPath, "rule", c.rule,
 		"expectations", c.expectations, "yaml", text), nil
 }
@@ -112,23 +112,23 @@ func placeholder(subject, root string) string {
 }
 
 // expectation は期待する判定 1 件（rule-expectations.yml の 1 項目）。
-func expectation(tool, subject, why string) *pyjson.Object {
-	return pyjson.NewObject("tool", tool, "subject", subject, "why", why)
+func expectation(tool, subject, why string) *jsonobj.Object {
+	return jsonobj.NewObject("tool", tool, "subject", subject, "why", why)
 }
 
 // textOf は記録の欄を文字列で返す。欄が無い・空なら空。
-func textOf(rec *pyjson.Object, key string) string {
-	if v := rec.Value(key); pyfmt.Truthy(v) {
-		return pyfmt.Str(v)
+func textOf(rec *jsonobj.Object, key string) string {
+	if v := rec.Value(key); untyped.Present(v) {
+		return untyped.Text(v)
 	}
 	return ""
 }
 
 // usable は候補の材料にできる実行前チェックの行か。切れた文字列と、読み切れなかった呼び出しは使わない。
-func usable(rec *pyjson.Object) bool {
+func usable(rec *jsonobj.Object) bool {
 	subject, ok := rec.Value("subject").(string)
-	return rec.Value("event") == string(hookio.PreToolUse) && ok && subject != "" && !cut.Search(subject) &&
-		!pyfmt.Truthy(rec.Value("degraded"))
+	return rec.Value("event") == string(hookio.PreToolUse) && ok && subject != "" && !cut.MatchString(subject) &&
+		!untyped.Present(rec.Value("degraded"))
 }
 
 // group は同じ形で渡った呼び出しのまとまり。subjects は多い順（同数は先に来た順）。
@@ -140,7 +140,7 @@ type group struct {
 }
 
 // handoverGroups は、ルールが言及しなかった呼び出しを形ごとにまとめ、多い順に並べる。
-func handoverGroups(records []*pyjson.Object, root string) []group {
+func handoverGroups(records []*jsonobj.Object, root string) []group {
 	// 呼び出しを (ツール, 形の書き表し) ごとの組にまとめる。subjects は組の中の呼び出しの文字列で、同じ文字列は1つにまとめて数える。
 	type key struct{ tool, spelled string }
 	index := map[key]int{}
@@ -207,14 +207,14 @@ type repeated struct {
 
 // repeatedDenies は、同じルールが同じ呼び出し（空白などをそろえた形）を n 回以上止めたものを、ルールごとに集める。
 // 実際に止めた回（enforced）だけを数え、dry-run の報告は数えない。
-func repeatedDenies(records []*pyjson.Object, n int) []repeated {
+func repeatedDenies(records []*jsonobj.Object, n int) []repeated {
 	type key struct{ rule, norm string }
 	var order []key
 	counts := map[key]int{}
 	spelled := map[key]string{}
 	tools := map[string]string{}
 	for _, rec := range records {
-		if !usable(rec) || rec.Value("decision") != string(audit.Deny) || !pyfmt.Truthy(rec.Value("enforced")) {
+		if !usable(rec) || rec.Value("decision") != string(audit.Deny) || !untyped.Present(rec.Value("enforced")) {
 			continue
 		}
 		ids, _ := rec.Value("rules").([]any)
@@ -277,12 +277,12 @@ func repeatedDenies(records []*pyjson.Object, n int) []repeated {
 }
 
 // writtenRule はルール 1 件を、書いた表記の形に戻す。翻訳後の式ではなく、ユーザが書いた glob・regex・when を使う。
-func writtenRule(r *rules.Rule) *pyjson.Object {
+func writtenRule(r *rules.Rule) *jsonobj.Object {
 	id := r.BareID
 	if id == "" {
 		id = r.ID
 	}
-	out := pyjson.NewObject("id", id, "match", r.Match)
+	out := jsonobj.NewObject("id", id, "match", r.Match)
 	switch {
 	case r.When != nil:
 		out.Set(rules.WhenKey, r.When.Written())
@@ -328,7 +328,7 @@ func lintErrors(path, root, ruleID string, layer bool) bool {
 // expectationsPass は期待がぜんぶ want になり、候補（記録に出る名前 recordName）にヒットするか（--test-expectations と同じ）。
 func expectationsPass(conf *config.Settings, root string, expectations []any, want rules.Decision, recordName string) (bool, error) {
 	for _, e := range expectations {
-		o := e.(*pyjson.Object)
+		o := e.(*jsonobj.Object)
 		subject := strings.ReplaceAll(o.String("subject"), diagnose.ExpectationPlaceholder, root)
 		out, err := diagnose.TryOne(io.Discard, conf, root, o.String("tool"), subject, diagnose.Call{})
 		if err != nil {
@@ -347,7 +347,7 @@ func expectationsPass(conf *config.Settings, root string, expectations []any, wa
 
 // ruleCandidates は、足すと良い ask のルールの候補と、検証を通らずに捨てた数。共通設定を読めなければ、足した
 // コピーで試せないので候補を出さず、全部を捨てた数にする。
-func ruleCandidates(conf *config.Settings, root string, records []*pyjson.Object) ([]candidate, int, error) {
+func ruleCandidates(conf *config.Settings, root string, records []*jsonobj.Object) ([]candidate, int, error) {
 	// 1. 候補の材料（渡った回数の多い形）を集め、足し先の共通設定を読む。
 	groups := handoverGroups(records, root)
 	if len(groups) == 0 {
@@ -368,7 +368,7 @@ func ruleCandidates(conf *config.Settings, root string, records []*pyjson.Object
 		list, _ := base.Get(string(name)).([]any)
 		for _, r := range list {
 			if m, ok := r.(*yaml.Map); ok {
-				taken[pyfmt.Str(m.Get("id"))] = true
+				taken[untyped.Text(m.Get("id"))] = true
 			}
 		}
 	}
@@ -389,7 +389,7 @@ func ruleCandidates(conf *config.Settings, root string, records []*pyjson.Object
 			id += "-2"
 		}
 		taken[id] = true
-		rule := pyjson.NewObject("id", id, "match", g.tool)
+		rule := jsonobj.NewObject("id", id, "match", g.tool)
 		for k, v := range g.shape.form.All() {
 			rule.Set(k.(string), v)
 		}
@@ -440,7 +440,7 @@ func ruleCandidates(conf *config.Settings, root string, records []*pyjson.Object
 
 // messageCandidates は、記録で同じ呼び出しを繰り返し止めた deny のルールについて、message の見直し候補を作る。ルール
 // ファイルに見つからないもの（組み込みや、もう無いルール）は、文面を直す先が無いので捨てる。
-func messageCandidates(conf *config.Settings, root string, records []*pyjson.Object, n int) ([]candidate, int, error) {
+func messageCandidates(conf *config.Settings, root string, records []*jsonobj.Object, n int) ([]candidate, int, error) {
 	// 読めた設定のルールだけを、deny の探し先にする。
 	list := repeatedDenies(records, n)
 	if len(list) == 0 {
@@ -504,10 +504,10 @@ func findDeny(views []ruleload.LayerView, recordName string) (ruleload.LayerView
 
 // collected は候補を集めた結果。キーは docs/11_requirements/json-shapes.md「候補の JSON」。
 type collected struct {
-	obj        *pyjson.Object
+	obj        *jsonobj.Object
 	logs       []string
 	records    int
-	candidates []*pyjson.Object
+	candidates []*jsonobj.Object
 	dropped    int
 }
 
@@ -541,7 +541,7 @@ func collect(conf *config.Settings, root string) (*collected, error) {
 	if logs == nil {
 		logs = []string{}
 	}
-	out.obj = pyjson.NewObject("version", suggestVersion, "root", root, "rules_path", conf.Rules, "logs", logs,
+	out.obj = jsonobj.NewObject("version", suggestVersion, "root", root, "rules_path", conf.Rules, "logs", logs,
 		"records", len(records), "candidates", items, "dropped", out.dropped)
 	return out, nil
 }
@@ -553,7 +553,7 @@ func Report(stdout io.Writer, conf *config.Settings, root string, asJSON bool) (
 		return 0, err
 	}
 	if asJSON {
-		if err := pyjson.Write(stdout, body.obj, pyjson.Options{Indent: 1}); err != nil {
+		if err := jsonobj.Write(stdout, body.obj, jsonobj.Options{Indent: 1}); err != nil {
 			return 0, err
 		}
 		return config.ExitOK, nil

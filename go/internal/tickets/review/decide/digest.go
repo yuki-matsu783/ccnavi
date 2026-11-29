@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/digest"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/ticket"
 	"ccnavi/internal/tickets/phase"
@@ -77,8 +77,8 @@ func versionsOf(threads []host.Thread) map[string]any {
 // Digest は見せた指摘のダイジェスト。不透明な文字列として sh とボードを往復する。中身は基礎のダイジェストと
 // 指摘ごとの版で、適用のときに取り直した指摘と照合する（並びは問わない）。
 func Digest(d *Decision) string {
-	body := pyjson.NewObject("b", baseDigest(d), "t", versionsOf(d.Unresolved))
-	raw, err := pyjson.Dumps(body, pyjson.Options{SortKeys: true, Compact: true})
+	body := jsonobj.NewObject("b", baseDigest(d), "t", versionsOf(d.Unresolved))
+	raw, err := jsonobj.Dumps(body, jsonobj.Options{SortKeys: true})
 	if err != nil {
 		return digestPrefix
 	}
@@ -87,7 +87,7 @@ func Digest(d *Decision) string {
 
 // ParseDigest はダイジェストを読み戻す。読めなければ偽（版 1 の値を含む）。
 func ParseDigest(text string) (Shown, bool) {
-	// 形は接頭辞 `v2.` のあとに、ASCII の JSON `{"b": 基礎, "t": {指摘のキー: 版}}` を URL セーフ base64（パディング無し）にしたもの。
+	// 形は接頭辞 `v2.` のあとに、JSON `{"b":基礎,"t":{指摘のキー:版}}` を URL セーフ base64（パディング無し）にしたもの。
 	// 1 つでも形が違えば偽にする（版 1 の値もここで偽になり、見せ直しになる）。
 	encoded, ok := strings.CutPrefix(text, digestPrefix)
 	if !ok {
@@ -102,11 +102,11 @@ func ParseDigest(text string) (Shown, bool) {
 			return Shown{}, false
 		}
 	}
-	value, err := pyjson.Loads(string(raw))
+	value, err := jsonobj.Loads(string(raw))
 	if err != nil {
 		return Shown{}, false
 	}
-	body, ok := value.(*pyjson.Object)
+	body, ok := value.(*jsonobj.Object)
 	if !ok {
 		return Shown{}, false
 	}
@@ -114,7 +114,7 @@ func ParseDigest(text string) (Shown, bool) {
 	if !ok {
 		return Shown{}, false
 	}
-	versions, ok := body.Value("t").(*pyjson.Object)
+	versions, ok := body.Value("t").(*jsonobj.Object)
 	if !ok {
 		return Shown{}, false
 	}
@@ -147,18 +147,18 @@ func ChangedSinceShown(d *Decision, shown Shown) []string {
 }
 
 // JSON は見せる材料（`--preview --json` の形。ボードの DecidePreview）。
-func JSON(d *Decision) *pyjson.Object {
+func JSON(d *Decision) *jsonobj.Object {
 	threads := make([]any, 0, len(d.Unresolved))
 	for _, t := range d.Unresolved {
-		threads = append(threads, pyjson.NewObject(
+		threads = append(threads, jsonobj.NewObject(
 			"key", host.ThreadKey(t), "url", t.URL, "path", t.Path, "line", t.Line, "body", t.Body,
 			"version", host.ThreadVersion(t),
-			"last_comment", pyjson.NewObject("id", t.LastCommentID, "at", t.LastCommentAt, "author", t.LastCommentAuthor),
+			"last_comment", jsonobj.NewObject("id", t.LastCommentID, "at", t.LastCommentAt, "author", t.LastCommentAuthor),
 		))
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"version", version, "parent", d.Parent.ID, "phase", d.Phase.Number,
-		"mr", pyjson.NewObject("number", d.Result.MR.Number, "url", d.Result.MR.URL),
+		"mr", jsonobj.NewObject("number", d.Result.MR.Number, "url", d.Result.MR.URL),
 		"threads", threads, "digest", Digest(d),
 	)
 }

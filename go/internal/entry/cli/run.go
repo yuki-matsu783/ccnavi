@@ -2,19 +2,17 @@ package cli
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strconv"
 	"strings"
 
-	"ccnavi/internal/infra/argparse"
+	"ccnavi/internal/hostreply"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fault"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/policy/texts"
-	"ccnavi/internal/tickets/model/hostreply"
 	"ccnavi/internal/tickets/model/useronly"
 	"ccnavi/internal/tickets/model/via"
 )
@@ -88,6 +86,11 @@ func run(in *input, stdout, stderr io.Writer, argv []string) int {
 	// ユーザ専用の入口（`ccnavi user …`）の印と動詞を取り除き、内部の形の引数に直す。
 	argv, marker, err := useronly.TakeEntry(argv)
 	var entry *useronly.Verb
+	if err == nil && useronly.IsBareEntry(argv) {
+		// 操作の無い `user` は、入口の一覧を出す（何も動かさない）。
+		io.WriteString(stdout, useronly.Listing())
+		return config.ExitOK
+	}
 	if err == nil {
 		argv, entry, err = useronly.Rewrite(argv)
 	}
@@ -96,15 +99,12 @@ func run(in *input, stdout, stderr io.Writer, argv []string) int {
 		fmt.Fprintf(stderr, "ccnavi: %s\n", texts.SayFault(defaultRoot(), err))
 		return config.ExitBlock
 	}
-	// 引数を読む。`--test` の語と `--help`・`--json` の位置は、argparse に渡す前に整える（どの順に書いても同じに読むため）。
+	// 引数を読む。`--test` の語と `--help`・`--json` の位置は、読む前に整える（どの順に書いても同じに読むため）。
 	parser := newParser()
 	rest, testWords := takeTestWords(jsonOutOfTest(helpOfTest(argv)))
 	ns, err := parser.Parse(rest)
 	if err != nil {
-		var bad *argparse.Error
-		if errors.As(err, &bad) {
-			io.WriteString(stderr, parser.ErrorText(bad.What))
-		}
+		fmt.Fprintf(stderr, "ccnavi: error: %s\n使い方は ccnavi --help で見られます。\n", err)
 		return config.ExitError
 	}
 	// `--test` は後ろの 2 語（TOOL と SUBJECT）を取る。整えるときに取り出した語をここで戻す。
@@ -145,7 +145,7 @@ func run(in *input, stdout, stderr io.Writer, argv []string) int {
 }
 
 // usageRefusal は設定を読む前に分かる組み合わせの誤り。正しければ空。
-func usageRefusal(parser *argparse.Parser, a opts) string {
+func usageRefusal(parser *argReader, a opts) string {
 	if a.Truthy("all") {
 		return "--all は --help と一緒にだけ指定できます（全文を出す）。"
 	}
@@ -189,7 +189,7 @@ func usageRefusal(parser *argparse.Parser, a opts) string {
 
 // testUsage は `--test` と、その payload の欄の組み合わせの誤り。どれも黙って無視せずに断る。無視すると、
 // 試したつもりの呼び出しと違う答えを読む。
-func testUsage(parser *argparse.Parser, a opts) string {
+func testUsage(parser *argReader, a opts) string {
 	if a.IsNone("test") {
 		if a.Str("permission_mode") != "" {
 			return "--permission-mode は --test でだけ指定できる"

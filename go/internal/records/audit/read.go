@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // LogFiles は判定の記録 log とそのローテートした写し（同じ置き場の `<名前>.*<拡張子>`。名前は大文字小文字を区別しない）
@@ -39,7 +39,7 @@ func LogFiles(log string) []string {
 }
 
 // ReadRecords は LogFiles の記録を順に読み、オブジェクトの行を返す。読めない行は飛ばす。recorded は 1 本でも開けたか。
-func ReadRecords(log string) (records []*pyjson.Object, recorded bool) {
+func ReadRecords(log string) (records []*jsonobj.Object, recorded bool) {
 	for _, path := range LogFiles(log) {
 		text, err := fsio.ReadDiskText(path, fsio.Replace)
 		if err != nil {
@@ -47,8 +47,8 @@ func ReadRecords(log string) (records []*pyjson.Object, recorded bool) {
 		}
 		recorded = true
 		for _, line := range strings.Split(text, "\n") {
-			if v, err := pyjson.Loads(line); err == nil {
-				if obj, ok := v.(*pyjson.Object); ok {
+			if v, err := jsonobj.Loads(line); err == nil {
+				if obj, ok := v.(*jsonobj.Object); ok {
 					records = append(records, obj)
 				}
 			}

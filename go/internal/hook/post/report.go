@@ -8,7 +8,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
 	"ccnavi/internal/policy/texts"
@@ -96,7 +96,7 @@ func violation(f *finding, in hookio.Input, o outcome, gitCommand, root string) 
 
 // inApprovedArea は報告のパスが承認済みの置き場の下か。
 func inApprovedArea(path string) bool {
-	return strings.Contains("/"+pyfmt.Lower(strings.ReplaceAll(path, `\`, "/")), approvedArea)
+	return strings.Contains("/"+strings.ToLower(strings.ReplaceAll(path, `\`, "/")), approvedArea)
 }
 
 // preexisting はセッションが始まる前から在った変更の文。戻すなと書く（書き落とすと、違反と同じ手順を踏んで
@@ -148,7 +148,7 @@ func callOf(in hookio.Input) string {
 	}
 	shown := ospath.Squeeze(subject)
 	if len([]rune(shown)) > texts.ShownSubjectLimit {
-		shown = pyfmt.Head(shown, texts.ShownSubjectLimit) + "…"
+		shown = textutil.Head(shown, texts.ShownSubjectLimit) + "…"
 	}
 	return in.ToolName + "(" + shown + ")"
 }

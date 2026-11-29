@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/config/phases"
 	"ccnavi/internal/tickets/model/place"
@@ -91,15 +91,15 @@ func (k gateCase) phase() *Phase {
 		p.Tickets = append(p.Tickets, t)
 		p.States[t.ID] = place.State(c[0].(string))
 		if k.Risk != nil {
-			record := pyjson.NewObject("points", k.Risk["points"].(int)+i, "level", k.Risk["level"])
+			record := jsonobj.NewObject("points", k.Risk["points"].(int)+i, "level", k.Risk["level"])
 			if hits, ok := k.Risk["hits"]; ok {
-				record.Set("hits", []any{pyjson.NewObject("detail", hits.([]any)[0].(map[string]any)["detail"])})
+				record.Set("hits", []any{jsonobj.NewObject("detail", hits.([]any)[0].(map[string]any)["detail"])})
 			}
 			p.risks[t.ID] = record
 		}
 	}
 	for _, m := range k.Marks {
-		p.Marks[marks.Kind(m)] = pyjson.NewObject()
+		p.Marks[marks.Kind(m)] = jsonobj.NewObject()
 	}
 	p.coveredReviews = k.Covered
 	return p

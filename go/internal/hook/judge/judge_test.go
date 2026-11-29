@@ -91,7 +91,7 @@ func workspace(t *testing.T) string {
 	copyDir(t, filepath.Join(repo, ".ccnavi", "config", "common"), filepath.Join(root, ".ccnavi", "config", "common"))
 	copyDir(t, filepath.Join(repo, ".ccnavi", "scripts"), filepath.Join(root, ".ccnavi", "scripts"))
 	testkit.Put(t, filepath.Join(root, config.DefaultProjectHome, filepath.FromSlash(config.LayerConfigDir), "rules.yml"), selfRules)
-	testkit.Put(t, filepath.Join(root, ".claude", "settings.json"), `{"hooks": {}}`+"\n")
+	testkit.Put(t, filepath.Join(root, ".claude", "settings.json"), `{"hooks":{}}`+"\n")
 	testkit.Put(t, filepath.Join(root, "CLAUDE.md"), "# x\n")
 	approved := testkit.ApprovedDir(root, parent)
 	started := `started_at: "2026-01-02T00:00:00+0900"`

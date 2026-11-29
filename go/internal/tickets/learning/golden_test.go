@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/records/wiki"
 )
 
@@ -152,7 +152,7 @@ func TestMatchesGolden(t *testing.T) {
 		recorded bool
 		want     string
 	}{{"digest", &tree, true, want.Digest}, {"whole", nil, false, want.Whole}} {
-		got, err := pyjson.Dumps(buildDigest(objects, c.recorded, c.tree), pyjson.Options{Indent: 1})
+		got, err := jsonobj.Dumps(buildDigest(objects, c.recorded, c.tree), jsonobj.Options{Indent: 1})
 		if err != nil || got != c.want {
 			t.Errorf("%s:\n%s\nPython\n%s (%v)", c.name, got, c.want, err)
 		}
@@ -160,19 +160,19 @@ func TestMatchesGolden(t *testing.T) {
 }
 
 // asObjects は JSON を通して、ログから読んだのと同じ形の値にする。
-func asObjects(t *testing.T, records []any) []*pyjson.Object {
+func asObjects(t *testing.T, records []any) []*jsonobj.Object {
 	t.Helper()
-	var out []*pyjson.Object
+	var out []*jsonobj.Object
 	for _, r := range records {
-		text, err := pyjson.Dumps(r, pyjson.Options{SortKeys: true})
+		text, err := jsonobj.Dumps(r, jsonobj.Options{SortKeys: true})
 		if err != nil {
 			t.Fatal(err)
 		}
-		v, err := pyjson.Loads(text)
+		v, err := jsonobj.Loads(text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, v.(*pyjson.Object))
+		out = append(out, v.(*jsonobj.Object))
 	}
 	return out
 }

@@ -2,10 +2,11 @@ package fields
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/tickets/model/ticket"
 )
@@ -119,7 +120,7 @@ func PlainIntField(text, key string) (int, bool) {
 	if !isASCIIDigits(value) {
 		return 0, false
 	}
-	n, err := pyfmt.ParseInt(value)
+	n, err := strconv.Atoi(value)
 	if err != nil || n <= 0 {
 		return 0, false
 	}
@@ -163,11 +164,11 @@ func heldNumber(raw string) (int, bool) {
 	if s, ok := value.(string); ok {
 		value = ospath.Strip(strings.TrimLeft(ospath.Strip(s), "!#"))
 	}
-	s := pyfmt.Str(value)
+	s := untyped.Text(value)
 	if !isASCIIDigits(s) {
 		return 0, false
 	}
-	n, err := pyfmt.ParseInt(s)
+	n, err := strconv.Atoi(s)
 	return n, err == nil
 }
 
@@ -179,7 +180,7 @@ func SetMR(text string, number int) (string, MRResult) {
 		return text, MRUnreadable
 	}
 	i := fieldLine(lines, end, MRKey)
-	line := MRKey + ": " + pyfmt.Str(number)
+	line := MRKey + ": " + untyped.Text(number)
 	switch {
 	case i >= 0 && !MREmpty(text):
 		value, _ := valueOf(lines[i])

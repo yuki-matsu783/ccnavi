@@ -8,7 +8,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/wap"
@@ -125,7 +125,7 @@ func (f *familyView) describe(e *entry, revision bool) []string {
 			// 合流（finish が親のブランチへ取り込んだ子の先頭）。子だけが持つ。
 			merged := ""
 			if t.MergedSHA != "" {
-				merged = "、合流 " + pyfmt.Head(t.MergedSHA, git.ShortSHA)
+				merged = "、合流 " + textutil.Head(t.MergedSHA, git.ShortSHA)
 			}
 			lines = append(lines, "    クローズの仕方: 完了（"+cmp.Or(t.CompletedAt, "時刻なし")+merged+"）")
 		}
