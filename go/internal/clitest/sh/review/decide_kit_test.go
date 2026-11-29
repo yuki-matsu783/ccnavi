@@ -307,7 +307,7 @@ case " $* " in
   [ -z "$STUB_FAIL_YES" ] || { echo "置けない" >&2; exit 1; }
   done_plan=""; prev=""
   for a in "$@"; do [ "$prev" = --accept-done ] && done_plan="$a"; prev="$a"; done
-  op=$(sed -n 's/.*"op": "\([0-9a-f]*\)".*/\1/p' "$done_plan")
+  op=$(sed -n 's/.*"op": *"\([0-9a-f]*\)".*/\1/p' "$done_plan")
   if [ -n "$STUB_MISMATCH" ]; then
     "$STUB_EXE" --root "$root" ops applied "$op" accepted_on_host u1
     printf '{"version":2,"ok":false,"mismatch":true,"changed":["u1"]}\n'
