@@ -2,7 +2,7 @@ package diagnose
 
 import (
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/sync/handoff"
 )
@@ -11,7 +11,7 @@ import (
 // チケットは上から最初に当てはまる 1 種類だけに入る: approval（承認待ち）→ review（レビュー待ちのフェーズ）→
 // notice（attention のうち上の 2 つに入らないもの）→ flow_draft（attention ではなく、フローの下書きが「提案あり」。クローズした子は flow.DraftDiffers が偽にする）。
 // handoff はチケットではなくツリーごとの取り込み待ちの数。拡張は数を並べるだけにする（分類を 2 か所に持たない）。
-func inboxRecord(rows []*ticketRow, parents []*parentRow, pending []string, handoffs []any) *pyjson.Object {
+func inboxRecord(rows []*ticketRow, parents []*parentRow, pending []string, handoffs []any) *jsonobj.Object {
 	review := []any{}
 	// レビュー待ちのフェーズを持つ親と、レビュー待ちの（親, フェーズ）。
 	reviewing := map[string]bool{}
@@ -21,7 +21,7 @@ func inboxRecord(rows []*ticketRow, parents []*parentRow, pending []string, hand
 			if !ph.reviewWaiting {
 				continue
 			}
-			review = append(review, pyjson.NewObject("parent", p.id, "phase", ph.number))
+			review = append(review, jsonobj.NewObject("parent", p.id, "phase", ph.number))
 			reviewing[p.id] = true
 			if waitingPhase[p.id] == nil {
 				waitingPhase[p.id] = map[int]bool{}
@@ -48,7 +48,7 @@ func inboxRecord(rows []*ticketRow, parents []*parentRow, pending []string, hand
 			flowDraft = append(flowDraft, r.id)
 		}
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"approval", nonNil(pending),
 		"review", review,
 		"notice", notice,
@@ -64,7 +64,7 @@ func handoffWaiting(trees []tree.Tree) []any {
 	for _, t := range trees {
 		conf, _ := config.Load(t.Root)
 		if n := handoff.Prepare(conf, t.Root, nil).Waiting(); n > 0 {
-			out = append(out, pyjson.NewObject("tree", t.Root, "count", n))
+			out = append(out, jsonobj.NewObject("tree", t.Root, "count", n))
 		}
 	}
 	return out

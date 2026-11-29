@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 )
 
@@ -92,5 +92,5 @@ func strs(v any, out []string) []string {
 
 // line は空白をつぶして 1 行にする（連続する空白は 1 つにそろえる）。
 func line(v any) string {
-	return ospath.Squeeze(pyfmt.Str(v))
+	return ospath.Squeeze(untyped.Text(v))
 }

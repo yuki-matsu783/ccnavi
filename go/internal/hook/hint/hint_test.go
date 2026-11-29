@@ -13,7 +13,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -31,8 +31,8 @@ func proposalHint(t *testing.T, root, rel, text, tool, kind string) string {
 	path := testkit.Put(t, filepath.Join(root, filepath.FromSlash(rel)), text)
 	in := hookio.Input{
 		Event: hookio.PostToolUse, ToolName: tool, Cwd: root,
-		ToolInput:    pyjson.NewObject("file_path", path),
-		ToolResponse: pyjson.NewObject("type", kind, "filePath", path),
+		ToolInput:    jsonobj.NewObject("file_path", path),
+		ToolResponse: jsonobj.NewObject("type", kind, "filePath", path),
 	}
 	return ProposalHint(testkit.Settings(t, root), root, in)
 }
@@ -153,9 +153,9 @@ func (w *commitWorkspace) say(tool, cwd, command, agent, session string) string 
 		if command == "" {
 			command = "sh " + filepath.Join(w.root, ".ccnavi", "scripts", "ccnavi-git.sh") + " commit -m x"
 		}
-		in.ToolInput = pyjson.NewObject("command", command)
+		in.ToolInput = jsonobj.NewObject("command", command)
 	} else {
-		in.ToolInput = pyjson.NewObject("prompt", "実装して")
+		in.ToolInput = jsonobj.NewObject("prompt", "実装して")
 	}
 	return CommitNotice(&bytes.Buffer{}, w.conf, w.root, in)
 }

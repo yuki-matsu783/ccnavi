@@ -171,7 +171,7 @@ func runScenario(t *testing.T, steps []step, root string) []result {
 var (
 	startedLine = regexp.MustCompile(`(session [^\\]*\\n)\d{9,}\\n`)
 	stampText   = regexp.MustCompile(`\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:?\d\d`)
-	atField     = regexp.MustCompile(`\\"at\\": [0-9.e+]+`)
+	atField     = regexp.MustCompile(`\\"at\\":[0-9.e+]+`)
 	idStamp     = regexp.MustCompile(`:\d{13}\\"`)
 	// 書きかけの一時ファイルの名前（毎回違う綴りが入る）。
 	partName = regexp.MustCompile(`(\.subagent-[\w-]+\.)\w{8}(\.part\.outcome)`)
@@ -196,7 +196,7 @@ func normalized(t *testing.T, r result, root string) string {
 	}
 	text = startedLine.ReplaceAllString(text, "${1}<t>\\n")
 	text = stampText.ReplaceAllString(text, "<stamp>")
-	text = atField.ReplaceAllString(text, `\"at\": <t>`)
+	text = atField.ReplaceAllString(text, `\"at\":<t>`)
 	text = partName.ReplaceAllString(text, "${1}<rand>${2}")
 	text = testkit.Scrub(root, text)
 	return idStamp.ReplaceAllString(text, `:<ms>\"`)
@@ -268,7 +268,7 @@ func workspace(t *testing.T) string {
 	put("doing/"+child3+".md", childText(child3, "3", "wip/design/*"))
 	put("flows/"+child+".yml", workflow)
 	put("flows/"+child2+".yml", workflow)
-	put("phases/"+parent+"/"+child2+".flow.json", `{"fingerprint": "sha256:0000000000000000"}`)
+	put("phases/"+parent+"/"+child2+".flow.json", `{"fingerprint":"sha256:0000000000000000"}`)
 	testkit.Put(t, filepath.Join(root, ".claude", "agents", "reader.md"), "---\nname: reader\ntools: Read, Grep\n---\n")
 	testkit.Commit(t, testkit.Worktree(root, parent), "approve")
 	for _, id := range []string{child, child2} {
@@ -366,7 +366,7 @@ func TestScenarioMatchesGolden(t *testing.T) {
 	for _, mark := range []string{
 		ownFlowOnly, "別の編集するサブエージェントが動いています", "ワークスペースルート", "（" + child + "）",
 		"定義 設計 の上限の外", "親 " + parent + " の範囲の外", "SUBAGENT_UNATTRIBUTED", "差し戻されたまま終わっています",
-		"内部エラーで止まり", "のワークツリーを読めず", "着手後にフローが書き換わった", "スキル候補", "unchecked: " + child3, `"outcome": "fixed"`, "worktree-unreadable", "保存できませんでした",
+		"内部エラーで止まり", "のワークツリーを読めず", "着手後にフローが書き換わった", "スキル候補", "unchecked: " + child3, `"outcome":"fixed"`, "worktree-unreadable", "保存できませんでした",
 	} {
 		if !strings.Contains(string(all), strings.Trim(mustJSON(mark), `"`)) {
 			t.Errorf("見本が %q を通っていない", mark)

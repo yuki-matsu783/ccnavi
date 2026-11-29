@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // How は書き方。
@@ -92,29 +92,27 @@ type JSONIndent int
 
 const (
 	JSONCompact   JSONIndent = 0 // 1 行（indent なし）
-	JSONIndentOne JSONIndent = 1 // indent=1
+	JSONIndentOne JSONIndent = 1 // 1 つ字下げ
 )
 
-// JSONFormat は JSON の書き出し方。ゼロ値は 1 行・ensure_ascii=False・末尾の改行なし・機械の改行・Plain。
+// JSONFormat は JSON の書き出し方。ゼロ値は 1 行・末尾の改行なし・機械の改行・Plain。
 type JSONFormat struct {
 	Indent JSONIndent
-	// ASCII は ensure_ascii=True（非 ASCII を \uXXXX にする）。
-	ASCII bool
 	// FinalNewline は本文の後に改行を 1 つ足す（json.dumps(...) + "\n"）。
 	FinalNewline bool
 	Newline      Newline
 	How          How
 }
 
-// WriteJSON は JSON（json.dumps(data, ensure_ascii=False)）を Atomic で書く。
+// WriteJSON は JSON を Atomic で書く。
 // 書けたら空文字、駄目なら理由。
 func WriteJSON(path string, data any) string {
 	return WriteJSONAs(path, data, JSONFormat{How: Atomic})
 }
 
-// WriteJSONAs は data を pyjson.Dumps の JSON にして f の書き方で書く。書けたら空文字、JSON にできない・書けないときは理由。
+// WriteJSONAs は data を jsonobj.Dumps の JSON にして f の書き方で書く。書けたら空文字、JSON にできない・書けないときは理由。
 func WriteJSONAs(path string, data any, f JSONFormat) string {
-	text, err := pyjson.Dumps(data, pyjson.Options{RawUnicode: !f.ASCII, Indent: int(f.Indent)})
+	text, err := jsonobj.Dumps(data, jsonobj.Options{Indent: int(f.Indent)})
 	if err != nil {
 		return err.Error()
 	}

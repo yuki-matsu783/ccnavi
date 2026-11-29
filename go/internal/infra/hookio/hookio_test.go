@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 func decodeText(t *testing.T, text string) (Input, error) {
@@ -19,7 +19,7 @@ func TestDecodeRefusals(t *testing.T) {
 		in, msg string
 		event   Event
 	}{
-		{"x", "payload を解釈できない: Expecting value: line 1 column 1 (char 0)", ""},
+		{"x", "payload を解釈できない: invalid character 'x' looking for beginning of value", ""},
 		{"[]", "payload がオブジェクトではない", ""},
 		{`{"hook_event_name": 1}`, "payload の hook_event_name が文字列ではない", ""},
 		{`{"hook_event_name": 0}`, "payload に hook_event_name がありません。", ""},
@@ -77,7 +77,7 @@ func TestDecodeReplacesBrokenUTF8(t *testing.T) {
 
 func prompt(t *testing.T, text string, extra string) Input {
 	t.Helper()
-	body, _ := pyjson.Dumps(pyjson.NewObject("hook_event_name", "UserPromptSubmit", "session_id", "s1", "prompt", text), pyjson.Options{})
+	body, _ := jsonobj.Dumps(jsonobj.NewObject("hook_event_name", "UserPromptSubmit", "session_id", "s1", "prompt", text), jsonobj.Options{})
 	if extra != "" {
 		body = strings.TrimSuffix(body, "}") + ", " + extra + "}"
 	}
@@ -131,7 +131,7 @@ func TestIsUserPrompt(t *testing.T) {
 	}
 }
 
-// 応答は決まったバイト列（ensure_ascii=False、区切り ", " と ": "、空の欄は出さない）。
+// 応答は決まったバイト列（空の欄は出さない）。
 func TestWriters(t *testing.T) {
 	var b strings.Builder
 	must := func(err error) {
@@ -140,23 +140,23 @@ func TestWriters(t *testing.T) {
 		}
 	}
 	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Deny, Reason: "理由\"", Context: "文"}))
-	must(WritePreToolUse(&b, PreToolUseResponse{Context: "文", UpdatedInput: pyjson.NewObject("prompt", "p", "b", []any{1.0})}))
-	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Ask, Reason: "r", UpdatedInput: pyjson.NewObject("prompt", "p")}))
+	must(WritePreToolUse(&b, PreToolUseResponse{Context: "文", UpdatedInput: jsonobj.NewObject("prompt", "p", "b", []any{1.0})}))
+	must(WritePreToolUse(&b, PreToolUseResponse{Decision: Ask, Reason: "r", UpdatedInput: jsonobj.NewObject("prompt", "p")}))
 	must(WritePreToolUse(&b, PreToolUseResponse{}))
 	must(WriteContext(&b, SessionStart, "a\nb", "</>"))
 	must(WriteContext(&b, PostToolUse, "x", ""))
 	must(WriteSystemMessage(&b, "😀\t"))
 	must(WriteStopBlock(&b, "続けて", "報告"))
 	must(WriteStopBlock(&b, "r", ""))
-	want := "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"理由\\\"\", \"additionalContext\": \"文\"}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"文\", \"updatedInput\": {\"prompt\": \"p\", \"b\": [1.0]}}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"ask\", \"permissionDecisionReason\": \"r\", \"updatedInput\": {\"prompt\": \"p\"}}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"a\\nb\"}, \"systemMessage\": \"</>\"}\n" +
-		"{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"x\"}}\n" +
-		"{\"systemMessage\": \"😀\\t\"}\n" +
-		"{\"decision\": \"block\", \"reason\": \"続けて\", \"systemMessage\": \"報告\"}\n" +
-		"{\"decision\": \"block\", \"reason\": \"r\"}\n"
+	want := "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"理由\\\"\",\"additionalContext\":\"文\"}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"文\",\"updatedInput\":{\"prompt\":\"p\",\"b\":[1]}}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"r\",\"updatedInput\":{\"prompt\":\"p\"}}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\"}}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"a\\nb\"},\"systemMessage\":\"</>\"}\n" +
+		"{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"x\"}}\n" +
+		"{\"systemMessage\":\"😀\\t\"}\n" +
+		"{\"decision\":\"block\",\"reason\":\"続けて\",\"systemMessage\":\"報告\"}\n" +
+		"{\"decision\":\"block\",\"reason\":\"r\"}\n"
 	if b.String() != want {
 		t.Errorf("got\n%s\nwant\n%s", b.String(), want)
 	}

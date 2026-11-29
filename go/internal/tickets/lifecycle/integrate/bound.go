@@ -8,7 +8,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/archive"
 	"ccnavi/internal/tickets/model/directcand"
@@ -72,13 +72,13 @@ func ProjectsDir(conf *config.Settings, root string) string {
 
 // NamedFile はディレクトリの中の <名前>.md（実際の表記のパス）。大文字小文字と NFC は畳んで比べる。無ければ空。
 func NamedFile(directory, name string) string {
-	want := pathcase.Fold(pyfmt.NFC(name + config.MdExt))
+	want := pathcase.Fold(textutil.NFC(name + config.MdExt))
 	entries, err := ospath.DiskListdir(directory)
 	if err != nil {
 		return ""
 	}
 	for _, e := range entries {
-		if pathcase.Fold(pyfmt.NFC(e)) == want {
+		if pathcase.Fold(textutil.NFC(e)) == want {
 			return ospath.Join(directory, e)
 		}
 	}

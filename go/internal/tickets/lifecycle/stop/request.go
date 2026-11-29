@@ -8,7 +8,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -57,7 +57,7 @@ func (p *Pending) Digest() string {
 
 // finishNudged は子のツリーで finish の促し（キーは子、値は HEAD）を同じ状態で出したか。同じ状態を 2 つの
 // 促しが 1 回ずつ止めないため。
-func (p *Pending) finishNudged(data *pyjson.Object) bool {
+func (p *Pending) finishNudged(data *jsonobj.Object) bool {
 	return p.Step == stepFinish && len(p.Children) == 1 && seen(data, p.Children[0], p.head)
 }
 

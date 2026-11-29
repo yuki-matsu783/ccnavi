@@ -15,7 +15,7 @@ import (
 	"ccnavi/internal/harness/hostfixture"
 	"ccnavi/internal/harness/run"
 	"ccnavi/internal/harness/shkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // ccnavi-review.sh がホストの応答から組む JSON と、マーカーのアカウント（`actor`）の受入テスト。
@@ -75,15 +75,15 @@ func checkScenes(t *testing.T, kind hostfixture.Host, want []string, prepare fun
 			if done.Code != 0 {
 				t.Fatalf("code = %d\n%s", done.Code, done.Stderr)
 			}
-			parsed, err := pyjson.Loads(done.Stdout)
+			parsed, err := jsonobj.Loads(done.Stdout)
 			if err != nil {
 				t.Fatalf("JSON でない: %v\n%s", err, done.Stdout)
 			}
-			obj := parsed.(*pyjson.Object)
+			obj := parsed.(*jsonobj.Object)
 			if at, _ := obj.Pop("fetched_at"); !timestamp.MatchString(fmt.Sprint(at)) {
 				t.Errorf("fetched_at = %v", at)
 			}
-			copy, err := pyjson.Dumps(obj, pyjson.Options{RawUnicode: true, Indent: 2})
+			copy, err := jsonobj.Dumps(obj, jsonobj.Options{Indent: 2})
 			if err != nil {
 				t.Fatal(err)
 			}

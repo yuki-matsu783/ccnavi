@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 )
 
 // payload の欄の名前。
@@ -64,7 +64,7 @@ func unusable(event Event, format string, args ...any) error {
 type Input struct {
 	Event          Event
 	ToolName       string
-	ToolInput      *pyjson.Object
+	ToolInput      *jsonobj.Object
 	SessionID      string
 	Cwd            string
 	PermissionMode string
@@ -75,7 +75,7 @@ type Input struct {
 	// Tools は SubagentStart の tools（来ているかは実機で確かめていない）。文字列の列でなければ nil。
 	Tools []string
 	// ToolResponse は PostToolUse にだけ来る。Agent の起動の後には agentId が入る。
-	ToolResponse *pyjson.Object
+	ToolResponse *jsonobj.Object
 	// error と IsInterrupt は PostToolUseFailure にだけ来る。error は判定にも記録にも使わない。
 	error       string
 	IsInterrupt bool
@@ -118,7 +118,7 @@ func IsUserPrompt(in Input) bool {
 	if text == "" || in.FromBackgroundTask() {
 		return false
 	}
-	lower := pyfmt.Lower(text)
+	lower := strings.ToLower(text)
 	for _, mark := range notUserStarts {
 		if strings.HasPrefix(lower, mark) {
 			return false
@@ -140,11 +140,11 @@ func Decode(r io.Reader) (Input, error) {
 	if ospath.Strip(raw) == "" {
 		return Input{}, ErrNoPayload
 	}
-	doc, err := pyjson.Loads(raw)
+	doc, err := jsonobj.Loads(raw)
 	if err != nil {
 		return Input{}, &UnusableError{Msg: "payload を解釈できない: " + err.Error(), cause: err}
 	}
-	obj, ok := doc.(*pyjson.Object)
+	obj, ok := doc.(*jsonobj.Object)
 	if !ok {
 		return Input{}, unusable("", "payload がオブジェクトではない")
 	}
@@ -154,7 +154,7 @@ func Decode(r io.Reader) (Input, error) {
 	case string:
 		event = Event(v)
 	default:
-		if pyfmt.Truthy(v) {
+		if untyped.Present(v) {
 			return Input{}, unusable("", "payload の %s が文字列ではない", keyEvent)
 		}
 	}
@@ -168,9 +168,9 @@ func Decode(r io.Reader) (Input, error) {
 			}
 		}
 	}
-	toolInput := &pyjson.Object{}
+	toolInput := &jsonobj.Object{}
 	if v := obj.Value(keyToolInput); v != nil {
-		o, ok := v.(*pyjson.Object)
+		o, ok := v.(*jsonobj.Object)
 		if !ok {
 			return Input{}, unusable(event, "payload の %s がオブジェクトではない", keyToolInput)
 		}
@@ -184,9 +184,9 @@ func Decode(r io.Reader) (Input, error) {
 		}
 	}
 	// 3. 判定に使わない残りの欄は、型が違えば既定の値にして続ける。
-	toolResponse, ok := obj.Value(keyToolResponse).(*pyjson.Object)
+	toolResponse, ok := obj.Value(keyToolResponse).(*jsonobj.Object)
 	if !ok {
-		toolResponse = &pyjson.Object{}
+		toolResponse = &jsonobj.Object{}
 	}
 	return Input{
 		Event:          event,
@@ -212,10 +212,10 @@ func Decode(r io.Reader) (Input, error) {
 
 // text は値を文字列にする。偽の値（無い・null・空など）は空文字。
 func text(v any) string {
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // textList は文字列だけの列ならその写し、それ以外は nil（欄が無いのと同じに読む）。

@@ -9,7 +9,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/ticket"
@@ -227,7 +227,7 @@ func TestDecideAgainstGolden(t *testing.T) {
 			got.Stop = []string{r.Stop.Code, r.Stop.Rule, testkit.Rel(root, r.Stop.Text), string(r.Stop.Kind)}
 		}
 		if updated := r.Apply(in.ToolInput); updated != nil {
-			text, err := pyjson.Dumps(updated, pyjson.Options{RawUnicode: true})
+			text, err := jsonobj.Dumps(updated, jsonobj.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -265,7 +265,7 @@ func TestStripGuide(t *testing.T) {
 }
 
 func TestApply(t *testing.T) {
-	base := pyjson.NewObject("description", "d", "prompt", "p")
+	base := jsonobj.NewObject("description", "d", "prompt", "p")
 	if (Result{}).Apply(base) != nil {
 		t.Error("差し替えが無いのに写しを返した")
 	}

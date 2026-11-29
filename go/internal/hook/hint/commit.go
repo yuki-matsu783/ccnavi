@@ -14,9 +14,9 @@ import (
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/ctxfile"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -46,10 +46,10 @@ func CommitNotice(stderr io.Writer, conf *config.Settings, root string, in hooki
 		return ""
 	}
 	command := ""
-	if v := in.ToolInput.Value("command"); pyfmt.Truthy(v) {
-		command = pyfmt.Str(v)
+	if v := in.ToolInput.Value("command"); untyped.Present(v) {
+		command = untyped.Text(v)
 	}
-	isCommit := in.ToolName == config.ToolBash && strings.Contains(pyfmt.Lower(command), pyfmt.Lower(config.GitWrapper))
+	isCommit := in.ToolName == config.ToolBash && strings.Contains(strings.ToLower(command), strings.ToLower(config.GitWrapper))
 	if !isCommit && !slices.Contains(config.AgentTools(), in.ToolName) {
 		return ""
 	}

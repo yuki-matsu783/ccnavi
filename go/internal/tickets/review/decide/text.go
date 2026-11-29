@@ -2,16 +2,15 @@ package decide
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/model/host"
 	"ccnavi/internal/tickets/model/oplog"
 	"ccnavi/internal/tickets/model/ticket"
@@ -65,6 +64,9 @@ const (
 	stageReply      = "reply"
 )
 
+// StageNote は決めた内容のコメントの段階の名前。起こした続きの子の名前が要るので、置いたあとにだけ本文を作れる。
+const StageNote = stageNote
+
 // countLabels は渡す文で数える行き先の呼び名。
 var countLabels = map[Choice]string{Keep: "対応しない", Fix: "このフェーズで直す", Issue: "issue に回す"}
 
@@ -84,23 +86,14 @@ func Span(text string) string {
 	return "`" + strings.ReplaceAll(plain(text), "`", "") + "`"
 }
 
-// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の \s、大文字小文字は畳んで当てる（pyre の読み方）。
-var markerOpen = sync.OnceValue(func() *pyre.Regexp {
-	re, _ := pyre.Compile(`<!--(?P<rest>\s*ccnavi:)`, pyre.IgnoreCase)
-	return re
-})
+// markerOpen は本文の中の ccnavi の目印（`<!-- ccnavi:`）。空白は Unicode の空白（全角の空白・NEL も）、大文字小文字は畳んで照合する
+// （`i` はトルコ語の `ı`・`İ` も同じ字として畳む）。
+var markerOpen = regexp.MustCompile(`(?i)<!--(?P<rest>[\s\p{Z}\x{85}]*ccnav[iıİ]:)`)
 
 // defuse は本文の中の ccnavi の目印を壊す（`<!-- ccnavi:` を `<!‐- ccnavi:` にする）。転記した本文が機構の投稿に
 // 見えないようにする。
 func defuse(body string) string {
-	re := markerOpen()
-	if re == nil {
-		return body
-	}
-	return re.Sub(body, func(f pyre.Found) string {
-		rest, _ := f.Named("rest")
-		return "<!‐-" + rest
-	})
+	return markerOpen.ReplaceAllString(body, "<!‐-${rest}")
 }
 
 // fence は本文を囲むフェンス。本文の中で最も長いバッククォートの連続より長くする（3 字以上）。
@@ -267,7 +260,7 @@ func decidedByLine() string {
 }
 
 // pick は選択ごとの指摘（見せた並びのまま）。
-func pick(threads []host.Thread, choices *pyjson.Object) map[Choice][]host.Thread {
+func pick(threads []host.Thread, choices *jsonobj.Object) map[Choice][]host.Thread {
 	picked := map[Choice][]host.Thread{}
 	for _, t := range threads {
 		if c, ok := choices.Value(host.ThreadKey(t)).(string); ok {
@@ -358,12 +351,12 @@ func decidedPrompt(root string, d *Decision, picked map[Choice][]host.Thread, fo
 }
 
 // recordText は記録の欄を文字列で読む。値が無い・偽（空・0 など）なら空。
-func recordText(o *pyjson.Object, key string) string {
+func recordText(o *jsonobj.Object, key string) string {
 	v := o.Value(key)
-	if !pyfmt.Truthy(v) {
+	if !untyped.Present(v) {
 		return ""
 	}
-	return pyfmt.Str(v)
+	return untyped.Text(v)
 }
 
 // fromRecord は保存した判断から、投稿の本文を作る材料と選択ごとの指摘を組む。本文は記録に持たない
@@ -371,8 +364,8 @@ func recordText(o *pyjson.Object, key string) string {
 func fromRecord(r *oplog.Record) (*Decision, map[Choice][]host.Thread) {
 	var threads []host.Thread
 	for _, item := range r.Shown {
-		row, _ := item.(*pyjson.Object)
-		line, _ := pyfmt.IntOf(row.Value("line"))
+		row, _ := item.(*jsonobj.Object)
+		line, _ := untyped.Int(row.Value("line"))
 		threads = append(threads, host.Thread{
 			ID: recordText(row, "id"), URL: recordText(row, "url"), Path: recordText(row, "path"),
 			Line: line, Body: recordText(row, "body"),
@@ -390,6 +383,27 @@ func fromRecord(r *oplog.Record) (*Decision, map[Choice][]host.Thread) {
 	return d, pick(threads, r.Choices)
 }
 
+// stageSpecs は書き込みの並び（host.WriteOrder）を、操作記録の段階にする。返信と解決は 1 つの段階（reply）にまとめる
+// （sh が全部に返信してから全部を解決する）。issue は 1 つにまとめて起こすので、段階は 1 つ。
+func stageSpecs(steps []host.WriteStep) []oplog.StageSpec {
+	var out []oplog.StageSpec
+	for _, s := range steps {
+		switch s.Kind {
+		case host.WriteIssue:
+			out = append(out, oplog.StageSpec{ID: stageIssue, Kind: oplog.StageIssue})
+		case host.WriteIssuePart:
+			out = append(out, oplog.StageSpec{ID: stagePartPrefix + strconv.Itoa(s.Part), Kind: oplog.StageComment})
+		case host.WriteReply:
+			if len(out) == 0 || out[len(out)-1].ID != stageReply {
+				out = append(out, oplog.StageSpec{ID: stageReply, Kind: oplog.StageReply})
+			}
+		case host.WriteNote:
+			out = append(out, oplog.StageSpec{ID: stageNote, Kind: oplog.StageComment})
+		}
+	}
+	return out
+}
+
 // PostText は、段階 stageID で投稿する本文を、保存した判断から作り直す。作れなければ偽を返す。
 //   - issue: issue の下書き（1 行目がタイトル、空行のあとが本文）
 //   - issue-part-<N>: issue の続きのコメント
@@ -404,7 +418,7 @@ func PostText(r *oplog.Record, stageID string) (string, bool) {
 		if stageID == stageIssue {
 			return main, true
 		}
-		n, err := pyfmt.ParseInt(stageID[strings.LastIndex(stageID, "-")+1:])
+		n, err := strconv.Atoi(stageID[strings.LastIndex(stageID, "-")+1:])
 		if err != nil {
 			return "", false
 		}
@@ -446,7 +460,7 @@ func ResumePlan(r *oplog.Record, outPath string) int {
 	why := AcceptWhy(strconv.Itoa(r.Phase))
 	var items []host.AcceptItem
 	for _, item := range r.Shown {
-		row, _ := item.(*pyjson.Object)
+		row, _ := item.(*jsonobj.Object)
 		key, ok := row.Value("key").(string)
 		if !ok {
 			continue
@@ -456,7 +470,7 @@ func ResumePlan(r *oplog.Record, outPath string) int {
 			continue
 		}
 		thread := host.Thread{ID: recordText(row, "id"), URL: recordText(row, "url")}
-		items = append(items, host.AcceptItem{Thread: thread, Reply: host.AcceptReply(why, Choice(c) == Issue, "")})
+		items = append(items, host.AcceptItem{Thread: thread, Reply: host.AcceptReply(why, Choice(c) == Issue, host.IssueURLSlot)})
 	}
 	if failed := host.WriteAcceptPlan(outPath, items, recordText(r.Plan, "digest"), r.ID); failed != "" {
 		return config.ExitError

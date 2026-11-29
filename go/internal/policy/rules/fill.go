@@ -8,7 +8,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
 )
 
 // RootPlaceholder はワークスペースルートを指す合言葉。glob・regex・文面の中で使え、実パスに置き換わる。
@@ -58,24 +58,24 @@ func differs(ch rune) string {
 	if isSeparator(ch) {
 		return `[^\\/]`
 	}
-	return "[^" + pyre.Escape(string(ch)) + "]"
+	return "[^" + regexp.QuoteMeta(string(ch)) + "]"
 }
 
 func same(ch rune) string {
 	if isSeparator(ch) {
-		return pyre.AnySeparator
+		return pathmatch.AnySeparator
 	}
-	return pyre.Escape(string(ch))
+	return regexp.QuoteMeta(string(ch))
 }
 
-// notRootEnd は展開の各階層で「ここで文字列が終わる」ことを表す式。`$` は末尾の改行の直前にも当たるので使わない。
-const notRootEnd = `\Z`
+// notRootEnd は展開の各階層で「ここで文字列が終わる」ことを表す式。
+const notRootEnd = `\z`
 
 // notRootPattern は「ワークスペースルートで始まらない」を、先読みなしに書いた式。ルートを 1 字ずつ
 // 「ここで終わる」「ここが違う」「ここは同じ」の入れ子に分けて書く。繰り返しを含まないので、判定の時間はルートの長さに比例する。
 // 引数は realRoot で正規化したパスを渡す。先頭の `^` は呼ぶ側が書く。
 //
-// 最内には `\Z` を置かない。そこはルートを最後までたどり終えた位置で、そこで終わる対象はルートそのもの（中と数える）になるため。
+// 最内には `\z` を置かない。そこはルートを最後までたどり終えた位置で、そこで終わる対象はルートそのもの（中と数える）になるため。
 func notRootPattern(root string) string {
 	body := differs('/')
 	runes := []rune(root)

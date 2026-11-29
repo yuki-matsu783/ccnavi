@@ -1,18 +1,19 @@
 package launch
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	"ccnavi/internal/hook/agentkind"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/ticket"
@@ -54,7 +55,7 @@ type Result struct {
 }
 
 // Apply は元の tool_input にプロンプトの差し替えを当てた写し。差し替えが無ければ nil。元は変えない。
-func (r Result) Apply(input *pyjson.Object) *pyjson.Object {
+func (r Result) Apply(input *jsonobj.Object) *jsonobj.Object {
 	if r.prompt == "" {
 		return nil
 	}
@@ -197,7 +198,7 @@ func Decide(conf *config.Settings, root string, in hookio.Input, raw *approval.R
 			s, ok := given.(string)
 			same := ok && (s == "" || pathcase.Fold(ospath.Realpath(s)) == pathcase.Fold(ospath.Realpath(t.worktree.Root)))
 			if !same {
-				return Result{Stop: cwdConflictStop(root, pyfmt.Head(pyfmt.Str(given), maxShownChars), t)}
+				return Result{Stop: cwdConflictStop(root, textutil.Head(untyped.Text(given), maxShownChars), t)}
 			}
 		}
 		return Result{prompt: plan(conf, root, in.Field(keyPrompt), t, b)}
@@ -249,12 +250,12 @@ const idChars = "A-Za-z0-9._-"
 // wordIn は名前が語として現れるか（前後が識別子の字でない。大文字小文字は区別しない）。後ろの `.` は、続く字が識別子の
 // 字のときだけ識別子の一部と読む（`C-1 と C-2.` の C-2 を落とすと、担当が 2 つあるのを 1 つと読む）。
 func wordIn(ident, text string) bool {
-	re, err := pyre.Compile(`(?<![`+idChars+`])`+pyre.Escape(ident)+`(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_-])`, pyre.IgnoreCase)
+	re, err := regexp.Compile(`(?i)(?:^|[^` + idChars + `])` + regexp.QuoteMeta(ident) + `(?:[^A-Za-z0-9_.-]|\.[^A-Za-z0-9_-]|\.?$)`)
 	if err != nil {
-		// 名前は Escape したので組めないことは無い。組めなければ言及に数える（担当先が増えて止まる側）。
+		// 名前は QuoteMeta したので組めないことは無い。組めなければ言及に数える（担当先が増えて止まる側）。
 		return true
 	}
-	return re.Search(text)
+	return re.MatchString(text)
 }
 
 // targets は名前を、ワークツリーの実体ごとにまとめる（初めに現れた名前を残す）。
@@ -262,7 +263,7 @@ func targets(trees []tree.Tree, names []string, b *book) []*target {
 	var out []*target
 	for _, name := range names {
 		t := &target{name: name, role: roleDirect}
-		folded := pathcase.Fold(pyfmt.NFC(name))
+		folded := pathcase.Fold(textutil.NFC(name))
 		for i := range trees {
 			if pathcase.Fold(trees[i].Name) == folded {
 				t.worktree = &trees[i]

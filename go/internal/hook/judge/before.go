@@ -17,9 +17,9 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/builtin"
 	"ccnavi/internal/policy/ctxfile"
@@ -48,13 +48,13 @@ func Before(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 
 	if slices.Contains(config.AskUserTools(), in.ToolName) {
 		if text := j.askContext(); text != "" {
-			return j.refuse(rules.Deny, append(pyfmt.NonEmpty([]string{guardNote}, pyfmt.KeepRepeats), askContextRefusal(record, askSubject(in), text)),
+			return j.refuse(rules.Deny, append(textutil.NonEmpty([]string{guardNote}, textutil.KeepRepeats), askContextRefusal(record, askSubject(in), text)),
 				refusal{kind: config.General})
 		}
 	}
 	if rules.UnreadWriteTarget(in) {
 		// 書き込み先が読めない書き込みは、保護の対象か決められない。判定を飛ばすと保護が素通りするので止める。
-		return j.builtinRefusal(pyfmt.NonEmpty([]string{guardNote}, pyfmt.KeepRepeats), reasons.CodeWriteTargetUnread,
+		return j.builtinRefusal(textutil.NonEmpty([]string{guardNote}, textutil.KeepRepeats), reasons.CodeWriteTargetUnread,
 			reasons.WriteTargetUnreadRule, reasons.WriteTargetUnread(j.root, in.ToolName), config.General)
 	}
 	if record.Subject == "" {
@@ -87,7 +87,7 @@ func Before(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 		return skip(stdout, guardNote)
 	}
 	if length := matchedLength(in.ToolName, subject, inner); length > commandLengthLimit {
-		return j.builtinRefusal(pyfmt.NonEmpty([]string{guardNote}, pyfmt.KeepRepeats), reasons.CodeCommandTooLong,
+		return j.builtinRefusal(textutil.NonEmpty([]string{guardNote}, textutil.KeepRepeats), reasons.CodeCommandTooLong,
 			reasons.CommandTooLongRule, reasons.CommandTooLong(root, commandLengthLimit, length), config.General)
 	}
 
@@ -100,7 +100,7 @@ func Before(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 		}
 		fallback = reasons.FallenBack(path, root)
 	}
-	notices := pyfmt.NonEmpty([]string{guardNote, fallback}, pyfmt.KeepRepeats)
+	notices := textutil.NonEmpty([]string{guardNote, fallback}, textutil.KeepRepeats)
 
 	if code, done, err := j.builtinStops(notices, subject, inner, coreFilesOn); done || err != nil {
 		return code, err
@@ -126,7 +126,7 @@ func Before(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 
 	// サブエージェントの起動。担当が決まらないときはここで止める。担当が決まったときの入力の更新（担当の案内）は、
 	// 最後の応答に合わせるため持ったまま判定を進める。ルールには、書き足す前の入力を当てる。
-	var updated *pyjson.Object
+	var updated *jsonobj.Object
 	if slices.Contains(config.AgentTools(), in.ToolName) {
 		r := launch.Decide(conf, root, in, raw)
 		if r.Stop != nil {
@@ -422,7 +422,7 @@ type viaLayer struct {
 //  3. ワークスペースルート直下への書き込みと、チケットの範囲を合わせる（強い側を採る）
 //  4. 文脈を集め、allow・渡す・止める・聞くのどれかで応答を書く
 func (j *judgement) byRules(ruleSet *rules.RuleSet, source rules.Origin, subject, bare string, inner []layer, notices []string,
-	target, dest *tree.Tree, index map[string]*ticket.Ticket, updated *pyjson.Object, deadline time.Time) (int, error) {
+	target, dest *tree.Tree, index map[string]*ticket.Ticket, updated *jsonobj.Object, deadline time.Time) (int, error) {
 	conf, root, in, record := j.conf, j.root, j.in, j.record
 	tool := in.ToolName
 	degraded := shell.Reason(record.Degraded)
@@ -583,14 +583,14 @@ func (j *judgement) byRules(ruleSet *rules.RuleSet, source rules.Origin, subject
 	if conf.TicketsEnabled() {
 		told = guard.ProposeNotice(j.stderr, conf, root, in, record.Subject)
 	}
-	told = pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, told, skills.Notice(j.stderr, conf, root, in, false))
-	context = pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, told, context)
+	told = textutil.JoinNonEmpty(textutil.ParagraphBreak, told, skills.Notice(j.stderr, conf, root, in, false))
+	context = textutil.JoinNonEmpty(textutil.ParagraphBreak, told, context)
 
 	if verdict == rules.Allow {
 		record.Decision, record.Enforced = audit.Allow, true
 		if len(notices) > 0 || context != "" || updated != nil {
 			// 通した回にも言う。ガードが今なにを見ていないのかを言わないと、誰も知らないまま作業が進む。
-			return config.ExitOK, writePass(j.stdout, pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, append(slices.Clip(notices), context)...), updated)
+			return config.ExitOK, writePass(j.stdout, textutil.JoinNonEmpty(textutil.ParagraphBreak, append(slices.Clip(notices), context)...), updated)
 		}
 		return config.ExitOK, nil
 	}
@@ -666,7 +666,7 @@ func (j *judgement) byRules(ruleSet *rules.RuleSet, source rules.Origin, subject
 		// 1 度だけ渡す文（提案の確認・スキルの目録）は渡す回にも言う。
 		record.Decision, record.Enforced = audit.Handover, false
 		if len(notices) > 0 || told != "" || updated != nil {
-			return config.ExitOK, writePass(j.stdout, pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, append(slices.Clip(notices), told)...), updated)
+			return config.ExitOK, writePass(j.stdout, textutil.JoinNonEmpty(textutil.ParagraphBreak, append(slices.Clip(notices), told)...), updated)
 		}
 		return config.ExitOK, nil
 	}

@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -37,7 +37,7 @@ const (
 )
 
 // typeSource は review: が絡むマーカー（省略と保留）に足す、定義の設定。定義の無いフェーズでは欄を置かない。
-func typeSource(o *pyjson.Object, p *Phase, common *phases.Types) *pyjson.Object {
+func typeSource(o *jsonobj.Object, p *Phase, common *phases.Types) *jsonobj.Object {
 	if p.Type != nil {
 		o.Set("source", phases.Origin(p.Type, common))
 	}
@@ -64,7 +64,7 @@ func Announce(stderr io.Writer, conf *config.Settings, root string, parent *tick
 			break
 		}
 	}
-	write := func(n int, kind marks.Kind, data *pyjson.Object) {
+	write := func(n int, kind marks.Kind, data *jsonobj.Object) {
 		if failed := marks.WriteMark(where, parent.ID, n, kind, data); failed != "" {
 			fmt.Fprintf(stderr, markFailedText, failed)
 		}
@@ -82,11 +82,11 @@ func Announce(stderr io.Writer, conf *config.Settings, root string, parent *tick
 			if to, ok := p.ReviewAt(); ok {
 				at = to
 			}
-			write(n, marks.Skipped, pyjson.NewObject("deferred_to", at))
-			said = append(said, fmt.Sprintf(deferredText, parent.ID, p.Label(), pyfmt.Str(at))+
+			write(n, marks.Skipped, jsonobj.NewObject("deferred_to", at))
+			said = append(said, fmt.Sprintf(deferredText, parent.ID, p.Label(), untyped.Text(at))+
 				nextHint(root, parent, list, n))
 		case p.ReviewRequired():
-			write(n, marks.Pending, typeSource(pyjson.NewObject("review", true), p, common))
+			write(n, marks.Pending, typeSource(jsonobj.NewObject("review", true), p, common))
 			var required []string
 			for _, t := range p.Tickets {
 				if t.ReviewRequired == ticket.Needed {
@@ -114,7 +114,7 @@ func Announce(stderr io.Writer, conf *config.Settings, root string, parent *tick
 			for _, t := range p.Tickets {
 				ids = append(ids, t.ID)
 			}
-			write(n, marks.Skipped, typeSource(pyjson.NewObject("tickets", ids), p, common))
+			write(n, marks.Skipped, typeSource(jsonobj.NewObject("tickets", ids), p, common))
 			note := ""
 			if line := p.RiskLine(); line != "" {
 				note = line + "。"

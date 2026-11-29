@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/ticket"
@@ -61,7 +61,7 @@ func scriptFieldProblems(t *ticket.Ticket) []rules.Problem {
 		if s, isStr := v.(string); v == nil || (isStr && s == "") {
 			continue
 		}
-		if strings.TrimSpace(pyfmt.Str(v)) != "" {
+		if strings.TrimSpace(untyped.Text(v)) != "" {
 			found = append(found, "`"+name+"`")
 		}
 	}

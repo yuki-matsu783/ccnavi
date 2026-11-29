@@ -8,10 +8,10 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -44,15 +44,15 @@ type row struct {
 }
 
 func (r row) entry() Entry {
-	seen, _ := pyjson.Number(r.seen, pyjson.BoolsRejected)
-	checked, _ := pyjson.Number(r.checked, pyjson.BoolsRejected)
+	seen, _ := jsonobj.Number(r.seen, jsonobj.BoolsRejected)
+	checked, _ := jsonobj.Number(r.checked, jsonobj.BoolsRejected)
 	return Entry{r.name, r.path, seen, checked}
 }
 
 // IntegrableName は `integrate` が受ける名前か（実行ファイルの land の checkName と同じ検査）。統合先の名前と、
 // 識別子の形でない名前は integrate が断るので、促さない。
 func IntegrableName(name string) bool {
-	folded := pyfmt.Casefold(name)
+	folded := textutil.Casefold(name)
 	if slices.Contains(config.ReservedBranchIDs(), folded) || strings.HasPrefix(folded, "release-") {
 		return false
 	}
@@ -81,7 +81,7 @@ func pathOf(stateDir, session string) string {
 // samePlace はリンクを解いて比べる。tree は解いたパスを返すが、hook のルートは解いていないことがある。
 func samePlace(a, b string) bool { return key(ospath.Realpath(a)) == key(ospath.Realpath(b)) }
 
-func key(s string) string { return pathcase.Fold(pyfmt.NFC(s)) }
+func key(s string) string { return pathcase.Fold(textutil.NFC(s)) }
 
 // read は記録の項目（形の検査だけ済んだもの）。別のセッションの記録・読めない記録は空。
 func read(stateDir, session string) []row {
@@ -92,7 +92,7 @@ func read(stateDir, session string) []row {
 	items, _ := data.Value("entries").([]any)
 	var out []row
 	for _, raw := range items {
-		item, ok := raw.(*pyjson.Object)
+		item, ok := raw.(*jsonobj.Object)
 		if !ok {
 			continue
 		}
@@ -112,7 +112,7 @@ func read(stateDir, session string) []row {
 }
 
 func isNumber(v any) bool {
-	_, ok := pyjson.Number(v, pyjson.BoolsRejected)
+	_, ok := jsonobj.Number(v, jsonobj.BoolsRejected)
 	return ok
 }
 
@@ -132,9 +132,9 @@ func save(stateDir, session string, rows []row) {
 	}
 	entries := make([]any, 0, len(rows))
 	for _, r := range rows {
-		entries = append(entries, pyjson.NewObject("name", r.name, "path", r.path, "seen", r.seen, "checked", r.checked))
+		entries = append(entries, jsonobj.NewObject("name", r.name, "path", r.path, "seen", r.seen, "checked", r.checked))
 	}
-	fsio.WriteJSON(pathOf(stateDir, session), pyjson.NewObject("session", session, "entries", entries))
+	fsio.WriteJSON(pathOf(stateDir, session), jsonobj.NewObject("session", session, "entries", entries))
 }
 
 // Load はこのセッションの候補。名前か実パスが合わない項目は捨てる。

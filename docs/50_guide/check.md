@@ -34,7 +34,7 @@ subject: cd /repo && git push
 payload: cwd=/repo  permission_mode=(無し)  agent_id=(無し)
 rules:
   deny:git-push  glob '*git push*'
-    -> ^(?s:(?>.*?git\ push).*)\Z
+    -> ^(?s:.*?git push.*)\z
 response:
   [ccnavi] DENY_COMMAND_PATTERN (rule: git-push)
   subject: cd /repo && git push

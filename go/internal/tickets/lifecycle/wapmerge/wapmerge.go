@@ -11,7 +11,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/approval"
@@ -316,7 +316,7 @@ func unrestorable(childTree, base, head string) ([]string, string) {
 		if strings.ContainsAny(e.rel, "\n\r") {
 			broken = append(broken, oneLine(e.rel))
 		}
-		key := pyfmt.Casefold(e.rel)
+		key := textutil.Casefold(e.rel)
 		if folded[key] == nil {
 			folded[key] = map[string]bool{}
 		}

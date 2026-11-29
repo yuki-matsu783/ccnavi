@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // プロジェクトの親子のチケットの仮のツリーでは、プロジェクトの設定は統合先の .ccnavi/config/project/ を
@@ -41,11 +41,11 @@ func TestTheProjectLayerIsTheIntegrationConfigAsItIs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parsed, err := pyjson.Loads(string(data))
+	parsed, err := jsonobj.Loads(string(data))
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := readSnapshot(parsed.(*pyjson.Object))
+	s, err := readSnapshot(parsed.(*jsonobj.Object))
 	if err != nil {
 		t.Fatal(err)
 	}

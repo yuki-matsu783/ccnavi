@@ -7,12 +7,12 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/digest"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // readFile はディスクから読む（テストが失敗を差し込む）。
@@ -115,7 +115,7 @@ func ReadDiskTextHead(path string, chars int, bad Undecodable) (string, error) {
 }
 
 // ReadJSON は JSON を読む。返すエラーで「無い」（errors.Is(err, fs.ErrNotExist)）と
-// 「壊れている」（*pyjson.DecodeError・*DecodeError）を分ける。無いのは普通の状態で、壊れているのは
+// 「壊れている」（*jsonobj.DecodeError・*DecodeError）を分ける。無いのは普通の状態で、壊れているのは
 // 言わないと直らない。文は ErrorText と同じ形。
 //
 // 一時的に開けないだけなら数回打ち直す。Windows では差し替え（WriteText の Atomic）の一瞬に
@@ -143,19 +143,19 @@ func ReadJSON(path string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pyjson.Loads(text)
+	return jsonobj.Loads(text)
 }
 
 // ReadObject は JSON のマップ。読めなければ false、読めたがマップでなければ空のマップ。
-func ReadObject(path string) (*pyjson.Object, bool) {
+func ReadObject(path string) (*jsonobj.Object, bool) {
 	data, err := ReadJSON(path)
 	if err != nil {
 		return nil, false
 	}
-	if obj, ok := data.(*pyjson.Object); ok {
+	if obj, ok := data.(*jsonobj.Object); ok {
 		return obj, true
 	}
-	return pyjson.NewObject(), true
+	return jsonobj.NewObject(), true
 }
 
 // ReadAnswer はユーザの答えを 1 行読み、前後の空白を除いて小文字にする。
@@ -165,7 +165,7 @@ func ReadAnswer(r *bufio.Reader) string {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return ""
 	}
-	return pyfmt.Lower(ospath.Strip(line))
+	return strings.ToLower(ospath.Strip(line))
 }
 
 // yesAnswers は確かめの問いに「はい」と読む答え。

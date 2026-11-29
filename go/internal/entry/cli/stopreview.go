@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/records/stopreview"
 	"ccnavi/internal/tickets/approval"
@@ -38,13 +38,13 @@ const (
 func writeNotCandidate(stdout io.Writer, why string) int {
 	fmt.Fprintf(stdout, "%s\nreason: %s\n", notCandidate, why)
 	fmt.Fprint(stdout, "return: ")
-	writeJSON(stdout, stopreview.OKReturn.Object(), true, 0)
+	writeJSON(stdout, stopreview.OKReturn.Object(), 0)
 	return config.ExitOK
 }
 
 // writeOK は判定役が返す返り値 {"ok": true} を書く。record が拒否・失敗したときもこれを返し、作業を止めない。
 func writeOK(stdout io.Writer) int {
-	writeJSON(stdout, stopreview.OKReturn.Object(), true, 0)
+	writeJSON(stdout, stopreview.OKReturn.Object(), 0)
 	return config.ExitOK
 }
 
@@ -227,7 +227,7 @@ func stopReviewRecord(in *input, stdout io.Writer, conf *config.Settings, store 
 		}
 		text = string(raw)
 	}
-	result, err := pyjson.Loads(text)
+	result, err := jsonobj.Loads(text)
 	if err != nil {
 		result = nil
 	}
@@ -242,7 +242,7 @@ func stopReviewRecord(in *input, stdout io.Writer, conf *config.Settings, store 
 		MaterialVersion: stopreview.MaterialVersion(criteria),
 		StillUnapproved: func(target string) bool { return !approvedNow(conf, root, idents[target]) },
 	})
-	writeJSON(stdout, out.Object(), false, 0)
+	writeJSON(stdout, out.Object(), 0)
 	return config.ExitOK, nil
 }
 

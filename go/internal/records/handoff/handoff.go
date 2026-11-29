@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -13,9 +14,10 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -91,7 +93,7 @@ func UsageOf(transcript string) *Usage {
 	if transcript == "" {
 		return nil
 	}
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	err := fsio.ScanTail(transcript, tailBytes, tailLimit, tailGrow, func(tail []byte, _ bool) bool {
 		raw, _ := fsio.Decode(tail, fsio.Replace)
 		// 中断や API の誤りの行は使用量がすべて 0 で、大きさを測れないので飛ばす。
@@ -111,30 +113,30 @@ func UsageOf(transcript string) *Usage {
 
 var sizeKeys = []string{"input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"}
 
-func sizeOf(usage *pyjson.Object) int {
+func sizeOf(usage *jsonobj.Object) int {
 	total := 0
 	for _, k := range sizeKeys {
-		total += pyjson.PositiveInt(usage.Value(k))
+		total += jsonobj.PositiveInt(usage.Value(k))
 	}
 	return total
 }
 
 // assistantUsages は新しい順に、サブエージェントでない応答の usage を返す。
-func assistantUsages(raw string) []*pyjson.Object {
+func assistantUsages(raw string) []*jsonobj.Object {
 	lines := ospath.Splitlines(raw)
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := ospath.Strip(lines[i])
 		if line == "" {
 			continue
 		}
-		data, err := pyjson.Loads(line)
-		obj, ok := data.(*pyjson.Object)
-		if err != nil || !ok || obj.Value("type") != "assistant" || pyfmt.Truthy(obj.Value("isSidechain")) {
+		data, err := jsonobj.Loads(line)
+		obj, ok := data.(*jsonobj.Object)
+		if err != nil || !ok || obj.Value("type") != "assistant" || untyped.Present(obj.Value("isSidechain")) {
 			continue
 		}
-		message, _ := obj.Value("message").(*pyjson.Object)
-		if usage, ok := message.Value("usage").(*pyjson.Object); ok {
+		message, _ := obj.Value("message").(*jsonobj.Object)
+		if usage, ok := message.Value("usage").(*jsonobj.Object); ok {
 			rows = append(rows, usage)
 		}
 	}
@@ -143,14 +145,14 @@ func assistantUsages(raw string) []*pyjson.Object {
 
 // ttlOf は直近でキャッシュを書き込んだ応答の内訳で保持時間を決める。新しい応答から順に見て、
 // 5 分側に書き込みがあれば 5 分、1 時間側だけなら 1 時間。どの応答にも書き込みが無ければ 1 時間とみなす。
-func ttlOf(rows []*pyjson.Object) time.Duration {
+func ttlOf(rows []*jsonobj.Object) time.Duration {
 	for _, usage := range rows {
-		made, ok := usage.Value("cache_creation").(*pyjson.Object)
+		made, ok := usage.Value("cache_creation").(*jsonobj.Object)
 		if !ok {
 			continue
 		}
-		short := pyjson.PositiveInt(made.Value("ephemeral_5m_input_tokens"))
-		long := pyjson.PositiveInt(made.Value("ephemeral_1h_input_tokens"))
+		short := jsonobj.PositiveInt(made.Value("ephemeral_5m_input_tokens"))
+		long := jsonobj.PositiveInt(made.Value("ephemeral_1h_input_tokens"))
 		if short > 0 {
 			return ttlShort
 		}
@@ -164,9 +166,9 @@ func ttlOf(rows []*pyjson.Object) time.Duration {
 // waitFor は放置してから起こすまでの待ち時間。上書き（秒）が正の整数ならそれ（maxWait まで）。
 func waitFor(ttl time.Duration, override string) time.Duration {
 	// ASCII の数字だけを受ける。整数に読めない上付きの数字（²）などは除く。
-	if text := ospath.Strip(override); pyfmt.IsDigit(text) && !strings.ContainsFunc(text, nonASCII) {
-		n, err := pyfmt.ParseInt(text)
-		if errors.Is(err, pyfmt.ErrIntRange) {
+	if text := ospath.Strip(override); textutil.IsASCIIDigits(text) && !strings.ContainsFunc(text, nonASCII) {
+		n, err := strconv.Atoi(text)
+		if errors.Is(err, strconv.ErrRange) {
 			return maxWait // 桁あふれは上限より大きい
 		}
 		if err == nil && n > 0 {
@@ -189,15 +191,15 @@ func statePath(state, session, suffix string) string {
 	return fsio.RecordPath(folder(state), "", session, suffix)
 }
 
-func read(state, session string) *pyjson.Object {
+func read(state, session string) *jsonobj.Object {
 	obj, ok := fsio.ReadObject(statePath(state, session, fsio.JSONExt))
 	if !ok {
-		return pyjson.NewObject()
+		return jsonobj.NewObject()
 	}
 	return obj
 }
 
-func write(state, session string, data *pyjson.Object) bool {
+func write(state, session string, data *jsonobj.Object) bool {
 	if fsio.MakeDirs(folder(state)) != nil {
 		return false
 	}
@@ -205,8 +207,8 @@ func write(state, session string, data *pyjson.Object) bool {
 }
 
 // base は基準。会話が基準より小さくなっていたら 0 に戻っているものとして読む。
-func base(data *pyjson.Object, size int) int {
-	b := pyjson.PositiveInt(data.Value(keyBase))
+func base(data *jsonobj.Object, size int) int {
+	b := jsonobj.PositiveInt(data.Value(keyBase))
 	if size >= b {
 		return b
 	}
@@ -214,7 +216,7 @@ func base(data *pyjson.Object, size int) int {
 }
 
 // due はこの大きさが促す対象か。
-func due(data *pyjson.Object, size, limit int) bool {
+func due(data *jsonobj.Object, size, limit int) bool {
 	return limit > 0 && size >= base(data, size)+limit
 }
 
@@ -236,7 +238,7 @@ func Start(state, session string, usage *Usage, limit int, waitOverride, transcr
 	// 印（token）を状態に書く。Check は印が一致したときだけ起こすので、間にユーザが打った、
 	// あとの待機に置き換わったときの古い待機は何もしない。
 	token := digest.RandomHex(tokenBytes)
-	fresh := pyjson.NewObject(
+	fresh := jsonobj.NewObject(
 		keyState, string(waiting),
 		keyToken, token,
 		keyDue, usage.tokens,
@@ -263,7 +265,7 @@ func Check(state, session, token string, wait time.Duration, limit int) (string,
 		return "", false
 	}
 	// 待っている間に /compact などで会話が小さくなっていれば起こさない（読み直して確かめる）。
-	if transcript := data.Value(keyTranscript); limit > 0 && pyfmt.Truthy(transcript) {
+	if transcript := data.Value(keyTranscript); limit > 0 && untyped.Present(transcript) {
 		path, _ := transcript.(string)
 		usage := UsageOf(path)
 		if usage == nil || !due(data, usage.tokens, limit) {
@@ -271,7 +273,7 @@ func Check(state, session, token string, wait time.Duration, limit int) (string,
 		}
 	}
 	// 起こす指示を返す前に、基準を今の大きさ（due）へ進めて fired にする。次に促すのはここからさらに閾値ぶん育ったとき。
-	next := data.With(keyState, string(fired), keyBase, pyjson.PositiveInt(data.Value(keyDue)), keyWait, int(wait/time.Second))
+	next := data.With(keyState, string(fired), keyBase, jsonobj.PositiveInt(data.Value(keyDue)), keyWait, int(wait/time.Second))
 	next.Pop(keyToken)
 	next.Pop(keyTold)
 	if !write(state, session, next) {
@@ -304,13 +306,13 @@ func Notice(state, session string, usage *Usage, limit int, waitOverride string)
 	}
 	data := read(state, session)
 	if data.Value(keyState) == string(fired) {
-		if pyfmt.Truthy(data.Value(keyTold)) {
+		if untyped.Present(data.Value(keyTold)) {
 			return "", false
 		}
 		if !write(state, session, data.With(keyTold, true)) {
 			return "", false
 		}
-		return fmt.Sprintf(doneText, minutes(time.Duration(pyjson.PositiveInt(data.Value(keyWait)))*time.Second)), true
+		return fmt.Sprintf(doneText, minutes(time.Duration(jsonobj.PositiveInt(data.Value(keyWait)))*time.Second)), true
 	}
 	if usage == nil || !due(data, usage.tokens, limit) {
 		return "", false
@@ -326,7 +328,7 @@ func Notice(state, session string, usage *Usage, limit int, waitOverride string)
 	if fsio.WriteText(mark, "1\n", fsio.NativeNewline, fsio.Atomic) != "" {
 		return "", false
 	}
-	return fmt.Sprintf(noticeText, pyfmt.Grouped(usage.tokens), int(usage.ttl/time.Minute),
+	return fmt.Sprintf(noticeText, textutil.Grouped(usage.tokens), int(usage.ttl/time.Minute),
 		minutes(waitFor(usage.ttl, waitOverride)), env.HandoffSuggestTokens), true
 }
 

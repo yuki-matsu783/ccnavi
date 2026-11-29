@@ -67,9 +67,9 @@ func goldenWorkspace(t *testing.T) string {
 		done, `finished_to: "done"`))
 	write("i0001", "review", "i0001-02-01", childText("i0001-02-01", "i0001", "2", "true",
 		[]string{"wip/design/*", "src/*", "docs/*"}, `completed_at: "2026-01-03T00:00:00+0900"`, `finished_to: "review"`))
-	mark("i0001", "2.requested", `{"at": "2026-01-02T00:00:00+0900", "by": "cli"}`)
+	mark("i0001", "2.requested", `{"at":"2026-01-02T00:00:00+0900","by":"cli"}`)
 	mark("i0001", "i0001-02-01.risk.json",
-		`{"points": 58, "level": "HIGH", "hits": [{"detail": "行数が多い"}, "x", {"detail": null}, {"detail": 3}]}`)
+		`{"points":58,"level":"HIGH","hits":[{"detail":"行数が多い"},"x",{"detail":null},{"detail":3}]}`)
 	child := testkit.AddWorktree(t, root, "i0001-02-01", "i0001")
 	for _, rel := range []string{"wip/design/a.md", "src/b.go", "docs/c.md", "wip/design/日本語 名.md",
 		".ccnavi/approved/phases/i0001/1.reviewed", "wip/handoff/h.md", "wip/proposals/todo/x.md", `wip\handoff\y.md`} {
@@ -85,7 +85,7 @@ func goldenWorkspace(t *testing.T) string {
 		done, `finished_to: "review"`))
 	write("i0002", "done", "i0002-02-01", childText("i0002-02-01", "i0002", "2", "", []string{"src/*"},
 		`completed_at: "2026-01-04T00:00:00+0900"`, `finished_to: "review"`))
-	mark("i0002", "2.requested", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0002", "2.requested", `{"at":"2026-01-02T00:00:00+0900"}`)
 	testkit.Git(t, testkit.Worktree(root, "i0002"), "add", "-A", "-f")
 	testkit.Git(t, testkit.Worktree(root, "i0002"), "commit", "-q", "-m", "move by hand")
 	testkit.Git(t, testkit.Worktree(root, "i0002"), "push", "-q", "origin", "i0002")
@@ -94,19 +94,19 @@ func goldenWorkspace(t *testing.T) string {
 	write("i0003", "doing", "i0003-01-01", childText("i0003-01-01", "i0003", "1", "true", []string{"src/*"},
 		`started_at: "2026-01-01T00:00:00+0900"`))
 	write("i0003", "done", "i0003-01-02", childText("i0003-01-02", "i0003", "1", "false", []string{"src/*"}, done))
-	mark("i0003", "1.reviewed", `{"at": "2026-01-01T00:00:00+0900"}`)
+	mark("i0003", "1.reviewed", `{"at":"2026-01-01T00:00:00+0900"}`)
 
 	write("i0004", "doing", "i0004", parentText("i0004", "  - research", "  - {type: design, after: [1]}"))
 	write("i0004", "done", "i0004-01-01", childText("i0004-01-01", "i0004", "1", "false", []string{"wip/research/*"}, done))
 	write("i0004", "done", "i0004-02-01", childText("i0004-02-01", "i0004", "2", "true", []string{"wip/design/*"},
 		done, `finished_to: "review"`, `settled_by: "confirm"`))
-	mark("i0004", "1.skipped", `{"tickets": ["i0004-01-01"]}`)
-	mark("i0004", "2.reviewed", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0004", "1.skipped", `{"tickets":["i0004-01-01"]}`)
+	mark("i0004", "2.reviewed", `{"at":"2026-01-02T00:00:00+0900"}`)
 
 	write("i0005", "doing", "i0005", parentText("i0005", "  - design"))
 	write("i0005", "done", "i0005-01-01", childText("i0005-01-01", "i0005", "1", "true", []string{"wip/design/*"},
 		done, `finished_to: "review"`))
-	mark("i0005", "1.requested", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0005", "1.requested", `{"at":"2026-01-02T00:00:00+0900"}`)
 
 	write("i0006", "doing", "i0006", parentText("i0006", "  - design", "  - {type: implement, after: [1]}"))
 	write("i0006", "review", "i0006-01-01", childText("i0006-01-01", "i0006", "1", "", []string{"wip/design/*"},
@@ -115,18 +115,18 @@ func goldenWorkspace(t *testing.T) string {
 	write("i0007", "doing", "i0007", parentText("i0007", "  - research"))
 	write("i0007", "doing", "i0007-01-01", childText("i0007-01-01", "i0007", "1", "false", []string{"wip/research/*"},
 		`started_at: "2026-01-01T00:00:00+0900"`))
-	mark("i0007", "close-early.json", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0007", "close-early.json", `{"at":"2026-01-02T00:00:00+0900"}`)
 
 	for _, id := range []string{"i0010", "i0011", "i0012"} {
 		write(id, "doing", id, parentText(id, "  - design"))
 	}
 	write("i0010", "done", "i0010-01-01", childText("i0010-01-01", "i0010", "1", "true", []string{"wip/design/*"}, done))
-	mark("i0010", "1.requested", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0010", "1.requested", `{"at":"2026-01-02T00:00:00+0900"}`)
 	write("i0011", "done", "i0011-01-01", childText("i0011-01-01", "i0011", "1", "true", []string{"wip/design/*"},
 		done, `finished_to: "review"`))
 	write("i0011", "review", "i0011-01-02", childText("i0011-01-02", "i0011", "1", "true", []string{"wip/design/*"},
 		done, `finished_to: "review"`))
-	mark("i0011", "1.requested", `{"at": "2026-01-02T00:00:00+0900"}`)
+	mark("i0011", "1.requested", `{"at":"2026-01-02T00:00:00+0900"}`)
 	write("i0012", "done", "i0012-01-01", childText("i0012-01-01", "i0012", "1", "true", []string{"wip/design/*"},
 		done, `finished_to: "review"`))
 	return root

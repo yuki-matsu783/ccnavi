@@ -39,9 +39,9 @@ func requestCasesWorkspace(t *testing.T) string {
 	}
 	mergedFamily("j0001")
 	mergedFamily("j0002")
-	testkit.Put(t, filepath.Join(approvedDir(w("j0002")), "phases", "j0002", "1.requested"), `{"at": "2026-01-02T00:00:00+0900"}`)
+	testkit.Put(t, filepath.Join(approvedDir(w("j0002")), "phases", "j0002", "1.requested"), `{"at":"2026-01-02T00:00:00+0900"}`)
 	mergedFamily("j0003")
-	testkit.Put(t, filepath.Join(approvedDir(w("j0003")), "phases", "j0003", "close-early.json"), `{"at": "2026-01-02T00:00:00+0900"}`)
+	testkit.Put(t, filepath.Join(approvedDir(w("j0003")), "phases", "j0003", "close-early.json"), `{"at":"2026-01-02T00:00:00+0900"}`)
 
 	write("j0004", "doing", "j0004", testkit.ClosingParent("j0004", []string{testkit.ClosingStarted, baseLine}, "  - research"))
 	// レビューが要るかは、フェーズの子の human_review.required で決まる。

@@ -12,10 +12,11 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -182,7 +183,7 @@ func Deliver(stderr io.Writer, stateDir string, in hookio.Input, group []*rules.
 			return "", false
 		}
 	}
-	return strings.Join(parts, pyfmt.ParagraphBreak), toldOnce
+	return strings.Join(parts, textutil.ParagraphBreak), toldOnce
 }
 
 func withFile(stderr io.Writer, bases []string, text, rel string) string {
@@ -195,7 +196,7 @@ func withFile(stderr io.Writer, bases []string, text, rel string) string {
 			parts = append(parts, body)
 		}
 	}
-	return strings.Join(parts, pyfmt.ParagraphBreak)
+	return strings.Join(parts, textutil.ParagraphBreak)
 }
 
 // Bases はルールが指すファイルを探すルートを、近い順に返す。行き先がワークツリーならそのワークツリー、
@@ -234,8 +235,8 @@ func loadOnce(stderr io.Writer, path string) (map[string]int, bool) {
 		return map[string]int{}, false
 	}
 	out := map[string]int{}
-	obj, _ := data.(*pyjson.Object)
-	given, _ := obj.Value(givenKey).(*pyjson.Object)
+	obj, _ := data.(*jsonobj.Object)
+	given, _ := obj.Value(givenKey).(*jsonobj.Object)
 	for k, v := range given.All() {
 		key, ok := k.(string)
 		if !ok {
@@ -243,7 +244,7 @@ func loadOnce(stderr io.Writer, path string) (map[string]int, bool) {
 		}
 		switch v.(type) {
 		case int, bool:
-			n, _ := pyfmt.IntOf(v)
+			n, _ := untyped.Int(v)
 			out[key] = n
 		}
 	}
@@ -257,11 +258,11 @@ func saveOnce(stderr io.Writer, path string, given map[string]int) bool {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	inner := pyjson.NewObject()
+	inner := jsonobj.NewObject()
 	for _, k := range keys {
 		inner.Set(k, given[k])
 	}
-	if failed := fsio.WriteJSON(path, pyjson.NewObject(givenKey, inner)); failed != "" {
+	if failed := fsio.WriteJSON(path, jsonobj.NewObject(givenKey, inner)); failed != "" {
 		fmt.Fprintf(stderr, "ccnavi: 渡した回数の記録を保存できませんでした: %s\n", failed)
 		return false
 	}

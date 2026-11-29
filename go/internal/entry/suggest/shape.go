@@ -6,10 +6,8 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/policy/rules"
 )
 
@@ -28,7 +26,7 @@ const slugLimit = 40
 
 // slug は候補の id に使える形（小文字の英数字をハイフンでつないだもの）にする。空になったら "x"。
 func slug(text string) string {
-	s := strings.Trim(notSlug.ReplaceAllString(pyfmt.Lower(text), "-"), "-")
+	s := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(text), "-"), "-")
 	if len(s) > slugLimit {
 		s = s[:slugLimit]
 	}
@@ -42,7 +40,7 @@ func slug(text string) string {
 // name は候補の id の元。
 type shaped struct {
 	spelled string
-	form    *pyjson.Object
+	form    *jsonobj.Object
 	name    string
 }
 
@@ -60,7 +58,7 @@ func shapeOf(tool, subject, root string) (shaped, bool) {
 			return shaped{}, false
 		}
 		spelled := scheme + "://" + netloc + "/*"
-		return shaped{spelled, pyjson.NewObject(string(rules.WhenGlob), spelled), "fetch-" + netloc}, true
+		return shaped{spelled, jsonobj.NewObject(string(rules.WhenGlob), spelled), "fetch-" + netloc}, true
 	}
 	return shaped{}, false
 }
@@ -89,12 +87,12 @@ func bashShape(subject string) (shaped, bool) {
 	// 当てる式は、コマンド名の前が行頭か区切り（空白・`;`・`&`・`|`・`(`）で、後ろが空白か行末のときだけ当たる形。
 	// 別のコマンドの名前の一部（`xnpm` など）には当たらないようにする。
 	spelled := strings.TrimSpace(head + " " + sub)
-	pattern := `(^|[\s;&|(])(\S*[\\/])?` + pyre.Escape(head)
+	pattern := `(^|[\s;&|(])(\S*[\\/])?` + regexp.QuoteMeta(head)
 	if sub != "" {
-		pattern += `\s+` + pyre.Escape(sub)
+		pattern += `\s+` + regexp.QuoteMeta(sub)
 	}
 	pattern += `(\s|$)`
-	return shaped{spelled, pyjson.NewObject(string(rules.WhenRegex), pattern), spelled}, true
+	return shaped{spelled, jsonobj.NewObject(string(rules.WhenRegex), pattern), spelled}, true
 }
 
 // pathShape はパスのツールの呼び出しを、置かれたディレクトリの下全部を指す glob の形にする。
@@ -119,7 +117,7 @@ func pathShape(tool, subject, root string) (shaped, bool) {
 	if name == "" {
 		name = "root"
 	}
-	return shaped{spelled, pyjson.NewObject(string(rules.WhenGlob), spelled), tool + "-" + name}, true
+	return shaped{spelled, jsonobj.NewObject(string(rules.WhenGlob), spelled), tool + "-" + name}, true
 }
 
 // schemeChars は URL の scheme に書ける字。

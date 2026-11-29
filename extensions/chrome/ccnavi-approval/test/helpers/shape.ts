@@ -43,7 +43,7 @@ export interface Req {
 
 export const MAX_DEPTH = 5;
 export const DROPPED_KEYS = new Set(["avatar_url", "web_url", "username", "email", "public_email", "commit_email", "token"]);
-// Python の `\d` は Unicode の数字にも、`$` は末尾の改行の前にも当たる。こちらは ASCII の数字だけを受け付ける厳しい判定（既知の差）
+// 日時の形。Go の contractshape（RE2）の datetime と同じく、数字は ASCII だけを受け付け、末尾の改行は許さない
 const DATETIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/;
 export const KINDS = ["missing", "extra", "type", "presence", "status"];
 

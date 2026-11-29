@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/via"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -147,11 +147,11 @@ func TestYesRefusesARealDigestOfAnEditedProposal(t *testing.T) {
 	if code := Preview(&shown, &quiet, conf, root, true, nil); code != 0 {
 		t.Fatalf("preview: %d %s", code, quiet.String())
 	}
-	loaded, err := pyjson.Loads(shown.String())
+	loaded, err := jsonobj.Loads(shown.String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest := loaded.(*pyjson.Object).String("digest")
+	digest := loaded.(*jsonobj.Object).String("digest")
 	child := filepath.Join(testkit.Worktree(root, "i0001"), "wip", "proposals", "todo", "i0001-01-01.md")
 	data, err := os.ReadFile(child)
 	if err != nil {

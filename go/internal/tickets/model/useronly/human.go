@@ -3,13 +3,13 @@ package useronly
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/texts"
 )
 
@@ -38,28 +38,64 @@ const (
 const guardName = env.GuardTicketApproval
 
 var (
-	// guardRead は変数を読むだけの形（`$X`・`${X}`・`$env:X`・`${env:X}`）。後ろに代入が続けば読むだけではない。
-	guardRead = compile(`\$\{(?:env:)?`+guardName+`\}(?!\s*[:+]?=)`+
-		`|\$(?:env:)?`+guardName+`(?![A-Za-z0-9_}])(?!\s*[:+]?=)`, pyre.IgnoreCase)
-	guardMention = compile(`(?<![A-Za-z0-9_])`+guardName+`(?![A-Za-z0-9_])`, pyre.IgnoreCase)
+	// guardBraced・guardBare は変数を読むだけの形（`${X}`・`${env:X}` と `$X`・`$env:X`）の変数の部分。後ろに代入が続けば
+	// 読むだけではない（assigned）。`$X` の名前に字が続く形は別の名前（`$X_2`・`${X}`）。
+	guardBraced  = regexp.MustCompile(`(?i)^\$\{(?:env:)?` + guardName + `\}`)
+	guardBare    = regexp.MustCompile(`(?i)^\$(?:env:)?` + guardName)
+	assigned     = regexp.MustCompile(`^\s*[:+]?=`)
+	nameMore     = regexp.MustCompile(`^[A-Za-z0-9_}]`)
+	guardMention = compile(`(?:^|[^A-Za-z0-9_])(?P<core>`+guardName+`)(?:[^A-Za-z0-9_]|$)`, true)
 	// guardExpandedName は `CCNAVI_` で始まる名前の途中に展開が混じる形（`CCNAVI_GUARD_TICKET_${X}APPROVAL=…`）。
 	// 実行の時点でターミナル要求を切る変数の名前になりうる。前が `$`・`{` の形は変数を読むだけなので数えない。
-	guardExpandedName = compile(`(?<![A-Za-z0-9_${])CCNAVI_[A-Za-z0-9_]*[$`+"`]", pyre.IgnoreCase)
+	guardExpandedName = compile(`(?:^|[^A-Za-z0-9_${])(?P<core>CCNAVI_[A-Za-z0-9_]*[$`+"`])", true)
 	// expandedOption は展開を含む `--` で始まる語（`--y${X}es`）。`user` の語が同じコマンド行にあれば止める。
 	// 入口の表記と組み合わせの検査は、展開で組み立てた語を文字として読めないため（暫定の止めで、止める側に広い）。
-	expandedOption = compile(`(?<![^\s\x00;&|(])--[^\s\x00;&|]*[$`+"`]", 0)
+	expandedOption = compile(`(?:^|[\s\x00;&|(])(?P<core>--[^\s\x00;&|]*[$`+"`])", false)
 	// userAlone は単独の語の `user`（`user.email` や `--user` は数えない）。
-	userAlone  = compile(`(?<![^\s\x00;&|(=])`+userWord+`(?![^\s\x00;&|)])`, pyre.IgnoreCase)
-	guardFlag  = compile(`--guard-ticket-approval(?:\s*=\s*|\s+)(?!enable(?![\w-]))`, pyre.IgnoreCase)
+	userAlone  = compile(`(?:^|[\s\x00;&|(=])`+userWord+`(?:[\s\x00;&|)]|$)`, true)
+	guardFlag  = compile(`(?P<core>--guard-ticket-approval(?:\s*=\s*|\s+))`+notAhead("enable", `[\w-]`), true)
 	boardRx    = buildBoardCombos()
-	userScript = compile(userScriptPattern(), pyre.IgnoreCase)
+	userScript = compile(userScriptPattern(), true)
 )
+
+// readAt は text の at から、変数を読むだけの形（`$X`・`${X}`・`$env:X`・`${env:X}`）があれば、その終わり（バイトの位置）。
+// 後ろに代入（`=`・`:=`・`+=`）が続く形は読むだけではない。`$X` は名前に字（英数字・`_`・`}`）が続けば別の名前。
+func readAt(text string, at int) (int, bool) {
+	rest := text[at:]
+	if loc := guardBraced.FindStringIndex(rest); loc != nil {
+		end := at + loc[1]
+		return end, !assigned.MatchString(text[end:])
+	}
+	if loc := guardBare.FindStringIndex(rest); loc != nil {
+		end := at + loc[1]
+		return end, !nameMore.MatchString(text[end:]) && !assigned.MatchString(text[end:])
+	}
+	return 0, false
+}
+
+// withoutGuardReads は変数を読むだけの形を、左から順に 1 回ずつ取り除いた文字列。取り除いたあとの文字列は読み直さない。
+func withoutGuardReads(text string) string {
+	var out strings.Builder
+	copied := 0
+	for at := 0; at < len(text); {
+		if text[at] == '$' {
+			if end, ok := readAt(text, at); ok {
+				out.WriteString(text[copied:at])
+				copied, at = end, end
+				continue
+			}
+		}
+		at++
+	}
+	out.WriteString(text[copied:])
+	return out.String()
+}
 
 func buildBoardCombos() [][]rx {
 	out := make([][]rx, len(boardCombos))
 	for i, combo := range boardCombos {
 		for _, g := range combo {
-			out[i] = append(out[i], compile(wordPattern(names(anywhere, g)), pyre.IgnoreCase))
+			out[i] = append(out[i], compile(wordPattern(names(anywhere, g)), true))
 		}
 	}
 	return out
@@ -84,8 +120,16 @@ func lastPart(word string) string {
 	return word[strings.LastIndex(word, "/")+1:]
 }
 
+// flat はコマンドの切れ目を改行に、語の中の切れ目を空白にする。ASCII でない空白（全角の空白など）も空白に直す
+// （式の `\s` は ASCII の空白だけを読むので、ここでそろえて、空白で区切った形が抜けないようにする）。
 func flat(subject string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(subject, shell.Sep, "\n"), shell.WordSep, " ")
+	subject = strings.ReplaceAll(strings.ReplaceAll(subject, shell.Sep, "\n"), shell.WordSep, " ")
+	return strings.Map(func(r rune) rune {
+		if r > unicode.MaxASCII && unicode.IsSpace(r) {
+			return ' '
+		}
+		return r
+	}, subject)
 }
 
 // dequoted は引用符とバックスラッシュを除いた文字列。分け書き（`--y""es`）と引用を同じに読む。
@@ -114,7 +158,7 @@ func onlyReaders(text string) bool {
 		if len(words) == 0 {
 			continue
 		}
-		name := strings.TrimSuffix(pyfmt.Lower(lastPart(words[0])), ".exe")
+		name := strings.TrimSuffix(strings.ToLower(lastPart(words[0])), ".exe")
 		if !readers[name] {
 			return false
 		}
@@ -173,7 +217,7 @@ func HumanPathForm(subject string) (HumanKind, string) {
 		return humanNone, ""
 	}
 	// 保護を外す指定（guard off）の形。読むだけの形を先に消してから探す。
-	if found, ok := guardMention.text(guardRead.removed(text)); ok {
+	if found, ok := guardMention.text(withoutGuardReads(text)); ok {
 		return humanGuardOff, found
 	}
 	if found, ok := guardExpandedName.text(ticked); ok {
@@ -230,7 +274,7 @@ func HumanMessage(root string, kind HumanKind, found string) string {
 	}
 	// 見つけた語から文の変種（承認・取り込み・via）を選ぶ。
 	// 取り込みの形は、承認と残った指摘の対応方針の文に当たらない。
-	lowered := pyfmt.Casefold(found)
+	lowered := textutil.Casefold(found)
 	why := "approval"
 	switch {
 	case strings.Contains(lowered, "mirror"):

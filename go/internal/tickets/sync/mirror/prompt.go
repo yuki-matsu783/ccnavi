@@ -10,8 +10,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval"
 )
@@ -106,7 +106,7 @@ func syncOne(conf *config.Settings, root, ticket, project, worktree string) []st
 	// 3. 署名を保存する。失敗したときや、揃える間に写し元が動いたときは保存しない（次の発言でもう一度試す）。
 	if sigPath != "" && !failedAny && signature(sources) == sourcesBefore {
 		// 次の発言は、元も先も動いていなければ stat だけで抜ける。
-		fsio.WriteJSON(sigPath, pyjson.NewObject(signatureKey, signature(places)))
+		fsio.WriteJSON(sigPath, jsonobj.NewObject(signatureKey, signature(places)))
 	}
 	if len(committable) > 0 {
 		lines = append(lines, "  作業を始める前に、"+worktree+" で "+strings.Join(committable, ", ")+

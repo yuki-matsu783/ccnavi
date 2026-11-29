@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/flow"
@@ -134,7 +134,7 @@ func plan(conf *config.Settings, root, prompt string, t *target, b *book) string
 	if guide == "" {
 		return ""
 	}
-	return pyfmt.JoinNonEmpty(pyfmt.ParagraphBreak, stripGuide(prompt), guide)
+	return textutil.JoinNonEmpty(textutil.ParagraphBreak, stripGuide(prompt), guide)
 }
 
 // stripGuide はプロンプトにある案内の囲みを、中身を信用せずに取り除く。開きから閉じまでを全部、閉じの無い開きは

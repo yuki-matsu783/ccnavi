@@ -3,7 +3,7 @@ package suggest
 import (
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/infra/yamljson"
 	"ccnavi/internal/policy/rules"
@@ -48,7 +48,7 @@ func TestWrittenRuleRoundTrips(t *testing.T) {
 	}
 }
 
-func dump(o *pyjson.Object) string {
-	s, _ := pyjson.Dumps(o, pyjson.Options{})
+func dump(o *jsonobj.Object) string {
+	s, _ := jsonobj.Dumps(o, jsonobj.Options{})
 	return s
 }

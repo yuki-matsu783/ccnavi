@@ -54,12 +54,12 @@ func goRules(c ruleCase) ruleResult {
 		_, spoken := r.Speech()
 		v := ruleView{ID: r.ID, Decision: string(r.Decision), Every: r.Every, Excepts: []string{}, Body: r.WrittenBody(), Spoken: spoken}
 		if r.Compiled != nil {
-			v.Pattern = r.Compiled.Pattern()
+			v.Pattern = PatternText(r.Compiled)
 		}
 		for _, e := range r.Excepts {
 			p := ""
 			if e.Compiled != nil {
-				p = e.Compiled.Pattern()
+				p = PatternText(e.Compiled)
 			}
 			v.Excepts = append(v.Excepts, p)
 		}

@@ -9,7 +9,6 @@ import (
 
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 )
 
 // systems は組み立ての語として読めるディレクトリ名の OS の側。
@@ -45,7 +44,7 @@ func hostTarget(system, machine string) string {
 	case strings.HasPrefix(system, "linux"):
 		name = "linux"
 	}
-	arch := pyfmt.Lower(machine)
+	arch := strings.ToLower(machine)
 	switch arch {
 	case "amd64", "x86_64":
 		arch = "x86_64"

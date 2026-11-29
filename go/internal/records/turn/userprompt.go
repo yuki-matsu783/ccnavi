@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // NotePrompt はユーザの発言（hookio の is_user_prompt）の時刻を書く。ターンの印は Stop で消えるので、
@@ -13,7 +13,7 @@ func NotePrompt(state, session string, now time.Time) {
 	if state == "" || session == "" {
 		return
 	}
-	fsio.WriteJSON(path(state, UserPromptPrefix, session), pyjson.NewObject("session", session, "at", fsio.UnixSeconds(now)))
+	fsio.WriteJSON(path(state, UserPromptPrefix, session), jsonobj.NewObject("session", session, "at", fsio.UnixSeconds(now)))
 }
 
 // LastPrompt は、最後のユーザの発言の時刻と、その有無を返す。発言が無い・読めない・形が違うときは false。
@@ -23,11 +23,11 @@ func LastPrompt(state, session string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	data, err := fsio.ReadJSON(path(state, UserPromptPrefix, session))
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if err != nil || !ok {
 		return time.Time{}, false
 	}
-	at, ok := pyjson.Number(obj.Value("at"), pyjson.BoolsRejected)
+	at, ok := jsonobj.Number(obj.Value("at"), jsonobj.BoolsRejected)
 	if !ok {
 		return time.Time{}, false
 	}

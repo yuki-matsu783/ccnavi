@@ -9,8 +9,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -188,7 +188,7 @@ func Waiting(proposals, approved, closed, review []*ticket.Ticket) (pending, rev
 // PreviewBody は --preview --json の本体（--verify --json も同じものに答えを足して返す）。plans は承認の対象に
 // 入った計画がある親の図の中身で、--plan-order <親> --json と同じ関数で作る（--order は渡さない）。digest は
 // ProposalsDigest（承認のとき照合する）。
-func PreviewBody(conf *config.Settings, root string, g *Gathered, digest string) *pyjson.Object {
+func PreviewBody(conf *config.Settings, root string, g *Gathered, digest string) *jsonobj.Object {
 	var parents []planedit.Parent
 	batch := []any{}
 	for _, c := range g.Batch {
@@ -203,18 +203,18 @@ func PreviewBody(conf *config.Settings, root string, g *Gathered, digest string)
 		for _, p := range r.Problems {
 			ps = append(ps, p.String())
 		}
-		rejected = append(rejected, pyjson.NewObject("ticket", r.Ticket.ID, "problems", ps))
+		rejected = append(rejected, jsonobj.NewObject("ticket", r.Ticket.ID, "problems", ps))
 	}
 	problems := []any{}
 	for _, p := range g.Problems {
 		problems = append(problems, p)
 	}
-	return pyjson.NewObject("version", Version, "root", root, "generated_at", fsio.Stamp(), "batch", batch,
+	return jsonobj.NewObject("version", Version, "root", root, "generated_at", fsio.Stamp(), "batch", batch,
 		"text", g.Text(), "digest", digest, "rejected", rejected, "problems", problems,
 		"plans", planedit.PreviewPlans(conf, root, parents, g.Proposals))
 }
 
-func batchEntry(c *candidates.Candidate) *pyjson.Object {
+func batchEntry(c *candidates.Candidate) *jsonobj.Object {
 	t := c.Ticket
 	var parent, phase any
 	if t.Parent != "" {
@@ -227,7 +227,7 @@ func batchEntry(c *candidates.Candidate) *pyjson.Object {
 	for _, p := range c.Overflow {
 		overflow = append(overflow, p.Detail)
 	}
-	return pyjson.NewObject("ticket", t.ID, "title", t.Title, "parent", parent, "phase", phase,
+	return jsonobj.NewObject("ticket", t.ID, "title", t.Title, "parent", parent, "phase", phase,
 		"revision", c.IsRevision(), "tree", t.Tree, "path", t.Path, "overflow", overflow)
 }
 

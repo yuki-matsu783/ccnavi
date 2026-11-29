@@ -7,20 +7,20 @@ import (
 	"unicode"
 
 	"ccnavi/internal/catalog/docindex"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 )
 
-// jsonIndent は `--format json` の字下げ（json.dumps の indent=2）。
+// jsonIndent は `--format json` の字下げ（2 字）。
 const jsonIndent = 2
 
 // charWidth は 1 字の見た目の幅を返す。東アジアの全角（W・F）は 2、結合文字と書式の制御は 0 と数える。
 func charWidth(r rune) int {
-	if pyfmt.Combining(r) != 0 || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) {
+	if textutil.Combining(r) != 0 || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) {
 		return 0
 	}
-	switch pyfmt.EastAsianWidth(r) {
+	switch textutil.EastAsianWidth(r) {
 	case "W", "F":
 		return 2
 	}
@@ -73,7 +73,7 @@ func render(out io.Writer, hits []docindex.Row, matched, total int, f Format) {
 		for i, r := range hits {
 			list[i] = r.JSON()
 		}
-		s, _ := pyjson.Dumps(list, pyjson.Options{RawUnicode: true, Indent: jsonIndent})
+		s, _ := jsonobj.Dumps(list, jsonobj.Options{Indent: jsonIndent})
 		b.WriteString(s + "\n")
 	case formatDetail:
 		for _, r := range hits {

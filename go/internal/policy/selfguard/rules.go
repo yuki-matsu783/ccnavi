@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyre"
+	"ccnavi/internal/infra/pathmatch"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/records/diaglog"
@@ -33,7 +33,7 @@ var (
 	// namedMatch は名前で書くツール。
 	namedMatch = rules.MatchOf(config.WriteTools()...)
 	// settingsRegex は `.claude/settings.json` と `settings.local.json`（config.SharedClaudeSettings・LocalClaudeSettings）。
-	settingsRegex = pyre.AnySeparator + pyre.Escape(config.ClaudeDir) + pyre.AnySeparator + `settings(\.local)?\.json$`
+	settingsRegex = pathmatch.AnySeparator + regexp.QuoteMeta(config.ClaudeDir) + pathmatch.AnySeparator + `settings(\.local)?\.json` + eol
 	// hooksGlob は hook の sh の置き場の下。
 	hooksGlob = "*/" + config.ClaudeDir + "/hooks/*"
 )
@@ -99,7 +99,7 @@ func AddRules(rs *rules.RuleSet, o Options) {
 		insert(rs, rules.Spec{
 			ID: binaryRuleID, Match: namedMatch,
 			// 当てる先は解決済みの絶対パスなので、末尾で閉じる。
-			Regex: clause + "$", Text: texts.Spec(textBinary, texts.SpecOptions{}),
+			Regex: clause + eol, Text: texts.Spec(textBinary, texts.SpecOptions{}),
 		}, o.Root)
 	}
 	if glob := projectHomeGlob(o.ProjectHome); glob != "" {
@@ -143,12 +143,12 @@ func AddNamedRules(rs *rules.RuleSet, projectHome, root string) {
 		{ID: settingsRuleID, Regex: settingsRegex, Text: texts.Spec(textSettings, variants)},
 	}
 	if parts := escapedParts(homeName(projectHome)); len(parts) > 0 {
-		home := strings.Join(parts, pyre.AnySeparator)
+		home := strings.Join(parts, pathmatch.AnySeparator)
 		named = append(named,
 			rules.Spec{ID: scriptsRuleID, Glob: "*/" + homeName(projectHome) + "/" + config.ScriptsDir + "/*", Text: texts.Spec(textScripts, variants)},
 			rules.Spec{
 				ID:    ccnaviConfigRuleID,
-				Regex: pyre.AnySeparator + strings.Join([]string{home, config.ConfigDir, config.LayerCommon, commonFileNames() + `$`}, pyre.AnySeparator),
+				Regex: pathmatch.AnySeparator + strings.Join([]string{home, config.ConfigDir, config.LayerCommon, commonFileNames() + eol}, pathmatch.AnySeparator),
 				Text:  texts.Spec(textCCNaviConfig, variants),
 			})
 	}

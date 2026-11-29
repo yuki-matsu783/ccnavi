@@ -1,15 +1,16 @@
 package shellguard
 
 import (
+	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/model/place"
 )
@@ -29,11 +30,10 @@ const (
 // （`'w'`・`"a"`・`'x'`・`+`）を添えたときだけ数える（読むだけの `open(p).read()` を通す）。短い語（mv・cp・ln・
 // install）と link は語の境で区切り、link は呼び出し（`link(`）だけ数える。読むだけの `islink`・`readlink`・
 // `linkcheck` を書き込みと読まないため。
-var writeHint = pyre.MustCompile(
-	`open\s*\([^)]*['"][rbt]*[wax][bt+]*['"]|write|append|unlink|remove|rename|replace\s*\(|rmtree|copy|move|mkdir|`+
-		`makedirs|truncate|chmod|chown|\butime|symlink|\blink\s*\(|\bln\b|\bmv\b|\bcp\b|\binstall\b|touch|system|exec|`+
+var writeHint = regexp.MustCompile(
+	`(?i)open\s*\([^)]*['"][rbt]*[wax][bt+]*['"]|write|append|unlink|remove|rename|replace\s*\(|rmtree|copy|move|mkdir|` +
+		`makedirs|truncate|chmod|chown|\butime|symlink|\blink\s*\(|\bln\b|\bmv\b|\bcp\b|\binstall\b|touch|system|exec|` +
 		`spawn|popen|subprocess|out-file|set-content|add-content|new-item|>`,
-	pyre.IgnoreCase,
 )
 
 // targetExpands は書き込み先の語のうち、読めない展開（変数・置換・グロブ・`~`・`{`）。
@@ -132,13 +132,13 @@ func hintsWrite(root string, parents []string, text string) bool {
 	}
 	paths = append(paths, strings.ReplaceAll(root, `\`, "/"), strings.ReplaceAll(ospath.Realpath(root), `\`, "/"))
 	for _, path := range paths {
-		re, err := pyre.Compile(pyre.Escape(path), pyre.IgnoreCase)
+		re, err := regexp.Compile("(?i)" + regexp.QuoteMeta(path))
 		if err != nil {
 			continue
 		}
-		rest = re.Sub(rest, func(pyre.Found) string { return " " })
+		rest = re.ReplaceAllLiteralString(rest, " ")
 	}
-	return writeHint.Search(rest)
+	return writeHint.MatchString(rest)
 }
 
 // parentForms は文字列の中で親のワークツリーを指す形（絶対パス・実パス・`worktrees/<名前>`・`../<名前>`）。
@@ -172,16 +172,16 @@ func checkCode(conf *config.Settings, root string, parents []string, c code) Par
 // 後ろに付くものは別の名前なので数えない。
 func mentionedParent(root string, parents []string, text string) string {
 	folded := strings.ReplaceAll(text, `\`, "/")
-	runes := []rune(folded)
 	for _, name := range parents {
 		for _, form := range parentForms(root, name) {
-			re, err := pyre.Compile(pyre.Escape(form), pyre.IgnoreCase)
+			re, err := regexp.Compile("(?i)" + regexp.QuoteMeta(form))
 			if err != nil {
 				continue
 			}
-			for _, m := range re.FindAll(folded) {
+			for _, m := range re.FindAllStringIndex(folded, -1) {
 				// `../p1` が `../p10` の頭に当たる誤検出を避ける。名前の続きの字が付く一致は別の名前。
-				if m.End >= len(runes) || !continuesName(runes[m.End]) {
+				next, _ := utf8.DecodeRuneInString(folded[m[1]:])
+				if m[1] >= len(folded) || !continuesName(next) {
 					return name
 				}
 			}
@@ -190,7 +190,7 @@ func mentionedParent(root string, parents []string, text string) string {
 	return ""
 }
 
-func continuesName(r rune) bool { return pyfmt.IsWord(r) || strings.ContainsRune("-.", r) }
+func continuesName(r rune) bool { return textutil.IsWord(r) || strings.ContainsRune("-.", r) }
 
 func checkTarget(conf *config.Settings, root string, parents []string, base string, known bool, target string) ParentWrite {
 	word := strings.ReplaceAll(target, `\`, "/")

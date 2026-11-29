@@ -17,7 +17,7 @@ import (
 )
 
 // シェルから守る式を見本（testdata）と突き合わせる。式の文字列が 1 字も違わないこと、組んだルールが同じ呼び出しに同じ答えを
-// 返すこと（pyre と除外の関数を含む）を、決めた入力と乱数の入力で見る。
+// 返すこと（式と除外の関数を含む）を、決めた入力と乱数の入力で見る。
 
 func repoRoot(t *testing.T) string {
 	t.Helper()
@@ -93,7 +93,7 @@ func goGuard(c guardCase, subjects [][2]string) guardResult {
 			v.Variants = map[string]string{}
 		}
 		if r.Compiled != nil {
-			v.Pattern = r.Compiled.Pattern()
+			v.Pattern = rules.PatternText(r.Compiled)
 		}
 		res.Rules = append(res.Rules, v)
 	}

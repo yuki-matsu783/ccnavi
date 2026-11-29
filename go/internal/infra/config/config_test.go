@@ -274,7 +274,7 @@ func TestLoadReadsLocalFileOnlyInOwnSourceTree(t *testing.T) {
 	// 書き損じは報告して読み飛ばす（ガードを消さない）。
 	os.WriteFile(filepath.Join(root, localFile), []byte(`{"mode": `), 0o644)
 	if _, problems := Load(root); len(problems) != 1 ||
-		problems[0] != "ccnavi.settings.local.json が JSON として読めないので無視した (Expecting value: line 1 column 10 (char 9))" {
+		problems[0] != "ccnavi.settings.local.json が JSON として読めないので無視した (unexpected end of JSON input)" {
 		t.Errorf("problems = %q", problems)
 	}
 }

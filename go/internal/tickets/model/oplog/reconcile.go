@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // Verdict は送信の照合の結論。
@@ -75,7 +75,7 @@ func Reconcile(r *Record, stageID string, found []string, listing Listing, accou
 	if listing == ListedPart {
 		return verdictUnknown, whyPartial
 	}
-	tried, err := time.ParseInLocation(fsio.LocalStampLayout, pyfmt.Head(s.at, atChars), time.Local)
+	tried, err := time.ParseInLocation(fsio.LocalStampLayout, textutil.Head(s.at, atChars), time.Local)
 	if s.tries != 0 && err == nil && at.Sub(tried) < recentWindow {
 		return verdictUnknown, whyRecent
 	}

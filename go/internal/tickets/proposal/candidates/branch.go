@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/model/ids"
@@ -70,10 +70,10 @@ func ExistingBranchWarnings(conf *config.Settings, root string, proposals, settl
 		if _, ok := cache[repo]; !ok {
 			cache[repo] = git.BranchNames(repo, git.StateTimeout)
 		}
-		folded := pyfmt.Casefold(t.ID)
+		folded := textutil.Casefold(t.ID)
 		var hits []string
 		for name := range cache[repo] {
-			if pyfmt.Casefold(ids.BranchToID(name)) == folded {
+			if textutil.Casefold(ids.BranchToID(name)) == folded {
 				hits = append(hits, name)
 			}
 		}

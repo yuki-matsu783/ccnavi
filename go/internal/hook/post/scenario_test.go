@@ -14,9 +14,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -75,7 +74,7 @@ type result struct {
 func buildRules(s scenario, root string) *rules.RuleSet {
 	make := func(r map[string]string, d rules.Decision) *rules.Rule {
 		return &rules.Rule{ID: r["id"], BareID: r["id"], Match: "Write|Edit", Decision: d, Message: r["message"], Root: root,
-			FromFile: true, File: "rules.yml", Compiled: pyre.MustCompile(r["regex"], 0)}
+			FromFile: true, File: "rules.yml", Compiled: regexp.MustCompile(r["regex"])}
 	}
 	rs := &rules.RuleSet{}
 	for _, r := range s.Deny {
@@ -131,7 +130,7 @@ func runScenario(t *testing.T, s scenario, root string) []result {
 		var stderr bytes.Buffer
 		c := &Checker{Stderr: &stderr, State: state, Mine: []string{state, filepath.Join(root, "logs", "decisions.jsonl")},
 			Watched: watched, Scope: guard, Places: Places{conf.Tickets, conf.Approved}, Root: root, Conf: conf}
-		input := pyjson.NewObject()
+		input := jsonobj.NewObject()
 		for k, v := range st.Input {
 			input.Set(k, v)
 		}
@@ -292,7 +291,7 @@ func TestMainTreeMatchesGolden(t *testing.T) {
 	}, many...)
 	s.Steps = append(s.Steps, bash("python gen.py", "disable", true), call("at_stop"),
 		// レビューの依頼のマーカー（どちらの版も範囲を宣言しない）は外す。偽の新規チケットと、承認待ちへの移動は報告して戻す。
-		write(".ccnavi/approved/phases/t1/1.requested", `{"mr": 1}`+"\n"),
+		write(".ccnavi/approved/phases/t1/1.requested", `{"mr":1}`+"\n"),
 		bash("ccnavi review-request t1", "enable", true),
 		write(".ccnavi/approved/doing/t3.md", testkit.ParentText("t3", nil)),
 		bash("sed -i s/src/x/ t3.md", "enable", true),

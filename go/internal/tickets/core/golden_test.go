@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/via"
 	"ccnavi/internal/tickets/review/request"
 	"ccnavi/internal/tickets/testkit"
@@ -93,11 +93,11 @@ func TestApproveMatchesGolden(t *testing.T) {
 	r.run("gate-dirty", gate(family))
 	r.run("gate-other", gate([]string{"nope"}))
 	r.run("preview", preview(false))
-	shown, err := pyjson.Loads(r.run("preview-json", preview(true)))
+	shown, err := jsonobj.Loads(r.run("preview-json", preview(true)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest := shown.(*pyjson.Object).String("digest")
+	digest := shown.(*jsonobj.Object).String("digest")
 	r.run("preview-only", preview(false, "i0001", "nope"))
 	r.run("verify", verify(false))
 	r.run("verify-json", verify(true))
@@ -114,16 +114,16 @@ func TestApproveMatchesGolden(t *testing.T) {
 	// i0004 の承認済みチケットの置き場をファイルで塞ぎ、書く途中で止まる形を作る（i0002 は置ける）。
 	blocker := filepath.Join(testkit.Worktree(root, "i0004"), ".ccnavi", "approved", "doing")
 	testkit.Put(t, blocker, "x\n")
-	later, err := pyjson.Loads(r.run("preview-blocked", preview(true)))
+	later, err := jsonobj.Loads(r.run("preview-blocked", preview(true)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var laterIDs []string
-	for _, b := range later.(*pyjson.Object).Value("batch").([]any) {
-		laterIDs = append(laterIDs, b.(*pyjson.Object).String("ticket"))
+	for _, b := range later.(*jsonobj.Object).Value("batch").([]any) {
+		laterIDs = append(laterIDs, b.(*jsonobj.Object).String("ticket"))
 	}
 	board = via.Session(via.Board, "")
-	r.run("yes-partial", yes(laterIDs, true, nil, later.(*pyjson.Object).String("digest")))
+	r.run("yes-partial", yes(laterIDs, true, nil, later.(*jsonobj.Object).String("digest")))
 	board()
 	remove(t, blocker)
 	testkit.Put(t, filepath.Join(testkit.Worktree(root, "i0003"), "wip", "proposals", "todo", "i0003.md"), i0003Text)
@@ -165,7 +165,7 @@ func reviewWorkspace(t *testing.T) string {
 	logs := filepath.Join(root, "logs")
 	testkit.Put(t, filepath.Join(logs, "posted.json"), `{`+mr+`, "url": "https://h/pr/7#c1", `+
 		`"created_at": "2026-01-05T01:00:00Z", "author": "bot", "threads": [], "reviews": []}`)
-	testkit.Put(t, filepath.Join(logs, "other.json"), `{"host": "github", "mr": {"number": 8, "url": "https://h/pr/8"}, "threads": [], "reviews": []}`)
+	testkit.Put(t, filepath.Join(logs, "other.json"), `{"host":"github","mr":{"number":8,"url":"https://h/pr/8"},"threads":[],"reviews":[]}`)
 	testkit.Put(t, filepath.Join(logs, "threads.json"), `{`+mr+`, "threads": [{"id": "d1", "url": "u1", "path": "src/a.go", "line": 1, `+
 		`"body": "指摘 1", "last_id": "c1"}, {"id": "d3", "url": "u3", "resolved": true, "body": "済み"}], "reviews": []}`)
 	testkit.Put(t, filepath.Join(logs, "changes.json"), `{`+mr+`, "threads": [], "reviews": [{"state": "CHANGES_REQUESTED", `+

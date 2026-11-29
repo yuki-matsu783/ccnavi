@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/lifecycle/integrate"
 	"ccnavi/internal/tickets/lifecycle/start"
 	"ccnavi/internal/tickets/proposal/templates"
@@ -21,7 +21,7 @@ import (
 // 1 行 1 項目で答える。応答を読めないときは何も出さずに 1。
 func runStart(stdout, stderr io.Writer, root string, conf *config.Settings, args []string) int {
 	usage := func() int {
-		fmt.Fprintf(stderr, "ccnavi: start の引数が読めない（%s）\n", pyfmt.Repr(args))
+		fmt.Fprintf(stderr, "ccnavi: start の引数が読めない（%s）\n", untyped.Show(args))
 		return config.ExitError
 	}
 	if len(args) == 0 {
@@ -78,7 +78,7 @@ func runStart(stdout, stderr io.Writer, root string, conf *config.Settings, args
 				HeadsErr: kv["err"], Hint: kv["hint"], IDExit: code})
 		}
 	case op == "merged" && len(rest) == 3 && host(rest[0]):
-		files, answer = rest[2:], func(in [][]byte) (string, int) { return start.Merged(rest[0], rest[1], in[0]) }
+		files, answer = rest[2:], func(in [][]byte) (string, int) { return start.RefuseMerged(rest[0], rest[1], in[0]) }
 	case op == "resolve" && len(rest) >= 1:
 		kv, valid := pairs(rest[1:], "issue", "issue-n", "issue-r", "own", "mr", "orig")
 		if !valid {

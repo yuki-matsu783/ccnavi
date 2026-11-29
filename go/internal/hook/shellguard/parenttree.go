@@ -1,12 +1,11 @@
 package shellguard
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/texts"
 )
@@ -24,21 +23,29 @@ const openSub = "$`*?["
 
 // 走査が読み切れなかったときに、生の文字列でラッパーの名前の後ろのサブコマンドを読む。
 var (
-	degradedName = pyre.MustCompile(`ccnavi-git\.sh['"]?`, pyre.IgnoreCase)
-	degradedSub  = pyre.MustCompile(`[ \t]+(?P<sub>[A-Za-z][\w-]*)(?=[\s'";&|)]|$)`, 0)
+	degradedName = regexp.MustCompile(`(?i)ccnavi-git\.sh['"]?`)
+	// 名前の直後のサブコマンド。語の終わりは空白・引用符・区切り・閉じ括弧・行末で、終わりの字は式に含めない（最後の 1 字は
+	// degradedSubEnd で見る）。
+	degradedSub    = regexp.MustCompile(`^[ \t]+(?P<sub>[A-Za-z][\w-]*)`)
+	degradedSubEnd = regexp.MustCompile(`^(?:[\s'";&|)]|$)`)
 )
+
+// degradedSubAfter は名前の直後（after）のサブコマンド。名前の直後に空白をはさんだ文字どおりの語が無い、または語が空白・引用符・
+// 区切り・閉じ括弧・行末で終わらなければ空文字。
+func degradedSubAfter(after string) string {
+	loc := degradedSub.FindStringSubmatchIndex(after)
+	if loc == nil || !degradedSubEnd.MatchString(after[loc[1]:]) {
+		return ""
+	}
+	return after[loc[2*degradedSub.SubexpIndex("sub")]:loc[2*degradedSub.SubexpIndex("sub")+1]]
+}
 
 // degradedSubs は読み切れないコマンド行の、ラッパーの名前ごとの後ろのサブコマンド（小文字）。名前の直後に
 // 文字どおりのサブコマンドが無ければ空文字。
 func degradedSubs(subject string) []string {
 	var out []string
-	for _, name := range degradedName.FindAll(subject) {
-		if sub, ok := degradedSub.MatchIn(subject, name.End, len([]rune(subject))); ok {
-			word, _ := sub.Named("sub")
-			out = append(out, pyfmt.Lower(word))
-		} else {
-			out = append(out, "")
-		}
+	for _, name := range degradedName.FindAllStringIndex(subject, -1) {
+		out = append(out, strings.ToLower(degradedSubAfter(subject[name[1]:])))
 	}
 	return out
 }
@@ -73,7 +80,7 @@ func CheckParentTreeGit(conf *config.Settings, root, cwd, subject string, degrad
 		if strings.ContainsAny(first, openSub) {
 			return first, unknownParent
 		}
-		if !slices.Contains(parentWrites, pyfmt.Lower(first)) {
+		if !slices.Contains(parentWrites, strings.ToLower(first)) {
 			continue
 		}
 		where, known := "", false

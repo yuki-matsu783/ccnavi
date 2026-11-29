@@ -10,9 +10,9 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -37,7 +37,7 @@ const (
 // 結ぶ。HEAD が動けば判定は使えず、クローズするときに取り直しになる。
 func RecordRisk(stdout, stderr io.Writer, conf *config.Settings, root, id, factorID, answer, reason string) int {
 	// 1. 入力の検査。判定は yes か no、根拠は必須、対象は子（判定は子の差分に付く）、項目は定性（judge）のもの。
-	answer = pyfmt.Lower(ospath.Strip(answer))
+	answer = strings.ToLower(ospath.Strip(answer))
 	if answer != answerYes && answer != answerNo {
 		io.WriteString(stderr, "ccnavi: 判定は yes か no\n")
 		return 1
@@ -84,9 +84,9 @@ func RecordRisk(stdout, stderr io.Writer, conf *config.Settings, root, id, facto
 	// 3. 子の判定の記録に、この項目を足す（ほかの項目は残す）。読めない記録は空から作り直す。
 	record, ok := marks.ReadRecord(where, found.Parent, id, marks.Judge)
 	if !ok {
-		record = pyjson.NewObject()
+		record = jsonobj.NewObject()
 	}
-	record.Set(factorID, pyjson.NewObject(
+	record.Set(factorID, jsonobj.NewObject(
 		"hit", answer == answerYes,
 		"reason", reason,
 		"head", head,
@@ -102,7 +102,7 @@ func RecordRisk(stdout, stderr io.Writer, conf *config.Settings, root, id, facto
 	if answer == answerYes {
 		points = "+" + strconv.Itoa(factor.Points)
 	}
-	fmt.Fprintf(stdout, "OK: %s の %s を %s と記録した（%s、HEAD %s）\n", id, factorID, answer, points, pyfmt.Head(head, git.ShortSHA))
+	fmt.Fprintf(stdout, "OK: %s の %s を %s と記録した（%s、HEAD %s）\n", id, factorID, answer, points, textutil.Head(head, git.ShortSHA))
 	io.WriteString(stdout, texts.Say(root, textRecordRisk, texts.Values{"ticket": id}, nil)+"\n")
 	return 0
 }
@@ -166,7 +166,7 @@ func scoreChild(stderr io.Writer, conf *config.Settings, root string, found *tic
 	// 判定待ちがあれば、問いを書き出してクローズしない。
 	judgements, ok := marks.ReadRecord(where, found.Parent, found.ID, marks.Judge)
 	if !ok {
-		judgements = pyjson.NewObject()
+		judgements = jsonobj.NewObject()
 	}
 	// record-risk の記録は、この終了が読んだ入力として一覧に載せ、この write-and-push でコミットする。
 	fsio.NoteInput(marks.RecordPath(where, found.Parent, found.ID, marks.Judge))

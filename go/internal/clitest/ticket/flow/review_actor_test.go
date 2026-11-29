@@ -18,7 +18,7 @@ import (
 
 	"ccnavi/internal/harness/run"
 	"ccnavi/internal/harness/ticketkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 const resultJSON = `{"host": "fixture", "mr": {"number": 7, "url": "u/7"}, "threads": [], "reviews": []}`
@@ -45,11 +45,11 @@ func (tr *Tree) confirmAs(f ticketkit.Fixture, extra ...string) run.Result {
 // keysOf はマーカーのキーを書かれた順に返す。
 func keysOf(t testing.TB, text string) []string {
 	t.Helper()
-	v, err := pyjson.Loads(text)
+	v, err := jsonobj.Loads(text)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o, ok := v.(*pyjson.Object)
+	o, ok := v.(*jsonobj.Object)
 	if !ok {
 		t.Fatalf("オブジェクトでない: %s", text)
 	}

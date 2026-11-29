@@ -12,8 +12,8 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -314,7 +314,7 @@ func readIndex(path string) (map[string]Row, string, owner, time.Time) {
 		if isBlank(line) {
 			continue
 		}
-		v, err := pyjson.Loads(line)
+		v, err := jsonobj.Loads(line)
 		if err != nil {
 			return map[string]Row{}, text, foreign, time.Time{}
 		}

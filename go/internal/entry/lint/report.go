@@ -8,9 +8,8 @@ import (
 	"ccnavi/internal/hook/judge"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
@@ -162,13 +161,13 @@ func writeJSON(stdout io.Writer, o Options, mode config.Mode, problems []rules.P
 	}
 	listed := []any{}
 	for _, p := range problems {
-		item := pyjson.NewObject("severity", string(p.Severity), "where", p.Rule, "detail", p.Detail)
+		item := jsonobj.NewObject("severity", string(p.Severity), "where", p.Rule, "detail", p.Detail)
 		if p.Kind != "" {
 			item.Set("kind", p.Kind)
 		}
 		listed = append(listed, item)
 	}
-	payload := pyjson.NewObject(
+	payload := jsonobj.NewObject(
 		"version", jsonVersion,
 		"root", o.Root,
 		"rules", o.Conf.Rules,
@@ -187,11 +186,11 @@ func writeJSON(stdout io.Writer, o Options, mode config.Mode, problems []rules.P
 		if read.ok {
 			rendered = read.rendered
 		}
-		payload.Set("flow", pyjson.NewObject("path", o.Flow, "data", read.data, "rendered", rendered,
+		payload.Set("flow", jsonobj.NewObject("path", o.Flow, "data", read.data, "rendered", rendered,
 			"candidates", catalog.Object()))
 	}
 	// 載せる値はどれも JSON にできる型なので失敗しない。失敗すれば Write は何も書かない。
-	pyjson.Write(stdout, payload, pyjson.Options{Indent: 1})
+	jsonobj.Write(stdout, payload, jsonobj.Options{Indent: 1})
 }
 
 // saidLines は苦情の受け皿の行を warn にする。
@@ -204,7 +203,7 @@ func saidLines(text, where string) []rules.Problem {
 }
 
 // declared は書かれた切り替えの値を、判定と同じく前後の空白を落とし小文字にして読む。
-func declared(value string) string { return pyfmt.Lower(ospath.Strip(value)) }
+func declared(value string) string { return strings.ToLower(ospath.Strip(value)) }
 
 // modeIn は value が choices のどれかの名前か。
 func modeIn(value string, choices []config.Mode) bool {

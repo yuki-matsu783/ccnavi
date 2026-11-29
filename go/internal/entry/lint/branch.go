@@ -11,7 +11,7 @@ import (
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/lifecycle/branch"
@@ -71,7 +71,7 @@ func branchNameProblems(conf *config.Settings, root string, proposals, copies, c
 	var folds []string
 	spellings := map[string]map[string]bool{}
 	for _, t := range everyone {
-		key := pyfmt.Casefold(t.ID)
+		key := textutil.Casefold(t.ID)
 		if spellings[key] == nil {
 			folds = append(folds, key)
 			spellings[key] = map[string]bool{}
@@ -282,11 +282,11 @@ func unregisteredWorktrees(root string, worktrees []tree.Tree) []rules.Problem {
 	// 登録のあるツリーの名前は、大文字小文字と Unicode の正規形の違い（macOS の NFD など）を畳んで比べる。
 	known := map[string]bool{}
 	for _, w := range worktrees {
-		known[pathcase.Fold(pyfmt.NFC(w.Name))] = true
+		known[pathcase.Fold(textutil.NFC(w.Name))] = true
 	}
 	var pending []string
 	for _, n := range names {
-		if !known[pathcase.Fold(pyfmt.NFC(n))] && ospath.IsDir(ospath.Join(base, n)) && !strings.HasPrefix(n, ".") {
+		if !known[pathcase.Fold(textutil.NFC(n))] && ospath.IsDir(ospath.Join(base, n)) && !strings.HasPrefix(n, ".") {
 			pending = append(pending, n)
 		}
 	}
@@ -332,5 +332,5 @@ func registeredElsewhere(path, registry string) bool {
 		gitdir = ospath.Join(path, gitdir)
 	}
 	gitdir = pathcase.Real(gitdir)
-	return strings.Contains(strings.ReplaceAll(gitdir, `\`, "/"), "/"+pyfmt.Casefold(ospath.Slashed(tree.GitWorktrees))+"/") && !strings.HasPrefix(gitdir, registry+ospath.Sep)
+	return strings.Contains(strings.ReplaceAll(gitdir, `\`, "/"), "/"+textutil.Casefold(ospath.Slashed(tree.GitWorktrees))+"/") && !strings.HasPrefix(gitdir, registry+ospath.Sep)
 }

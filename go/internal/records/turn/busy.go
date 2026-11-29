@@ -2,8 +2,8 @@ package turn
 
 import (
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 )
 
 // RecordBusy は、メインエージェントの Stop で動かしている作業（バックグラウンドのコマンドや予約した繰り返し）が残っているかを書く。
@@ -14,7 +14,7 @@ func RecordBusy(state, session string, busy bool) {
 	}
 	file := path(state, BusyPrefix, session)
 	if busy {
-		fsio.WriteJSON(file, pyjson.NewObject("busy", true))
+		fsio.WriteJSON(file, jsonobj.NewObject("busy", true))
 		return
 	}
 	fsio.Remove(file)
@@ -35,7 +35,7 @@ func Busy(state, session string) bool {
 	if err != nil {
 		return true
 	}
-	obj, ok := data.(*pyjson.Object)
+	obj, ok := data.(*jsonobj.Object)
 	if !ok {
 		return true
 	}

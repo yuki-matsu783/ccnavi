@@ -53,10 +53,10 @@ func TestStopReviewProblems(t *testing.T) {
 		{name: "印と hook が揃う", agent: true, settings: hooks(ours, allow)},
 		{name: "hook だけで印が無い", settings: hooks(ours, allow), want: []string{"計画が作られず"}},
 		{name: "hook の重複", agent: true, settings: hooks(ours+","+ours, allow), want: []string{"2 件"}},
-		{name: "ユーザ自身の agent 型 hook は数えない", settings: hooks(`{"type": "agent", "prompt": "user own"}`, allow)},
+		{name: "ユーザ自身の agent 型 hook は数えない", settings: hooks(`{"type":"agent","prompt":"user own"}`, allow)},
 		{name: "settings.json の env の印も登録に数える",
 			settings: `{"env": {"CCNAVI_STOP_REVIEW_AGENT": "1"}, "permissions": {"allow": ` + allow + `}, "hooks": {"Stop": [{"hooks": [` + ours + `]}]}}`},
-		{name: "command 型の hook は数えない", agent: true, settings: hooks(`{"type": "command", "command": "x"}`, allow), want: []string{"見つからない"}},
+		{name: "command 型の hook は数えない", agent: true, settings: hooks(`{"type":"command","command":"x"}`, allow), want: []string{"見つからない"}},
 		{name: "判定役の Bash の権限が無い", agent: true, settings: hooks(ours, "[]"), want: []string{"permissions.allow"}},
 		{name: "判定役の Bash の権限が片方だけ", agent: true, settings: hooks(ours, `["`+stopreview.JudgeAllowRules()[0]+`"]`), want: []string{"permissions.allow"}},
 	}
@@ -81,8 +81,8 @@ func TestStopReviewProblems(t *testing.T) {
 
 // 壊れた形の設定でも診断は落ちない。
 func TestStopReviewMalformedSettings(t *testing.T) {
-	for _, data := range []string{`{"hooks": "x"}`, `{"hooks": {"Stop": ["x"]}}`, `{"hooks": [1]}`,
-		`{"hooks": {"Stop": [{"hooks": "abc"}]}}`, `{"env": "x"}`, `[1]`, `{`} {
+	for _, data := range []string{`{"hooks":"x"}`, `{"hooks":{"Stop":["x"]}}`, `{"hooks":[1]}`,
+		`{"hooks":{"Stop":[{"hooks":"abc"}]}}`, `{"env":"x"}`, `[1]`, `{`} {
 		root := testkit.TempRoot(t)
 		testkit.Put(t, filepath.Join(root, ".claude", "settings.json"), data)
 		stopReviewProblems(root, &config.Settings{StopReviewAgent: true})

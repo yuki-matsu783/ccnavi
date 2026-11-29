@@ -75,7 +75,7 @@ func workspace(t *testing.T) string {
 		strings.ReplaceAll(threads, `"last_id"`, `"resolved": true, "last_id"`)+`, "reviews": []}`)
 	testkit.Put(t, filepath.Join(logs, "changes.json"), `{"host": "github", `+mr+`, "threads": [], `+
 		`"reviews": [{"state": "CHANGES_REQUESTED", "url": "r/1", "submitted_at": "2026-01-05T02:00:00Z", "author": "rev"}]}`)
-	testkit.Put(t, filepath.Join(logs, "undrafted.json"), `{"host": "github", "mr": {"number": 7, "url": "https://h/pr/7", "draft": false}, "threads": [], "reviews": []}`)
+	testkit.Put(t, filepath.Join(logs, "undrafted.json"), `{"host":"github","mr":{"number":7,"url":"https://h/pr/7","draft":false},"threads":[],"reviews":[]}`)
 	return root
 }
 

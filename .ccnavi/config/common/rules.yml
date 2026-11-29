@@ -70,7 +70,7 @@ deny:
   # find の -delete と -fprintf は消すことも書くこともできるので止める。
   - id: find-writes
     match: Bash
-    regex: '(^|\x00)(?:[^\s\x00\\/]*+[\\/])*+find(\.exe)?\s[^\x00]*\s-(delete|fprintf|fls|fprint)\b'
+    regex: '(^|\x00)(?:[^\s\x00\\/]*[\\/])*find(\.exe)?\s[^\x00]*\s-(delete|fprintf|fls|fprint)\b'
     message: >-
       探すだけなら Glob ツールを使うか、-delete を外した find にしてください。
 
@@ -95,7 +95,7 @@ deny:
   # Developer 止まりにすること（.ccnavi/docs/ticket-flow.md）。
   - id: no-direct-merge
     match: Bash
-    regex: '(^|\x00)(?:[^\s\x00\\/]*+[\\/])*+(glab|gh)(\.exe)?\s[^\x00]*(\b(mr|pr)\s+(?:(?:-R|--repo)\s+\S+\s+)?(merge|approve)\b|\bpr\s+review\s[^\x00]*(--approve\b|\s-a\b)|\bapi\s[^\x00]*/(merge|approve|merge_when_pipeline_succeeds)([^\w/-]|$))'
+    regex: '(^|\x00)(?:[^\s\x00\\/]*[\\/])*(glab|gh)(\.exe)?\s[^\x00]*(\b(mr|pr)\s+(?:(?:-R|--repo)\s+\S+\s+)?(merge|approve)\b|\bpr\s+review\s[^\x00]*(--approve\b|\s-a\b)|\bapi\s[^\x00]*/(merge|approve|merge_when_pipeline_succeeds)([^\w/-]|$))'
     message: >-
       MR / PR のマージと承認は、ユーザが行う操作です。トークンで直接行わないでください。
       レビューを頼む手順（ccnavi-review.sh の review-request）を通し、ユーザの承認とマージを待ってください。
@@ -130,7 +130,7 @@ ask:
   # 調査で一度きりなら WebFetch ツール、何度も叩くなら .ccnavi/scripts/ の sh。
   - id: prefer-webfetch
     match: Bash
-    regex: '(^|\x00)(?:[^\s\x00\\/]*+[\\/])*+(curl|wget)(\.exe)?\s'
+    regex: '(^|\x00)(?:[^\s\x00\\/]*[\\/])*(curl|wget)(\.exe)?\s'
     additionalContext: >-
       外から取ってくるコマンドです。調査で一度きりなら WebFetch ツールを、
       何度も叩くなら {root}/.ccnavi/scripts/ の sh に固めてから実行してください。

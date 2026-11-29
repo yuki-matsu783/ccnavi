@@ -16,7 +16,7 @@ import (
 
 	"ccnavi/internal/harness/base"
 	"ccnavi/internal/harness/ticketkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 var updateBoardFixtures = flag.Bool("update-board-fixtures", false, "VS Code 拡張のフィクスチャを、実行ファイルの出力で書き直す")
@@ -90,11 +90,11 @@ func maskDigests(t testing.TB, v any) any {
 // 値に対して、走らせた場所は <root>、時刻（generated_at）は <time>、ダイジェスト（digest・expected・current）は <digest> に置き換える。
 // テキストではなく値を置き換えるので、JSON のエスケープ（\n・\"・\\）は壊れない。
 func portableJSON(stdout, root string) (string, error) {
-	decoded, err := pyjson.Loads(stdout)
+	decoded, err := jsonobj.Loads(stdout)
 	if err != nil {
 		return "", err
 	}
-	text, err := pyjson.Dumps(portableValue(decoded, root), pyjson.Options{RawUnicode: true, Indent: 1})
+	text, err := jsonobj.Dumps(portableValue(decoded, root), jsonobj.Options{Indent: 1})
 	if err != nil {
 		return "", err
 	}
@@ -103,7 +103,7 @@ func portableJSON(stdout, root string) (string, error) {
 
 func portableValue(v any, root string) any {
 	switch x := v.(type) {
-	case *pyjson.Object:
+	case *jsonobj.Object:
 		for _, k := range x.Keys() {
 			e := x.Value(k)
 			if s, ok := e.(string); ok {

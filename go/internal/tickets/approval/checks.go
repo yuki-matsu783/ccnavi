@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -137,7 +137,7 @@ func BranchProblems(t *ticket.Ticket, others []*ticket.Ticket) []rules.Problem {
 	var clash []string
 	for _, o := range others {
 		if o.ID != t.ID && homeOf(o.ID, o.Parent) != t.ID && o.Project == t.Project &&
-			pyfmt.Casefold(o.ID) == pyfmt.Casefold(t.ID) && !seen[o.ID] {
+			textutil.Casefold(o.ID) == textutil.Casefold(t.ID) && !seen[o.ID] {
 			seen[o.ID] = true
 			clash = append(clash, o.ID)
 		}

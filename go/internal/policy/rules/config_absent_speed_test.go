@@ -3,18 +3,18 @@ package rules
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/yaml"
 )
 
-// 共通ルールの regex（組み合わせ条件と except の中も）は、長い入力ですぐ返る。判定の期限はルールの合間でしか見ないので、1 本の照合が後戻りで長引くと、hook の
-// timeout に達して呼び出しが止められずに通る。
+// 共通ルールの regex（組み合わせ条件と except の中も）は、長い入力ですぐ返る。判定の期限はルールの合間でしか見ないので、1 本の照合が長引くと、hook の
+// timeout に達して呼び出しが止められずに通る。RE2 の照合は入力の長さに比例して終わるが、定数は大きいので、上限は余裕を持たせる。
 func TestCommonRegexesReturnQuickly(t *testing.T) {
-	const limit = 100 * time.Millisecond
+	const limit = 500 * time.Millisecond
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", ".ccnavi", "config", "common", "rules.yml"))
 	if err != nil {
 		t.Fatal(err)
@@ -63,14 +63,14 @@ func TestCommonRegexesReturnQuickly(t *testing.T) {
 	}
 	for id, expressions := range byRule {
 		for _, expression := range expressions {
-			regex, err := pyre.Compile(expression, pyre.IgnoreCase)
+			regex, err := regexp.Compile("(?i)" + expression)
 			if err != nil {
 				t.Errorf("%s: %v", id, err)
 				continue
 			}
 			for _, text := range slow {
 				start := time.Now()
-				regex.Search(text)
+				regex.MatchString(text)
 				if took := time.Since(start); took > limit {
 					t.Errorf("%s: %q… に %v", id, text[:16], took)
 				}

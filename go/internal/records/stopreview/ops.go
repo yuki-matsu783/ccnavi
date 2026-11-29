@@ -2,16 +2,18 @@ package stopreview
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 // approval-request の操作実績。実行前（PreToolUse）に呼び出しを登録する（Register）。
@@ -90,13 +92,13 @@ func runs(before []string) bool {
 		// これ以外の語が先にあれば、スクリプトは引数の中に出ているだけで実行されない。
 		switch {
 		case slices.Contains(shells, name), slices.Contains(wrappers, name), strings.HasPrefix(word, "-"),
-			pyfmt.IsDigit(strings.TrimLeft(word, "-")):
+			textutil.IsASCIIDigits(strings.TrimLeft(word, "-")):
 			continue
 		}
 		if head, _, ok := strings.Cut(word, "="); ok && !strings.Contains(head, "/") {
 			continue
 		}
-		if pyfmt.IsDigit(strings.Replace(word, ".", "", 1)) {
+		if textutil.IsASCIIDigits(strings.Replace(word, ".", "", 1)) {
 			continue
 		}
 		return false
@@ -151,7 +153,7 @@ func opPath(state, toolUseID, ident string) string {
 // StartTurn は通知でない発言のとき、ターンの開始時刻を書く。
 func StartTurn(state, session string, now time.Time) {
 	if state != "" && session != "" {
-		fsio.WriteJSON(sessionFile(state, TurnStartPrefix, session), pyjson.NewObject("t", fsio.UnixSeconds(now)))
+		fsio.WriteJSON(sessionFile(state, TurnStartPrefix, session), jsonobj.NewObject("t", fsio.UnixSeconds(now)))
 	}
 }
 
@@ -168,18 +170,18 @@ func Register(state, session, toolUseID, ident string, now time.Time) {
 	if state == "" || session == "" || toolUseID == "" || ident == "" {
 		return
 	}
-	fsio.WriteJSON(prePath(state, toolUseID, ident), pyjson.NewObject(
+	fsio.WriteJSON(prePath(state, toolUseID, ident), jsonobj.NewObject(
 		"tool_use_id", toolUseID, "session", session, "ident", ident, "t0", fsio.UnixSeconds(now), "bound", ""))
 }
 
 // readResult は結果ファイル（key=value の行）を読む。読めない・経路が分からない・識別子が無ければ nil。
-func readResult(path string) *pyjson.Object {
+func readResult(path string) *jsonobj.Object {
 	text, ok := fsio.ReadText(path, fsio.Replace)
 	if !ok {
 		return nil
 	}
 	// 行は `key=値`。`file=<sha> <パス>` は何行あってもよく、files に並べる。ほかのキーは後勝ち。
-	result := pyjson.NewObject("files", nil)
+	result := jsonobj.NewObject("files", nil)
 	files := []any{}
 	for _, line := range ospath.Splitlines(text) {
 		key, value, ok := strings.Cut(line, "=")
@@ -188,7 +190,7 @@ func readResult(path string) *pyjson.Object {
 		}
 		if key == "file" {
 			if sha, name, _ := strings.Cut(value, " "); sha != "" && name != "" {
-				files = append(files, pyjson.NewObject("sha", sha, "path", name))
+				files = append(files, jsonobj.NewObject("sha", sha, "path", name))
 			}
 			continue
 		}
@@ -202,7 +204,7 @@ func readResult(path string) *pyjson.Object {
 	for _, key := range []string{"started", "ended", "rc"} {
 		value := 0.0
 		if text, ok := result.Value(key).(string); ok {
-			if parsed, err := pyfmt.ParseFloat(text); err == nil {
+			if parsed, err := strconv.ParseFloat(text, 64); err == nil {
 				value = parsed
 			}
 		}
@@ -212,9 +214,9 @@ func readResult(path string) *pyjson.Object {
 	return result
 }
 
-func results(state string) []*pyjson.Object {
+func results(state string) []*jsonobj.Object {
 	dir := ospath.Join(state, ResultDir)
-	var out []*pyjson.Object
+	var out []*jsonobj.Object
 	for _, name := range names(dir) {
 		if strings.HasSuffix(name, resultSuffix) {
 			if r := readResult(ospath.Join(dir, name)); r != nil {
@@ -256,15 +258,15 @@ func Bind(state, toolUseID string, now time.Time) (Op, bool) {
 
 // bindOne は 1 件の登録に結果ファイルを結ぶ。識別子が合い、開始が登録の時刻より後で、終了が今より前
 // （どちらも slack を許す）、まだどの呼び出しにも結ばれていないもののうち、終了の最も新しいもの。
-func bindOne(state string, pre *pyjson.Object, now time.Time) (Op, bool) {
-	if pyfmt.Truthy(pre.Value("bound")) {
+func bindOne(state string, pre *jsonobj.Object, now time.Time) (Op, bool) {
+	if untyped.Present(pre.Value("bound")) {
 		return Op{}, false
 	}
 	// 範囲 [登録の時刻 - slack, 今 + slack] に収まる結果だけを候補にする。
 	// 同じ識別子の結果が複数あっても、別の呼び出しに結んだものは使わない。
 	taken := boundFiles(state)
 	lower, upper := moment(pre.Value("t0"), epoch).Add(-slack), now.Add(slack)
-	var best *pyjson.Object
+	var best *jsonobj.Object
 	for _, r := range results(state) {
 		if r.Value("id") != pre.Value("ident") || taken[r.String("file")] ||
 			moment(r.Value("started"), epoch).Before(lower) || moment(r.Value("ended"), epoch).After(upper) {
@@ -295,7 +297,7 @@ func Rebind(state, session string, now time.Time) {
 		}
 		path := ospath.Join(state, name)
 		pre := readObject(path)
-		if pre.Len() == 0 || pre.Value("session") != session || pyfmt.Truthy(pre.Value("bound")) {
+		if pre.Len() == 0 || pre.Value("session") != session || untyped.Present(pre.Value("bound")) {
 			continue
 		}
 		if _, ok := bindOne(state, pre, now); ok {
@@ -308,7 +310,7 @@ func Rebind(state, session string, now time.Time) {
 	}
 }
 
-func parseOp(obj *pyjson.Object) Op {
+func parseOp(obj *jsonobj.Object) Op {
 	return Op{
 		Ident:     obj.String("ident"),
 		Route:     Route(obj.String("route")),
@@ -324,8 +326,8 @@ func parseFiles(v any) []File {
 	items, _ := v.([]any)
 	var out []File
 	for _, item := range items {
-		if x, ok := item.(*pyjson.Object); ok {
-			out = append(out, File{sha: x.String("sha"), Path: pyfmt.Str(orEmpty(x.Value("path")))})
+		if x, ok := item.(*jsonobj.Object); ok {
+			out = append(out, File{sha: x.String("sha"), Path: untyped.Text(orEmpty(x.Value("path")))})
 		}
 	}
 	return out
@@ -342,9 +344,9 @@ func filesList(files []File) []any {
 	out := make([]any, 0, len(files))
 	for _, f := range files {
 		if f.sha != "" {
-			out = append(out, pyjson.NewObject("sha", f.sha, "path", f.Path))
+			out = append(out, jsonobj.NewObject("sha", f.sha, "path", f.Path))
 		} else {
-			out = append(out, pyjson.NewObject("path", f.Path))
+			out = append(out, jsonobj.NewObject("path", f.Path))
 		}
 	}
 	return out
@@ -442,7 +444,7 @@ func writePath(state, session, ident string) string {
 // NoteWritten は提案を todo/ へ書いたことを、書いた時刻つきで残す。
 func NoteWritten(state, session, ident, path string, now time.Time) {
 	if state != "" && session != "" && ident != "" {
-		fsio.WriteJSON(writePath(state, session, ident), pyjson.NewObject(
+		fsio.WriteJSON(writePath(state, session, ident), jsonobj.NewObject(
 			"session", session, "ident", ident, "path", path, "t", fsio.UnixSeconds(now)))
 	}
 }
@@ -523,7 +525,7 @@ func NoteRefs(state, session string, labels []string, now time.Time) {
 	prior, _ := row.Value("refs").([]any)
 	var kept []any
 	for _, r := range prior {
-		obj, _ := r.(*pyjson.Object)
+		obj, _ := r.(*jsonobj.Object)
 		if label, ok := obj.Value("label").(string); ok && slices.Contains(labels, label) {
 			continue
 		}
@@ -531,9 +533,9 @@ func NoteRefs(state, session string, labels []string, now time.Time) {
 	}
 	kept = kept[max(len(kept)-refsKept, 0):]
 	for _, label := range labels {
-		kept = append(kept, pyjson.NewObject("label", label, "t", fsio.UnixSeconds(now)))
+		kept = append(kept, jsonobj.NewObject("label", label, "t", fsio.UnixSeconds(now)))
 	}
-	fsio.WriteJSON(path, pyjson.NewObject("refs", kept))
+	fsio.WriteJSON(path, jsonobj.NewObject("refs", kept))
 }
 
 // SessionRefs はこのセッションで指定された issue・MR のラベル（古い順）。
@@ -544,9 +546,9 @@ func SessionRefs(state, session string) []string {
 	refs, _ := readObject(sessionFile(state, RefsPrefix, session)).Value("refs").([]any)
 	var out []string
 	for _, r := range refs {
-		obj, _ := r.(*pyjson.Object)
-		if label := obj.Value("label"); pyfmt.Truthy(label) {
-			out = append(out, pyfmt.Str(label))
+		obj, _ := r.(*jsonobj.Object)
+		if label := obj.Value("label"); untyped.Present(label) {
+			out = append(out, untyped.Text(label))
 		}
 	}
 	return out

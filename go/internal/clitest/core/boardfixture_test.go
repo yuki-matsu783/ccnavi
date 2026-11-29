@@ -11,7 +11,7 @@ import (
 
 	"ccnavi/internal/harness/base"
 	"ccnavi/internal/harness/ticketkit"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // VS Code 拡張（ccnavi-board）のフィクスチャと、実行ファイルの JSON の形（キーの集合）が同じことを見る道具。
@@ -30,11 +30,11 @@ func checkBoardFixture(t *testing.T, name, stdout, root string, paths ...string)
 	t.Helper()
 	path := filepath.Join(boardFixturesDir(), name)
 	if *updateBoardFixtures {
-		decoded, err := pyjson.Loads(stdout)
+		decoded, err := jsonobj.Loads(stdout)
 		if err != nil {
 			t.Fatal(err)
 		}
-		text, err := pyjson.Dumps(decoded, pyjson.Options{RawUnicode: true, Indent: 1})
+		text, err := jsonobj.Dumps(decoded, jsonobj.Options{Indent: 1})
 		if err != nil {
 			t.Fatal(err)
 		}

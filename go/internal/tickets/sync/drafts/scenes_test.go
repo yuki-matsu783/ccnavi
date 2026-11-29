@@ -8,7 +8,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/proposal/templates"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -35,7 +35,7 @@ func sceneRoot(t *testing.T) (string, *config.Settings) {
 // plain は dumped と同じ形で、日本語をそのまま書く（見本を読んで確かめやすい）。
 func plain(t *testing.T, v any, root string) string {
 	t.Helper()
-	text, err := pyjson.Dumps(v, pyjson.Options{Indent: 1, RawUnicode: true})
+	text, err := jsonobj.Dumps(v, jsonobj.Options{Indent: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestScenesMatchGolden(t *testing.T) {
 	for _, d := range found.Drafts {
 		rows = append(rows, DraftJSON(d, scanned))
 	}
-	add("同じ下書きが 2 つのツリーにある", root, plain(t, pyjson.NewObject("drafts", rows), root))
+	add("同じ下書きが 2 つのツリーにある", root, plain(t, jsonobj.NewObject("drafts", rows), root))
 
 	golden.Check(t, "drafts-scenes", got)
 }

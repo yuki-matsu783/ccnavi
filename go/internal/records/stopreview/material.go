@@ -10,9 +10,10 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -142,11 +143,11 @@ func TurnMaterial(transcript string) (Material, error) {
 		return Material{}, err
 	}
 	// 1. 行を読む。compact の境目より前は要約なので捨てる。サイドチェーン・メタ行・要約行も使わない。
-	var rows []*pyjson.Object
+	var rows []*jsonobj.Object
 	compacted := false
 	for _, line := range strings.Split(text, "\n") {
-		value, err := pyjson.Loads(line)
-		row, ok := value.(*pyjson.Object)
+		value, err := jsonobj.Loads(line)
+		row, ok := value.(*jsonobj.Object)
 		if err != nil || !ok {
 			continue
 		}
@@ -154,7 +155,7 @@ func TurnMaterial(transcript string) (Material, error) {
 			rows, compacted = nil, true
 			continue
 		}
-		if pyfmt.Truthy(row.Value("isCompactSummary")) || pyfmt.Truthy(row.Value("isSidechain")) || pyfmt.Truthy(row.Value("isMeta")) {
+		if untyped.Present(row.Value("isCompactSummary")) || untyped.Present(row.Value("isSidechain")) || untyped.Present(row.Value("isMeta")) {
 			continue
 		}
 		rows = append(rows, row)
@@ -221,15 +222,15 @@ func TurnMaterial(transcript string) (Material, error) {
 }
 
 // textOf はユーザ・アシスタントの行の本文。ツールの結果だけの行は false。
-func textOf(row *pyjson.Object) (string, bool) {
-	message, _ := row.Value("message").(*pyjson.Object)
+func textOf(row *jsonobj.Object) (string, bool) {
+	message, _ := row.Value("message").(*jsonobj.Object)
 	switch content := message.Value("content").(type) {
 	case string:
 		return content, true
 	case []any:
 		var parts []string
 		for _, block := range content {
-			b, ok := block.(*pyjson.Object)
+			b, ok := block.(*jsonobj.Object)
 			if !ok || b.Value("type") != "text" {
 				continue
 			}
@@ -273,7 +274,7 @@ var codeBlock = regexp.MustCompile("(?s)```.*?```")
 func matchReference(text string) (int, int, bool) {
 	prev := rune(-1)
 	for i, r := range text {
-		if (r == '#' || r == '!') && (prev < 0 || !(pyfmt.IsWord(prev) || prev == '/')) {
+		if (r == '#' || r == '!') && (prev < 0 || !(textutil.IsWord(prev) || prev == '/')) {
 			j, count := i+1, 0
 			for j < len(text) {
 				d, size := utf8.DecodeRuneInString(text[j:])
@@ -284,7 +285,7 @@ func matchReference(text string) (int, int, bool) {
 				count++
 			}
 			next, _ := utf8.DecodeRuneInString(text[j:])
-			if count >= 1 && count <= 6 && (j == len(text) || !pyfmt.IsWord(next)) {
+			if count >= 1 && count <= 6 && (j == len(text) || !textutil.IsWord(next)) {
 				return i, j, true
 			}
 		}
@@ -340,7 +341,7 @@ func defang(text string) string {
 	last := 0
 	for _, m := range delimiter.FindAllStringSubmatchIndex(text, -1) {
 		next, _ := utf8.DecodeRuneInString(text[m[1]:])
-		if m[1] < len(text) && pyfmt.IsWord(next) {
+		if m[1] < len(text) && textutil.IsWord(next) {
 			continue // 語境界 \b が成り立たない（語が続く）
 		}
 		b.WriteString(text[last:m[0]])
@@ -355,7 +356,7 @@ func defang(text string) string {
 func attr(value string) string {
 	runes := []rune(value)
 	for i, r := range runes {
-		if !pyfmt.IsWord(r) && !strings.ContainsRune(".:/@+-", r) {
+		if !textutil.IsWord(r) && !strings.ContainsRune(".:/@+-", r) {
 			runes[i] = '_'
 		}
 	}

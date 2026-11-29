@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"ccnavi/internal/infra/argparse"
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/tickets/model/place"
 	"ccnavi/internal/tickets/model/useronly"
@@ -15,25 +15,24 @@ import (
 	"ccnavi/internal/tickets/sync/handoff"
 )
 
-// writeJSON は答えの JSON を 1 つ書く。asciiOnly が真なら ensure_ascii=True にし、
-// indent は indent=N に合わせる（0 なら 1 行）。
-func writeJSON(stdout io.Writer, v any, asciiOnly bool, indent int) error {
-	return pyjson.Write(stdout, v, pyjson.Options{RawUnicode: !asciiOnly, Indent: indent})
+// writeJSON は答えの JSON を 1 つ書く。indent が 0 なら 1 行。
+func writeJSON(stdout io.Writer, v any, indent int) error {
+	return jsonobj.Write(stdout, v, jsonobj.Options{Indent: indent})
 }
 
 // writeAnswer は拡張が読む答え（ensure_ascii=True・indent=1）を書く。
-func writeAnswer(stdout io.Writer, v any) { writeJSON(stdout, v, true, 1) }
+func writeAnswer(stdout io.Writer, v any) { writeJSON(stdout, v, 1) }
 
 // sidewaysOptions は `--handoff`・`--mirror` と一緒に読むオプション（dest）。ほかが既定でなければ断る。先頭の 4 つは
 // ラッパーが付けるもの、`mode` から後ろは設定に重ねる切り替え。
 var sidewaysOptions = map[string]bool{
 	"root": true, "cwd": true, "record_writes": true, "record_tree": true, "record_commit": true, "record_merge": true, "mode": true, "restore_if_deny": true,
 	"guard_core_files": true, "guard_ticket_approval": true, "ticket_control": true, "command": true, "yes": true,
-	"expect": true, "via": true, "json": true,
+	"expect": true, "via": true, "json": true, "preview": true,
 }
 
 // sidewaysProblem は、`--handoff`（own）・`--mirror` と同時に渡せないオプションのうち最初のもの。
-func sidewaysProblem(parser *argparse.Parser, a opts, own, verb string) string {
+func sidewaysProblem(parser *argReader, a opts, own, verb string) string {
 	for _, action := range parser.Actions() {
 		if action.Dest == own || sidewaysOptions[action.Dest] || len(action.OptionStrings) == 0 {
 			continue
@@ -70,7 +69,7 @@ func sidewaysRoute(in *input, conf *config.Settings, stderr io.Writer, a opts, o
 // failAnswer は失敗の答えを書く。`--json` なら標準出力に JSON を、でなければ標準エラーに 1 行を書く。
 func failAnswer(stdout, stderr io.Writer, asJSON bool, version int, text string) int {
 	if asJSON {
-		writeAnswer(stdout, pyjson.NewObject("version", version, "ok", false, "error", text))
+		writeAnswer(stdout, jsonobj.NewObject("version", version, "ok", false, "error", text))
 	} else {
 		fmt.Fprintf(stderr, "ccnavi: %s\n", text)
 	}
@@ -78,7 +77,7 @@ func failAnswer(stdout, stderr io.Writer, asJSON bool, version int, text string)
 }
 
 // handoffUsage は `--handoff` の組み合わせの誤り。
-func handoffUsage(parser *argparse.Parser, a opts) string {
+func handoffUsage(parser *argReader, a opts) string {
 	if refused := sidewaysProblem(parser, a, "handoff", "user handoff"); refused != "" {
 		return refused
 	}
@@ -93,13 +92,17 @@ func handoffUsage(parser *argparse.Parser, a opts) string {
 		return "--via に渡せるのは board だけです"
 	case route != "" && (yes == "" || a.IsNone("expect") || !a.Truthy("json")):
 		return "--via board は --yes --expect <ハッシュ> --json と一緒に指定してください"
+	case a.Truthy("preview") && yes != "":
+		return "--preview と --yes は同時に指定できません"
+	case a.Truthy("json") && yes == "" && !a.Truthy("preview"):
+		return "--json は --preview か --yes と一緒に指定してください"
 	}
 	return ""
 }
 
 // runHandoff は `ccnavi user handoff` を処理する。保護対象の下書き（wip/handoff/）を、見るだけか、
 // `--yes` で元の場所へ取り込む。見るだけの形も含めてユーザ専用で、hook が止める。
-func runHandoff(in *input, stdout, stderr io.Writer, parser *argparse.Parser, conf *config.Settings, root string, a opts) int {
+func runHandoff(in *input, stdout, stderr io.Writer, parser *argReader, conf *config.Settings, root string, a opts) int {
 	asJSON := a.Truthy("json")
 	if refused := handoffUsage(parser, a); refused != "" {
 		return failAnswer(stdout, stderr, asJSON, handoff.JSONVersion, refused)
@@ -129,12 +132,36 @@ func runHandoff(in *input, stdout, stderr io.Writer, parser *argparse.Parser, co
 		writeAnswer(stdout, plan.JSON())
 		return config.ExitOK
 	}
-	handoffPlan(stdout, plan, wanted(a) != nil, root)
+	preview := a.Truthy("preview")
+	if !preview && !fromTerminal(in, conf, stderr, useronly.OpHandoff) {
+		return config.ExitError
+	}
+	handoffPlan(stdout, plan, wanted(a) != nil, root, preview)
+	if preview {
+		return config.ExitOK
+	}
+	// ターミナル。計画を見せて y/N を聞き、y のときだけ、見せた計画のハッシュで取り込む。
+	if len(plan.Selected()) == 0 || !plan.OK() {
+		return config.ExitError
+	}
+	fmt.Fprint(stdout, "この内容で取り込む場合は y、やめる場合はそれ以外: ")
+	if !fsio.ReadYes(in.buf) {
+		fmt.Fprintln(stderr, "ccnavi: 取り込まなかった")
+		return config.ExitError
+	}
+	via.SetRoute(via.Terminal)
+	done := handoff.Apply(handoff.Prepare(conf, root, wanted(a)), plan.Expect(), false)
+	if !done.OK {
+		fmt.Fprintf(stderr, "ccnavi: %s\n", done.Error)
+		return config.ExitError
+	}
+	handoffApplied(stdout, done)
 	return config.ExitOK
 }
 
-// handoffPlan は取り込みの計画を人が読む形で書く。何も反映せず、取り込めるときだけ次に打つコマンドを添える。
-func handoffPlan(w io.Writer, plan *handoff.Plan, named bool, root string) {
+// handoffPlan は取り込みの計画を人が読む形で書く。何も反映しない。preview のときだけ、取り込めるなら次に打つコマンドを添える
+// （ターミナルの y/N の前は、コマンドを添えない）。
+func handoffPlan(w io.Writer, plan *handoff.Plan, named bool, root string, preview bool) {
 	fmt.Fprintf(w, "ccnavi: 保護対象の下書き（%s の %s/）\n", plan.Tree, place.Handoff)
 	if len(plan.Entries) == 0 {
 		fmt.Fprintln(w, "  取り込める下書きはありません。")
@@ -172,6 +199,15 @@ func handoffPlan(w io.Writer, plan *handoff.Plan, named bool, root string) {
 	}
 	if !plan.OK() {
 		fmt.Fprintln(w, "選んだ対象に error があるため、取り込めません。直すか、パスを選び直してください。何も反映していません。")
+		return
+	}
+	if !preview {
+		for _, e := range chosen {
+			if !e.Board() {
+				fmt.Fprintln(w, "  （defense の種類か、防御の記述を動かす rules.yml を含むため、チケット管理画面からは取り込めません）")
+				break
+			}
+		}
 		return
 	}
 	// 取り込むコマンドの案内。パスを名指しで選んだときだけ、そのパスを引数に付ける。

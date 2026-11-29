@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/phases"
@@ -83,7 +83,7 @@ func readCopy(t *ticket.Ticket) (*phases.Types, string) {
 	types, problems := phases.ReadCopy(t.PhasesRaw)
 	for _, p := range problems {
 		if p.Severity == rules.Error {
-			return nil, "unread " + pyfmt.Repr(t.PhasesRaw)
+			return nil, "unread " + untyped.Show(t.PhasesRaw)
 		}
 	}
 	return types, ""

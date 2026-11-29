@@ -53,9 +53,14 @@ keywords: [ユーザ専用, user, 入口, 表, useronly, ccnavi-user, hook, 読�
 
 見るだけの形のうち、`user` に入れずそのまま通すのは次の 3 つ: `--agree --preview [--verify] [--json]`、`--prune --preview`、
 `--reviewed N --accept-unresolved --preview`（`ccnavi-review.sh decide <N> --preview` が内部で呼ぶ）。
-`user handoff` と `user mirror` は見るだけの形（`--yes` なし）も `user` の入口の中に置き、外では断る（見るだけの形を通す `unlessPreview` を持たない）。
+`user handoff` と `user mirror` の見るだけの形（`--preview`）も `user` の入口の中で扱い、入口の外では断る（見るだけの形を通す `unlessPreview` は持たない）。
+`user handoff`・`user mirror` を `--yes` も `--preview` も付けずに打つと、ターミナルで計画を見せて y/N を聞き、y のときだけ、見せた計画の値で書く。
+`--yes --expect <値>` は y/N を省く形（ボードの経路。ターミナルでも、見せた値を渡せば使える）。`--preview` と `--yes` は同時に渡せず、`--json` は `--preview` か `--yes` と一緒に渡す。
+`user prune` も、ターミナルで動かすものを見せて y/N を聞く（`--preview` は見るだけ）。
 
-ユーザが打つ入口は sh にそろえる。ユーザ専用の sh は `ccnavi-user-<操作>.sh` に分かれる。
+引数なしの `ccnavi user` は、入口の一覧（名前・1 行の説明・打つ例。`useronly.Listing`）を出して終わる。何も動かさない。
+ユーザが打つ入口は sh にそろえる。ユーザ専用の sh は `ccnavi-user-<操作>.sh` に分かれ、確認（y/N）・`--yes`・`--preview`・usage・終了コード・一部だけ通ったときの出力は
+[ユーザ専用 sh の作法](../../../.agents/docs/script-output.md)でそろえる。
 
 | 操作 | sh | 実行ファイルの操作 |
 |---|---|---|
@@ -76,7 +81,7 @@ keywords: [ユーザ専用, user, 入口, 表, useronly, ccnavi-user, hook, 読�
 
 `user <操作>` は、どこから呼ばれたかを示す印 `--entry <値>` を `user` の前に付けて呼ぶ。値は `sh`（`ccnavi-user-*.sh`）と
 `board`（拡張のチケット管理画面の子プロセス）の 2 つ。印は `wrapperOptions` に入っていて、読み替え（`Rewrite`）と hook の正規表現は
-読み飛ばす。実行ファイルは `useronly.TakeEntry` で argv から外し、argparse の結果（`args`）には入れない。値が 2 つのどちらでもない、
+読み飛ばす。実行ファイルは `useronly.TakeEntry` で argv から外し、引数の読みの結果（`args`）には入れない。値が 2 つのどちらでもない、
 2 度ある、`user` の入口でない形は `useronly.EntryError` で断る（終了コード 2）。
 
 印が無い `user <操作>` は、設定を読んでガードを解いた直後に、見るだけの形も含めて断る（`useronly.DirectRefusal`。終了コード 2）。
@@ -93,11 +98,11 @@ hook が止める。
 値を取る操作（`reviewed`）で値が無い、または知らない操作のときは `useronly.EntryError` で、使い方を標準エラーに出して終了コード 2 で終わる。
 `user` で始まらない引数はそのまま通る。
 
-「`user` の入口から来た」という事実は argparse の結果（`args`）に入れず、`Rewrite` が返す操作を別の変数（`entry`）で持つ。
+「`user` の入口から来た」という事実は 引数の読みの結果（`args`）に入れず、`Rewrite` が返す操作を別の変数（`entry`）で持つ。
 オプションで偽装できないようにするため、`args` には何も足さない。
 
-argparse が読んだ後、`entry` が空（`user` の外）で、`useronly.Refused` が空でなければ、何も動かさず標準エラーに断りを書いて終了コード 2 で終わる。
-`Refused` は `flags` の `gated` の行を、argparse の結果で見る（argv の文字列を探さない）。`--yes` は、どの操作にも付くので最後に見る。
+引数を読んだ後、`entry` が空（`user` の外）で、`useronly.Refused` が空でなければ、何も動かさず標準エラーに断りを書いて終了コード 2 で終わる。
+`Refused` は `flags` の `gated` の行を、引数の読みの結果で見る（argv の文字列を探さない）。`--yes` は、どの操作にも付くので最後に見る。
 `unlessPreview` の条件にヒットする形（`--agree --preview`、`--prune --preview`、`--reviewed … --preview`）は断らない。`--handoff` と `--mirror` は `--yes` の有無によらず断る。
 断りの文は、対応する sh（`ccnavi-user-agree.sh` など。`Verb.Script`）と、見るだけの形があればそれを案内する。
 
@@ -123,7 +128,7 @@ hook は擬似ターミナルを作る実行役（`script`・`tmux`・`screen`�
 
 #### ターミナル要求の位置づけ
 
-実行ファイルは、`ccnavi-user-agree.sh`・`ccnavi-user-decide.sh`・`ccnavi-user-close-early.sh`・`ccnavi-user-prune.sh` と、書くとき（`--yes`）の `ccnavi-user-handoff.sh` と `ccnavi-user-mirror.sh` で、標準入力がターミナルのときだけ動く。
+実行ファイルは、`ccnavi-user-agree.sh`・`ccnavi-user-decide.sh`・`ccnavi-user-close-early.sh`・`ccnavi-user-prune.sh` と、書くとき（`--preview` の無い形）の `ccnavi-user-handoff.sh` と `ccnavi-user-mirror.sh` で、標準入力がターミナルのときだけ動く。
 ターミナルを求めるときに標準エラーへ出す名前は、ユーザが打つ sh の名前で、`verbs` の `terminal`（`useronly.Terminal`）が持つ。
 
 ターミナルを求めない経路（`--yes` の承認、チケット管理画面の指摘の対応方針、チケット管理画面からの handoff の取り込みとミラーの同期）では、hook の文字列検査が唯一の防御で、ターミナル要求は 2 つ目ではない。

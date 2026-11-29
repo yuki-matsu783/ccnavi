@@ -3,7 +3,6 @@ package judge
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -86,51 +85,6 @@ func TestDeadline(t *testing.T) {
 	clock(t, 0, config.HookDeadline.Value())
 	if a := run("echo hi", config.Enable); a.Code != config.ExitOK || strings.Contains(a.Stderr, "deadline-exceeded") {
 		t.Errorf("期限ちょうど: %+v", a)
-	}
-}
-
-// 繰り返しを含む利用者の式を数百 KB のコマンドに当てても落ちず、照合を打ち切ったルールは止める側に倒す
-// （deny は当たり、allow は通す根拠にしない）。見本は打ち切らない読みで取ったので、ここは見本と突き合わせない。
-func TestDeepUserRegexFallsToTheStoppingSide(t *testing.T) {
-	const deep = `version: 1
-deny:
-  - id: deep-deny
-    match: WebFetch
-    regex: '(?:a|b)*c'
-    message: deep
-`
-	const deepAllow = `version: 1
-allow:
-  - id: deep-allow
-    match: WebFetch
-    regex: '^https://x/(?:a|b)*$'
-`
-	// シェルのコマンドは長さの上限（commandLengthLimit）で照合の前に止まるので、長い対象は WebFetch の URL で渡す。
-	long := "https://x/" + strings.Repeat("ab", 100_000)
-	clock(t, 1<<30, 0) // 期限で止まる経路と分けるため、時計を止めておく
-	for _, tc := range []struct {
-		rules, decision string
-	}{
-		{deep, "deny"},
-		{deepAllow, "allow"},
-	} {
-		root := fixtureWorkspace(t, tc.rules)
-		a := runGo(t, root, judgeCase{Payload: call(config.ToolWebFetch, root, map[string]any{"url": long}),
-			Env: with("CCNAVI_GUARD_CORE_FILES", "disable")})
-		if a.Error != "" {
-			t.Fatalf("%s: %s", tc.decision, a.Error)
-		}
-		names, _ := a.Record["rules"].([]any)
-		switch tc.decision {
-		case "deny":
-			if a.Record["decision"] != "deny" || !slices.Contains(names, any(".ccnavi/config/project/rules.yml:deep-deny")) {
-				t.Errorf("deny の式を打ち切ったら止める: %v", a.Record)
-			}
-		case "allow":
-			if slices.Contains(names, any(".ccnavi/config/project/rules.yml:deep-allow")) {
-				t.Errorf("allow の式を打ち切ったら通す根拠にしない: %v", a.Record)
-			}
-		}
 	}
 }
 

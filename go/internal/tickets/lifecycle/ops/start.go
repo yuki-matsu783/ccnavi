@@ -7,7 +7,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -59,7 +59,7 @@ func Start(stdout, stderr io.Writer, conf *config.Settings, root, id string) int
 		fmt.Fprintf(stderr, "ccnavi: %s に着手の欄を保存できませんでした: %s\n", id, failed)
 		return 1
 	}
-	fmt.Fprintf(stdout, "OK: %s に着手した（%s / 基準点 %s）。置き場は %s/ のまま\n", found.ID, at, pyfmt.Head(sha, git.ShortSHA), place.Doing)
+	fmt.Fprintf(stdout, "OK: %s に着手した（%s / 基準点 %s）。置き場は %s/ のまま\n", found.ID, at, textutil.Head(sha, git.ShortSHA), place.Doing)
 	// 3. 子はフローのハッシュを記録する（着手のあとにフローが書き換わったことを検出するため）。
 	if found.IsChild() {
 		started := *found

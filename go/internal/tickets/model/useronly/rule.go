@@ -2,10 +2,10 @@ package useronly
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/selfguard"
 	"ccnavi/internal/policy/texts"
@@ -13,14 +13,14 @@ import (
 
 // Python 経由で実行ファイルの中身を走らせる表記。実行役（`uv run`・`poetry run`・`pipenv run`。間の選択肢と値は
 // 読み分けない）、インタプリタ（`python`・`python3.12`・`py` と `.exe`）とその選択肢（`-u`・`-W x`・`-Xutf8` など）、
-// 入口（`-m ccnavi`・`-mccnavi`・`-um ccnavi`・`-m ccnavi.__main__`・配布物の `main.py`）。拾いきれない表記
+// 入口（`-m ccnavi`・`-mccnavi`・`-um ccnavi`・`-m ccnavi.__main__`・配布物の `main.py`。入口の後ろは必ず空白が続くので、語の終わりは
+// 式で言わない）。拾いきれない表記
 // （`python -c`・名前を変えたコピー）は HumanPathForm と HiddenUserEntry が名前に依らない検査で見る。
 const (
 	pyRunner      = `(?:\S*[\\/])?(?:uv|poetry|pipenv)(?:\.exe)?\s+run\b(?:\s+[^\s\x00;&|]+)*?`
 	pyInterpreter = `(?:\S*[\\/])?(?:py|python[\w.]*)(?:\.exe)?`
 	pyOptions     = `(?:\s+(?:-[WX]\s*[^\s\x00;&|-]\S*|-[A-Za-z0-9.]+))*?`
-	pyEnd         = `(?=[\s\x00;&|]|$)`
-	pyEntry       = `(?:\s+-[A-Za-z]*m\s*ccnavi(?:\.__main__)?` + pyEnd + `|\s+(?:\S*[\\/])?main\.py` + pyEnd + `)`
+	pyEntry       = `(?:\s+-[A-Za-z]*m\s*ccnavi(?:\.__main__)?|\s+(?:\S*[\\/])?main\.py)`
 )
 
 // TicketApprovalRule は ccnavi の実行ファイルをユーザの判断の経路に使う形を止めるルール。承認の sh
@@ -42,10 +42,10 @@ func TicketApprovalRule(binPath, root string) (*rules.Rule, error) {
 	launcher := `(` + pyRunner + pyOptions + pyEntry +
 		`|(?:` + pyRunner + `\s+)?` + pyInterpreter + pyOptions + pyEntry +
 		`|(?:` + pyRunner + `\s+)?((sh|bash)(\s+-\S+)*\s+)?(\S*[\\/])?(` + strings.Join(exe, "|") + `))`
-	expression := `(?i)(^|\x00|[;&|]\s*)(&\s*)?` + launcher + `\s+[^\x00]*` + cliForms(notPreview) +
+	expression := `(?i)(^|\x00|[;&|]\s*)(&\s*)?` + launcher + `\s+[^\x00]*` + cliForms(notPreview()) +
 		`|(^|\x00|[;&|]\s*)(&\s*)?` + launcher + userEntryForms(pruneVerb) +
 		`|` + scriptForms()
-	compiled, err := pyre.Compile(expression, 0)
+	compiled, err := regexp.Compile(expression)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", TicketApprovalRuleID, err)
 	}

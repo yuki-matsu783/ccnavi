@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/model/ids"
 	"ccnavi/internal/tickets/model/place"
@@ -45,8 +45,8 @@ func sortedSet(items ...string) []string {
 // opPlacement は置き場のパス。既定に固定し、統合先の `.claude/settings.json` の env も手元の env も読まない。
 // 統合先の承認済みはクローズしたもの（done/）だけを読む。作業中のものは P を正とし、前の統合先から切った P でも
 // クローズした識別子の使い直しを見つけるため、done/ は常に読む。
-func opPlacement(*pyjson.Object, string) (*pyjson.Object, error) {
-	return pyjson.NewObject("placement", pyjson.NewObject(
+func opPlacement(*jsonobj.Object, string) (*jsonobj.Object, error) {
+	return jsonobj.NewObject("placement", jsonobj.NewObject(
 		"tickets", config.DefaultTickets,
 		"approved", config.DefaultApproved,
 		"integration_paths", sortedSet(doneDir, commonLayer, ownLayer, messagesDir),
@@ -62,7 +62,7 @@ func opPlacement(*pyjson.Object, string) (*pyjson.Object, error) {
 // opFamilies は候補のブランチのうち、親のブランチ（その置き場に、ブランチ名を変換した識別子の親の提案か承認済みの
 // チケットがある）であるもの。クローズした親（done/）しか無いブランチは数えない。同じ識別子の親チケットを持つブランチが
 // 2 本以上あるときは conflict に止める理由を入れる。
-func opFamilies(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opFamilies(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
@@ -91,12 +91,12 @@ func opFamilies(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 		} else {
 			conflict = s.rivalProblem(name, first.t.ID)
 		}
-		out = append(out, pyjson.NewObject(
+		out = append(out, jsonobj.NewObject(
 			"name", name, "family", first.t.ID, "title", first.t.Title, "state", string(first.state),
 			"closed", slices.Contains(closed, first.t.ID), "conflict", conflict,
 		))
 	}
-	return pyjson.NewObject("families", out), nil
+	return jsonobj.NewObject("families", out), nil
 }
 
 // closure は親子のチケット family の判定に要る、親子のチケットの閉包。先行を何階層も辿る（1 階層だけでは手元と答えが
@@ -104,7 +104,7 @@ func opFamilies(req *pyjson.Object, _ string) (*pyjson.Object, error) {
 // 親子のチケットは need で返し、拡張が読んでから呼び直す。
 type closure struct {
 	families  []string
-	idents    *pyjson.Object
+	idents    *jsonobj.Object
 	rivals    []string
 	ambiguous []string
 	need      []string
@@ -126,12 +126,12 @@ func (c *closure) message() string {
 }
 
 // json は拡張へ返す閉包の答え。広がりすぎたときは、読み足しを頼んでも終わらないので need を空にする。
-func (c *closure) json() *pyjson.Object {
+func (c *closure) json() *jsonobj.Object {
 	need := c.need
 	if c.over {
 		need = nil
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"families", c.families, "idents", c.idents, "rivals", list(c.rivals), "ambiguous", list(c.ambiguous),
 		"need", list(need), "absent", list(c.absent), "over_limit", c.over, "message", c.message(),
 	)
@@ -151,7 +151,7 @@ func (c *closure) ambiguousProblem() string {
 func (s *snapshot) closure(family string, hints map[string]string) (*closure, error) {
 	closed := s.closed()
 	owners := s.identBranches()
-	c := &closure{families: []string{family}, idents: pyjson.NewObject()}
+	c := &closure{families: []string{family}, idents: jsonobj.NewObject()}
 	if s.has(family) {
 		mine, err := s.familyIdent(family)
 		if err != nil {
@@ -219,7 +219,7 @@ func (s *snapshot) closure(family string, hints map[string]string) (*closure, er
 }
 
 // opClosure は closure 操作。要求の family から辿った閉包を返す。
-func opClosure(req *pyjson.Object, _ string) (*pyjson.Object, error) {
+func opClosure(req *jsonobj.Object, _ string) (*jsonobj.Object, error) {
 	s, err := readSnapshot(req)
 	if err != nil {
 		return nil, err
@@ -254,7 +254,7 @@ func (s *snapshot) unreadable(c *closure) string {
 			what  string
 		}{{b.binary, "バイナリ"}, {b.links, "シンボリックリンク"}} {
 			for _, p := range kind.paths {
-				found = append(found, prefix+":"+pyfmt.Str(p)+"（"+kind.what+"）")
+				found = append(found, prefix+":"+untyped.Text(p)+"（"+kind.what+"）")
 			}
 		}
 	}
@@ -285,11 +285,11 @@ func uniqueNames(names []string) []string {
 // validFamilyName は仮のツリーに組めるブランチか（識別子の形と、ブランチ名として使えるか）。
 func validFamilyName(name, ident string) error {
 	if !ids.IsValidID(ident) {
-		return refusedf("親子のチケットの識別子が識別子の形ではありません：%s", pyfmt.Repr(ident))
+		return refusedf("親子のチケットの識別子が識別子の形ではありません：%s", untyped.Show(ident))
 	}
 	if name != ident {
 		if why := ids.BranchProblem(name); why != "" {
-			return refusedf("親のブランチ名に指定できません：%s（%s）", pyfmt.Repr(name), why)
+			return refusedf("親のブランチ名に指定できません：%s（%s）", untyped.Show(name), why)
 		}
 	}
 	return nil

@@ -7,10 +7,11 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
@@ -104,7 +105,7 @@ func Ready(stdout, stderr io.Writer, conf *config.Settings, root, cwd, resultPat
 		fmt.Fprintf(stderr, msgFailed, failed)
 		return config.ExitError, nil
 	}
-	if !request.ParentMark(stderr, where, parent.ID, marks.Ready, pyjson.NewObject("mr", result.MR.Number, "url", result.MR.URL)) {
+	if !request.ParentMark(stderr, where, parent.ID, marks.Ready, jsonobj.NewObject("mr", result.MR.Number, "url", result.MR.URL)) {
 		return config.ExitError, nil
 	}
 	return archiveClosed(stdout, stderr, conf, root, parent, where, path, result.MR.Number), nil
@@ -193,7 +194,7 @@ func archiveClosed(stdout, stderr io.Writer, conf *config.Settings, root string,
 		for _, rel := range removed {
 			fmt.Fprintf(stdout, outWip, rel)
 		}
-		fmt.Fprintf(stdout, outSay, fmt.Sprintf(sayWipGone, len(removed), pyfmt.Head(head, 12)))
+		fmt.Fprintf(stdout, outSay, fmt.Sprintf(sayWipGone, len(removed), textutil.Head(head, 12)))
 		for _, rel := range removed {
 			fmt.Fprintf(stdout, outSay, "  "+rel)
 		}
@@ -216,7 +217,7 @@ func archivePlaceProblem(conf *config.Settings, root string, parent *ticket.Tick
 }
 
 // earlyMark は早めにクローズしたマーカーの中身。無い・空なら nil。
-func earlyMark(approvedDir, parentID string) *pyjson.Object {
+func earlyMark(approvedDir, parentID string) *jsonobj.Object {
 	if mark, ok := marks.ReadFilledParent(approvedDir, parentID, marks.CloseEarly); ok {
 		return mark
 	}
@@ -224,12 +225,12 @@ func earlyMark(approvedDir, parentID string) *pyjson.Object {
 }
 
 // readyNote は Draft を外したときのコメントの下書きを書く。パスと、書けなかった理由（書けたら空）。
-func readyNote(conf *config.Settings, parentID string, early *pyjson.Object) (string, string) {
+func readyNote(conf *config.Settings, parentID string, early *jsonobj.Object) (string, string) {
 	lines := []string{host.MarkerReady, fmt.Sprintf(noteDone, parentID), fmt.Sprintf(noteArchived, place.WipRoot, conf.Approved)}
 	if early != nil {
 		reason := ""
 		if v, has := early.Get("reason"); has {
-			reason = pyfmt.Str(v)
+			reason = untyped.Text(v)
 		}
 		lines = append(lines, fmt.Sprintf(noteEarly, reason))
 	}

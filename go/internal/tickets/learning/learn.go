@@ -146,7 +146,7 @@ func scaffold(stdout, stderr io.Writer, conf *config.Settings, root string, here
 	}
 	records, recorded := audit.ReadRecords(conf.Log)
 	digestPath := ospath.Join(here.Root, strings.Split(digestRel(ident), "/")...)
-	format := fsio.JSONFormat{Indent: fsio.JSONIndentOne, ASCII: true, FinalNewline: true, How: fsio.Atomic}
+	format := fsio.JSONFormat{Indent: fsio.JSONIndentOne, FinalNewline: true, How: fsio.Atomic}
 	if msg := fsio.WriteJSONAs(digestPath, buildDigest(records, recorded, &here.Name), format); msg != "" {
 		return cannotWrite(stderr, msg)
 	}

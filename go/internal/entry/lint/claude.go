@@ -11,9 +11,9 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
 	"ccnavi/internal/infra/hookio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/stopreview"
 )
@@ -53,8 +53,8 @@ func readSettingsFile(root, rel string) (any, error) {
 
 // objectOf は JSON の値をオブジェクトとして読む。オブジェクトでなければ nil（nil への Value は nil を返すので、
 // 呼び手は形の違いを確かめずに辿れる）。
-func objectOf(v any) *pyjson.Object {
-	o, _ := v.(*pyjson.Object)
+func objectOf(v any) *jsonobj.Object {
+	o, _ := v.(*jsonobj.Object)
 	return o
 }
 
@@ -65,7 +65,7 @@ func listOf(v any) []any {
 }
 
 // readableSettings は `.claude/settings.json` の中身。無い・読めない・形が違うときは nil（診断が壊れた設定で落ちない）。
-func readableSettings(root string) *pyjson.Object {
+func readableSettings(root string) *jsonobj.Object {
 	path := ospath.Join(root, projectSettingsRel)
 	if !ospath.IsFile(path) {
 		return nil
@@ -159,7 +159,7 @@ func registered(root string, event hookio.Event) (yes, known bool) {
 	}
 	for _, entry := range listOf(objectOf(objectOf(data).Value("hooks")).Value(string(event))) {
 		for _, h := range listOf(objectOf(entry).Value("hooks")) {
-			if command, ok := objectOf(h).Value("command").(string); ok && strings.Contains(pyfmt.Lower(command), "ccnavi") {
+			if command, ok := objectOf(h).Value("command").(string); ok && strings.Contains(strings.ToLower(command), "ccnavi") {
 				return true, true
 			}
 		}
@@ -206,7 +206,7 @@ func projectSettings(root string) []rules.Problem {
 	}
 	var out []rules.Problem
 	if written, ok := vars.Value(env.Mode).(string); ok && written != "" {
-		switch config.Mode(pyfmt.Lower(written)) {
+		switch config.Mode(strings.ToLower(written)) {
 		case config.Disable:
 			out = append(out, rules.Problem{Severity: rules.Error, Rule: whereProject, Detail: fmt.Sprintf(
 				"%s の env が %s=%s を宣言している。監視される側が書けるファイルから監視を止めている。"+
@@ -214,7 +214,7 @@ func projectSettings(root string) []rules.Problem {
 		case config.DryRun, config.Enable:
 		default:
 			out = append(out, rules.Problem{Severity: rules.Warn, Rule: whereProject, Detail: fmt.Sprintf(
-				"%s の env の %s=%s はモードとして読めない。%s として扱う", projectSettingsRel, env.Mode, pyfmt.Repr(written), config.Enable)})
+				"%s の env の %s=%s はモードとして読めない。%s として扱う", projectSettingsRel, env.Mode, untyped.Show(written), config.Enable)})
 		}
 	}
 	return append(out, binPath(root, vars.Value(env.EntryPath))...)

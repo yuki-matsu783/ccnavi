@@ -24,34 +24,36 @@ const modulePrefix = "ccnavi/internal/"
 var topTiers = map[string]int{
 	"infra":   0,
 	"records": 1,
-	"policy":  2,
-	"tickets": 3,
-	"catalog": 4,
-	"hook":    5,
-	"entry":   6,
+	// ホストの応答の読み方。infra と records（伏せ字）だけを読む。チケットのドメインを知らず、tickets・entry が共有する
+	"hostreply": 2,
+	"policy":    3,
+	"tickets":   4,
+	"catalog":   5,
+	"hook":      6,
+	"entry":     7,
 	// テストの道具（harness）と、それを使う CLI を通すテスト（clitest。_test.go だけ）。道具は本体より上に置き、本体から読めないようにする。
-	"harness": 7,
-	"clitest": 8,
+	"harness": 8,
+	"clitest": 9,
 }
 
 var subTiers = map[string]map[string]int{
 	"infra": {
 		// 0: 何も読まない土台（環境変数の名前・値の書式化・パスの扱いと OS の分岐）
-		"env":     0,
-		"pyfmt":   0,
-		"ospath":  0,
-		"digest":  0, // 16 進の要約と乱数（記録・バックアップの名前）
-		"fault":   0, // 読み手に届くエラーの共通の形（識別子・値・What）。文面は境界が引く
-		"difflib": 0, // 見せる差分（difflib の写し）
-		"reply":   0, // sh の段取りへの答え（1 行 1 項目）の組み立て
-		"golden":  0, // テストの見本（testdata の JSON）を読む。テストからだけ読む
+		"env":        0,
+		"untyped":    0, // YAML・JSON から読んだ型の無い値を、文に埋める形にして書かれているかを見る
+		"textutil":   0, // 文字列の小さな道具（正規化・畳み込み・先頭 n 字・つなぎ）
+		"ospath":     0,
+		"digest":     0, // 16 進の要約と乱数（記録・バックアップの名前）
+		"fault":      0, // 読み手に届くエラーの共通の形（識別子・値・What）。文面は境界が引く
+		"lookaround": 0, // RE2 に無い先読み・後読みを、当たりの前後の字の判定として足す
+		"reply":      0, // sh の段取りへの答え（1 行 1 項目）の組み立て
+		"golden":     0, // テストの見本（testdata の JSON）を読む。テストからだけ読む
 		// 1: 土台だけを読む
 		"pathcase":    1,
-		"pyjson":      1,
+		"isotime":     1, // ISO 8601 の日時を読む
+		"jsonobj":     1,
 		"platformtag": 1,
 		"yaml":        1,
-		"pyre":        1, // re の写し（RE2 で書けない式を、ルールの書き手が想定する re と同じ答えで読む）
-		"argparse":    1, // argparse の写し（CLI の引数の読みと usage・エラーの文）
 		// 2: ファイル・設定・入出力・照合
 		"fsio":      2,
 		"config":    2,
@@ -59,7 +61,7 @@ var subTiers = map[string]map[string]int{
 		"pathmatch": 2,
 		"shell":     2,
 		"tree":      2,
-		"yamljson":  2, // YAML の値と JSON の値の写し替え（yaml と pyjson を読む）
+		"yamljson":  2, // YAML の値と JSON の値の写し替え（yaml と jsonobj を読む）
 		// 3: fsio の上に立つ
 		"git": 3,
 	},
@@ -138,8 +140,7 @@ var subTiers = map[string]map[string]int{
 	},
 	"tickets/model": {
 		"ids": 0, "place": 0, "directcand": 0, "handoffnames": 0, "host": 0, "oplog": 0,
-		// hostreply は sh が取ってきたホストの応答の読み方（start・branch・review と Chrome 拡張の WASM が共有する）
-		"useronly": 0, "via": 0, "hostreply": 0,
+		"useronly": 0, "via": 0,
 		"ticket": 1, "standing": 1, "guard": 1,
 		"archive": 2, "fields": 2, "form": 2,
 	},

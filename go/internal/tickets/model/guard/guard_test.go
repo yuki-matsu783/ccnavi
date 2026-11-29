@@ -9,7 +9,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/rules"
 )
@@ -90,7 +90,7 @@ func TestGuardMatchesGolden(t *testing.T) {
 			if v == nil {
 				v = map[string]string{}
 			}
-			got.Rules = append(got.Rules, guardRule{r.ID, r.Match, r.Compiled.Pattern(), r.Text.ID, v, r.Base})
+			got.Rules = append(got.Rules, guardRule{r.ID, r.Match, rules.PatternText(r.Compiled), r.Text.ID, v, r.Base})
 		}
 		subjects := guardPaths
 		for _, cmd := range guardCommands {
@@ -114,7 +114,7 @@ func TestGuardMatchesGolden(t *testing.T) {
 func TestProposeNoticeOnlyInsideTheWorkspace(t *testing.T) {
 	root := t.TempDir()
 	conf := &config.Settings{Tickets: config.DefaultTickets, State: ""}
-	in := hookio.Input{ToolName: config.ToolWrite, ToolInput: pyjson.NewObject()}
+	in := hookio.Input{ToolName: config.ToolWrite, ToolInput: jsonobj.NewObject()}
 	var stderr bytes.Buffer
 	if said := ProposeNotice(&stderr, conf, root, in, root+"/wip/proposals/todo/a.md"); !strings.Contains(said, "approval-request") {
 		t.Fatalf("文が渡らない: %q", said)

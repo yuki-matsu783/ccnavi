@@ -8,8 +8,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/digest"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 )
 
@@ -240,19 +240,19 @@ func Apply(conf *config.Settings, plan *Plan, expect string) *Applied {
 	return done
 }
 
-func projectJSON(p *Project) *pyjson.Object {
+func projectJSON(p *Project) *jsonobj.Object {
 	changes := make([]any, len(p.Changes))
 	for i, c := range p.Changes {
-		changes[i] = pyjson.NewObject("rel", c.Rel, "action", string(c.Action()))
+		changes[i] = jsonobj.NewObject("rel", c.Rel, "action", string(c.Action()))
 	}
-	return pyjson.NewObject("name", p.Name, "state", string(p.State), "changes", changes, "error", p.Error,
+	return jsonobj.NewObject("name", p.Name, "state", string(p.State), "changes", changes, "error", p.Error,
 		"expect", p.expect())
 }
 
 // PlanJSON は見るだけの結果の JSON。載せるのは選ばれたプロジェクトだけ。形は拡張との契約。
-func PlanJSON(plan *Plan) *pyjson.Object {
+func PlanJSON(plan *Plan) *jsonobj.Object {
 	if plan.Error != "" {
-		return pyjson.NewObject("version", JSONVersion, "ok", false, "error", plan.Error, "common_empty", false,
+		return jsonobj.NewObject("version", JSONVersion, "ok", false, "error", plan.Error, "common_empty", false,
 			"projects", []any{}, "expect", "")
 	}
 	projects := []any{}
@@ -261,15 +261,15 @@ func PlanJSON(plan *Plan) *pyjson.Object {
 			projects = append(projects, projectJSON(p))
 		}
 	}
-	return pyjson.NewObject("version", JSONVersion, "ok", true, "error", "", "common_empty", plan.CommonEmpty,
+	return jsonobj.NewObject("version", JSONVersion, "ok", true, "error", "", "common_empty", plan.CommonEmpty,
 		"projects", projects, "expect", plan.Expect())
 }
 
 // AppliedJSON は揃えた結果の JSON。形は拡張との契約。
-func AppliedJSON(done *Applied) *pyjson.Object {
+func AppliedJSON(done *Applied) *jsonobj.Object {
 	synced := make([]any, len(done.Synced))
 	for i, s := range done.Synced {
-		synced[i] = pyjson.NewObject("name", s.Name, "files", slices.Clone(s.Files))
+		synced[i] = jsonobj.NewObject("name", s.Name, "files", slices.Clone(s.Files))
 	}
-	return pyjson.NewObject("version", JSONVersion, "ok", done.OK, "error", done.Error, "synced", synced)
+	return jsonobj.NewObject("version", JSONVersion, "ok", done.OK, "error", done.Error, "synced", synced)
 }

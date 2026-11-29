@@ -13,11 +13,10 @@ import (
 	"ccnavi/internal/entry/shask"
 	"ccnavi/internal/entry/suggest"
 	"ccnavi/internal/entry/version"
-	"ccnavi/internal/infra/argparse"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/tickets/approval/wap"
 	"ccnavi/internal/tickets/core"
 	"ccnavi/internal/tickets/lifecycle/branch"
@@ -106,7 +105,7 @@ func routeOf(a opts) route {
 // hook の経路は、設定を読むところから先のどこで落ちても、内部エラーの応答（hookCrashed）で終える。Run の受けまで
 // 落ちると終了コード 1 になり、Claude Code は PreToolUse の 1 を「止めない」と読むからである。それより前の失敗は
 // Run の受け（runCrashed）が受ける。進み具合（so）は hook の処理（hookSteps）が書き足す。
-func parsed(in *input, stdout, stderr io.Writer, parser *argparse.Parser, a opts, unmarked *useronly.Verb) (code int) {
+func parsed(in *input, stdout, stderr io.Writer, parser *argReader, a opts, unmarked *useronly.Verb) (code int) {
 	r := routeOf(a)
 	// 版だけを出す。受け付けるオプションの一覧は出さない。
 	if r == routeVersion {
@@ -174,7 +173,7 @@ func prepareTicketControl(stderr io.Writer, a opts, conf *config.Settings) {
 	conf.TicketControl = resolveGate(stderr, a.Str("ticket_control"), conf.TicketControl, env.TicketControl)
 }
 
-func routes(in *input, stdout, stderr io.Writer, parser *argparse.Parser, a opts, r route, unmarked *useronly.Verb,
+func routes(in *input, stdout, stderr io.Writer, parser *argReader, a opts, r route, unmarked *useronly.Verb,
 	root string, conf *config.Settings, problems []string, so *hookSoFar) int {
 	isDiagnosis := diagnosing(a)
 	prepare(stderr, a, conf)
@@ -480,7 +479,7 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 		return catchup.Sync(stdout, stderr, root, conf, cwdOf(a), cmd[1:]), true
 	case len(cmd) == 3 && a.head("write-and-push", "family"):
 		if !ids.IsValidFamily(cmd[2]) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push family の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push family の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		return okIf(wap.Family(stdout, conf, root, cmd[2]) == 0), true
@@ -490,17 +489,17 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 			since = cmd[3]
 		}
 		if !ids.IsValidFamily(cmd[2]) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		if since != "" && !revisionOK(since) {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の版 %s は読めない\n", pyfmt.Repr(since))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push sort の版 %s は読めない\n", untyped.Show(since))
 			return config.ExitError, true
 		}
 		return okIf(wap.Sort(stdout, stderr, conf, root, cmd[2], since) == 0), true
 	case len(cmd) >= 3 && a.head("write-and-push", "merge"):
 		if !ids.IsValidFamily(cmd[2]) || len(cmd) != 3 {
-			fmt.Fprintf(stderr, "ccnavi: write-and-push merge の %s は有効な識別子の形式ではありません。\n", pyfmt.Repr(cmd[2]))
+			fmt.Fprintf(stderr, "ccnavi: write-and-push merge の %s は有効な識別子の形式ではありません。\n", untyped.Show(cmd[2]))
 			return config.ExitError, true
 		}
 		return okIf(wapmerge.Plan(stdout, conf, root, cmd[2]) == 0), true
@@ -530,7 +529,7 @@ func asked(in *input, stdout, stderr io.Writer, conf *config.Settings, root stri
 		if len(cmd) > 3 {
 			from.How, from.Args = cmd[3], cmd[4:]
 			if want, ok := branch.SourceArgs[from.How]; !ok || len(from.Args) != want {
-				fmt.Fprintf(stderr, "ccnavi: branches の渡し方が読めない（%s）\n", pyfmt.Repr(cmd[3:]))
+				fmt.Fprintf(stderr, "ccnavi: branches の渡し方が読めない（%s）\n", untyped.Show(cmd[3:]))
 				return config.ExitError, true
 			}
 		}

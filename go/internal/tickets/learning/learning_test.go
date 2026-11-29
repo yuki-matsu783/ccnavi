@@ -59,7 +59,7 @@ func TestLearnWithoutNoteKeepsRecordAndWritesDigest(t *testing.T) {
 	root, conf := workspace(t)
 	here := childTree(root)
 	conf.Log = filepath.Join(root, "logs", "decisions.jsonl")
-	put(t, root, "logs/decisions.jsonl", `{"decision": "deny", "tree": "`+child+`"}`+"\n")
+	put(t, root, "logs/decisions.jsonl", `{"decision":"deny", "tree": "`+child+`"}`+"\n")
 	existing, err := appendEntry(scaffoldText(child, "feat-1"), entryText("既存の気づき", "docs", "", "t"), child, "feat-1")
 	if err != nil {
 		t.Fatal(err)

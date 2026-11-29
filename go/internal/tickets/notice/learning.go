@@ -10,9 +10,9 @@ import (
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/git"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/records/wiki"
 	"ccnavi/internal/tickets/lifecycle/integrate"
@@ -46,13 +46,13 @@ func learningStatePath(conf *config.Settings, name string) string {
 }
 
 // readSeen は通知済みの記録（パターン名 → 閾値以上だったか）。読めなければ空。並びは書かれた順。
-func readSeen(path string) *pyjson.Object {
-	seen := &pyjson.Object{}
+func readSeen(path string) *jsonobj.Object {
+	seen := &jsonobj.Object{}
 	data, ok := fsio.ReadObject(path)
 	if !ok {
 		return seen
 	}
-	patterns, ok := data.Value(seenKey).(*pyjson.Object)
+	patterns, ok := data.Value(seenKey).(*jsonobj.Object)
 	if !ok {
 		return seen
 	}
@@ -69,8 +69,8 @@ func readSeen(path string) *pyjson.Object {
 // decideLearning は通知を出すかと、書き直す通知済みの記録。出すのは、候補が noticeCount 件以上か閾値以上が 1 件
 // 以上で、かつ記録に無い候補か新しく閾値に届いた候補があるとき。出さないときも候補でなくなった名前は外し、
 // 残す名前の値は通知したときのまま持つ。
-func decideLearning(rows []wiki.Row, seen *pyjson.Object, threshold, noticeCount int) (bool, *pyjson.Object) {
-	current := &pyjson.Object{}
+func decideLearning(rows []wiki.Row, seen *jsonobj.Object, threshold, noticeCount int) (bool, *jsonobj.Object) {
+	current := &jsonobj.Object{}
 	for _, r := range rows {
 		current.Set(r.Name, r.Reached(threshold))
 	}
@@ -87,7 +87,7 @@ func decideLearning(rows []wiki.Row, seen *pyjson.Object, threshold, noticeCount
 	if due && changed {
 		return true, current
 	}
-	kept := &pyjson.Object{}
+	kept := &jsonobj.Object{}
 	for name, was := range seen.All() {
 		if _, ok := current.Get(name.(string)); ok {
 			kept.Set(name.(string), was)
@@ -97,7 +97,7 @@ func decideLearning(rows []wiki.Row, seen *pyjson.Object, threshold, noticeCount
 }
 
 // sameSeen は 2 つの記録が同じ中身か（並びは見ない）。
-func sameSeen(a, b *pyjson.Object) bool {
+func sameSeen(a, b *jsonobj.Object) bool {
 	if a.Len() != b.Len() {
 		return false
 	}
@@ -178,7 +178,7 @@ func learningOne(conf *config.Settings, main tree.Tree, threshold, count int, de
 	seen := readSeen(path)
 	show, record := decideLearning(rows, seen, threshold, count)
 	if show || !sameSeen(record, seen) {
-		fsio.WriteJSON(path, pyjson.NewObject(seenKey, record))
+		fsio.WriteJSON(path, jsonobj.NewObject(seenKey, record))
 	}
 	if !show {
 		return ""

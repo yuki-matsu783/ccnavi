@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"ccnavi/internal/infra/fsio"
 	"fmt"
 	"io"
 	"strings"
@@ -18,7 +19,7 @@ import (
 
 // 置き場を動かすフラグは 2 組ある。どちらも診断の経路でだけ効く。sh は受け取った引数をそのまま渡すので、
 // 診断の外で受けると、記録を消した形や置き場を差し替えた形でサブコマンドが動いてしまう。
-// 渡されたかは、値が argparse の既定と違うかで見る。
+// 値が引数の既定と違うかで、渡されたかを判定する。
 var (
 	// layerOverrides は設定の置き場を動かすフラグ。前の 3 本は共通設定の中身、後の 2 本は設定を探す先を
 	// 指す。どれを外しても、プロジェクトの設定が丸ごと消える。そうなると実績リスクが下がり、レビュー待ちを
@@ -27,7 +28,7 @@ var (
 	// placeOverrides は記録と状態とチケットの置き場を動かすフラグ。
 	placeOverrides = []string{"--log", "--state", "--approved", "--tickets"}
 	// wrapperFlags は sh が自分で計算して渡すパスと、渡されなかったときにまとめる値。sh は自分の分を先に置き、
-	// エージェントの引数を後ろに付けるので、argparse の後勝ちでは 2 本目で上書きできてしまう。
+	// エージェントの引数を後ろに付けるので、後勝ちでは 2 本目で上書きできてしまう。
 	// 2 度渡す正しい使い方は無いので、2 本目があること自体を断る。
 	wrapperFlags = []struct {
 		flag, dest string
@@ -63,7 +64,7 @@ const (
 )
 
 // oneWrapperFlagEach は、sh が渡すパスが 2 度来ていないかを見て、1 本にまとめる。2 度来ていたら false を返す。
-// 数えるのは argparse に任せる。argv を直接数えると、`--reason=--root` のような別のオプションの値まで数えてしまう。
+// 数えるのは引数の読みに任せる。argv を直接数えると、`--reason=--root` のような別のオプションの値まで数えてしまう。
 func oneWrapperFlagEach(stderr io.Writer, a opts) bool {
 	for _, w := range wrapperFlags {
 		v := a.Namespace[w.dest]
@@ -215,6 +216,18 @@ func runDocs(stdout, stderr io.Writer, conf *config.Settings, root string, a opt
 func runPrune(in *input, stdout, stderr io.Writer, conf *config.Settings, root string, preview bool) int {
 	if !preview && !fromTerminal(in, conf, stderr, useronly.OpPrune) {
 		return config.ExitError
+	}
+	if !preview {
+		// 動かすものを先に見せて、y/N を聞く（見せたのと同じ設定で、そのまま整理する）。
+		plan := prune.Run(root, conf.Log, conf.State, "", prune.Options{DryRun: true})
+		for _, line := range prune.Lines(plan, true) {
+			fmt.Fprintln(stdout, line)
+		}
+		fmt.Fprint(stdout, "この内容で整理する場合は y、やめる場合はそれ以外: ")
+		if !fsio.ReadYes(in.buf) {
+			fmt.Fprintln(stderr, "ccnavi: 整理しなかった")
+			return config.ExitError
+		}
 	}
 	report := prune.Run(root, conf.Log, conf.State, "", prune.Options{DryRun: preview})
 	for _, line := range prune.Lines(report, preview) {

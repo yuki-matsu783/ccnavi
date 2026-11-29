@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +13,6 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/policy/texts"
@@ -171,7 +171,7 @@ func view(r *rules.Rule, root string) ruleView {
 		Values: map[string]string{}, Variants: map[string]string{}, Spoken: mark(texts.Spoken(r)),
 	}
 	if r.Compiled != nil {
-		v.Pattern = mark(r.Compiled.Pattern())
+		v.Pattern = mark(rules.PatternText(r.Compiled))
 	}
 	for k, val := range r.Text.Values {
 		v.Values[k] = mark(val)
@@ -186,7 +186,7 @@ func view(r *rules.Rule, root string) ruleView {
 func markRoot(s, root string) string {
 	parts := strings.Split(root, string(filepath.Separator))
 	for i, p := range parts {
-		parts[i] = pyre.Escape(p)
+		parts[i] = regexp.QuoteMeta(p)
 	}
 	return strings.ReplaceAll(strings.ReplaceAll(s, root, rootMark), strings.Join(parts, `[\\/]`), rootMark)
 }
@@ -331,8 +331,8 @@ func TestLongInputsReturnQuickly(t *testing.T) {
 				subject = text
 			}
 			start := time.Now()
-			r.Compiled.Search(subject)
-			r.Compiled.Search(text)
+			r.Compiled.MatchString(subject)
+			r.Compiled.MatchString(text)
 			if took := time.Since(start); took > limit {
 				t.Errorf("%s: %q… に %v", r.ID, text[:16], took)
 			}

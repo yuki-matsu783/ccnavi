@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"ccnavi/internal/infra/config"
-	"ccnavi/internal/infra/pyfmt"
 	"ccnavi/internal/infra/reply"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/stopreview"
 	"ccnavi/internal/tickets/lifecycle/ticketsh"
 )
@@ -22,7 +22,7 @@ import (
 //     結果ファイル（stopreview.BeginResult・EndResult）
 func runTicketSh(stdout, stderr io.Writer, root string, conf *config.Settings, args []string) int {
 	usage := func() int {
-		fmt.Fprintf(stderr, "ccnavi: ticket-sh の引数が読めない（%s）\n", pyfmt.Repr(args))
+		fmt.Fprintf(stderr, "ccnavi: ticket-sh の引数が読めない（%s）\n", untyped.Show(args))
 		return config.ExitError
 	}
 	if len(args) == 0 {

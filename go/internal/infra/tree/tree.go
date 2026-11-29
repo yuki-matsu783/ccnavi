@@ -8,7 +8,7 @@ import (
 
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 )
 
 // WorktreesDir はワークツリーの置き場（ワークスペースルートからの相対）。セッションの道具と権限が
@@ -102,7 +102,7 @@ func Worktrees(root, projectsDir string) []Tree {
 			continue
 		}
 		if owner, ok := OwnerOf(candidate, owners); ok {
-			found = append(found, Tree{Name: pyfmt.NFC(name), Root: resolved(candidate), Project: owner.Project, Kind: KindWorktree})
+			found = append(found, Tree{Name: textutil.NFC(name), Root: resolved(candidate), Project: owner.Project, Kind: KindWorktree})
 		}
 	}
 	return found
@@ -150,7 +150,7 @@ func WorktreesWithoutProject(root, projectsDir string) []ProjectlessWorktree {
 		if !ospath.IsAbs(written) {
 			target = ospath.Join(candidate, written)
 		}
-		found = append(found, ProjectlessWorktree{pyfmt.NFC(name), candidate, written, ospath.DiskExists(target)})
+		found = append(found, ProjectlessWorktree{textutil.NFC(name), candidate, written, ospath.DiskExists(target)})
 	}
 	return found
 }
@@ -271,9 +271,9 @@ func Relative(t Tree, full string) string {
 func WorktreePath(root, name string) string {
 	base := ospath.Join(root, WorktreesDir)
 	existing, _ := ospath.DiskListdir(base)
-	folded := pathcase.Fold(pyfmt.NFC(name))
+	folded := pathcase.Fold(textutil.NFC(name))
 	for _, entry := range existing {
-		if pathcase.Fold(pyfmt.NFC(entry)) == folded {
+		if pathcase.Fold(textutil.NFC(entry)) == folded {
 			return ospath.Join(base, entry)
 		}
 	}

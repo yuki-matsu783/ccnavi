@@ -379,7 +379,7 @@ async function fileAt(client: github.Client, cfg: RepoConfig, head: string, path
 /**
  * 大文字小文字をそろえる（「始める」の重なりの検査）。作る名前は ASCII の英数字と記号、それに NFKC で変わらない
  * 日本語の字（ひらがな・カタカナ・長音記号・CJK 統合漢字・々）に限る（`startName`・ccnavi の `ids.IDChars`）ので
- * ccnavi の casefold（`pyfmt.Casefold`）と同じ答えになる。比べる相手（ホストの既にあるブランチの名前）は ASCII とは限らないので、
+ * ccnavi の casefold（`textutil.Casefold`）と同じ答えになる。比べる相手（ホストの既にあるブランチの名前）は ASCII とは限らないので、
  * 互換分解（NFKC）してからそろえ、`ﬁ`・`ſ` のように casefold で ASCII に変わる字も重なりとして拾う（厳しくする向き）
  */
 function fold(text: string): string {

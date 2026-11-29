@@ -1,6 +1,6 @@
 package flow
 
-import "ccnavi/internal/infra/pyjson"
+import "ccnavi/internal/infra/jsonobj"
 
 // layoutKeys はノードの見た目だけの欄（位置・グループの大きさと所属）。担当に渡る手順に効かない。
 var layoutKeys = map[string]bool{"position": true, "style": true, "parentId": true}
@@ -64,7 +64,7 @@ func SameIgnoringLayout(a, b any) bool {
 
 // withoutLayout は位置とグループを除いたフロー。nodes と、subAgentFlows の各フローの nodes から除く。
 func withoutLayout(v any) any {
-	doc, ok := v.(*pyjson.Object)
+	doc, ok := v.(*jsonobj.Object)
 	if !ok {
 		return v
 	}
@@ -76,7 +76,7 @@ func withoutLayout(v any) any {
 		subs := make([]any, len(flows))
 		for i, f := range flows {
 			subs[i] = f
-			if sub, ok := f.(*pyjson.Object); ok {
+			if sub, ok := f.(*jsonobj.Object); ok {
 				if nodes, ok := sub.Value("nodes").([]any); ok {
 					c := copyObject(sub)
 					c.Set("nodes", nodesWithoutLayout(nodes))
@@ -92,7 +92,7 @@ func withoutLayout(v any) any {
 func nodesWithoutLayout(nodes []any) []any {
 	out := []any{}
 	for _, n := range nodes {
-		node, ok := n.(*pyjson.Object)
+		node, ok := n.(*jsonobj.Object)
 		if !ok {
 			out = append(out, n)
 			continue
@@ -100,7 +100,7 @@ func nodesWithoutLayout(nodes []any) []any {
 		if kind, _ := node.Value("type").(string); kind == groupType {
 			continue
 		}
-		kept := pyjson.NewObject()
+		kept := jsonobj.NewObject()
 		for _, k := range node.Keys() {
 			if !layoutKeys[k] {
 				kept.Set(k, node.Value(k))
@@ -111,8 +111,8 @@ func nodesWithoutLayout(nodes []any) []any {
 	return out
 }
 
-func copyObject(o *pyjson.Object) *pyjson.Object {
-	out := pyjson.NewObject()
+func copyObject(o *jsonobj.Object) *jsonobj.Object {
+	out := jsonobj.NewObject()
 	for _, k := range o.Keys() {
 		out.Set(k, o.Value(k))
 	}
@@ -122,8 +122,8 @@ func copyObject(o *pyjson.Object) *pyjson.Object {
 // sameJSON は AsJSON の値が同じか。オブジェクトはキーの順を見ない。
 func sameJSON(a, b any) bool {
 	switch x := a.(type) {
-	case *pyjson.Object:
-		y, ok := b.(*pyjson.Object)
+	case *jsonobj.Object:
+		y, ok := b.(*jsonobj.Object)
 		if !ok || x.Len() != y.Len() {
 			return false
 		}
@@ -147,7 +147,7 @@ func sameJSON(a, b any) bool {
 		return true
 	}
 	switch b.(type) {
-	case *pyjson.Object, []any:
+	case *jsonobj.Object, []any:
 		return false
 	}
 	return a == b

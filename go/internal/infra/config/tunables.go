@@ -1,13 +1,14 @@
 package config
 
 import (
+	"errors"
 	"math"
 	"os"
+	"strconv"
 	"time"
 
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
 )
 
 // Tunable は環境変数で秒数を動かせる時間。判定の答えは変えず、待つ長さと数える長さだけを動かす。
@@ -43,22 +44,19 @@ var (
 	StopReviewTTL = Tunable{env.StopReviewTTLSeconds, 10 * time.Minute}
 )
 
-// 書かれた数の読み。設定・環境変数の値を前後の空白を外し、数字の間の "_" や全角の数字も受ける Python の int()・float() と同じ綴りで読む（pyfmt）。
+// 書かれた数の読み。設定・環境変数の値を前後の空白を外し、ASCII の 10 進だけを読む（"_" 区切りや全角の数字は読めない値）。
 // 下限や既定の扱いは読む側ごとに違うので、ここは読めたかまでを決める（Int は下限も受ける）。
 
 // Int は書かれた整数。読めない値と least より小さい値は fallback。
 // int に収まらない値は、正なら math.MaxInt、負なら math.MinInt として least と比べる（桁数の大きい値を、設定の値として使い続けないため）。
 func Int(written string, fallback, least int) int {
-	value, err := pyfmt.ParseBigInt(ospath.Strip(written), 10)
+	n, err := strconv.Atoi(ospath.Strip(written))
+	if errors.Is(err, strconv.ErrRange) {
+		// strconv は範囲外で、符号に合う端の値を返す。
+		err = nil
+	}
 	if err != nil {
 		return fallback
-	}
-	n := math.MaxInt
-	switch {
-	case value.IsInt64() && value.Int64() >= math.MinInt && value.Int64() <= math.MaxInt:
-		n = int(value.Int64())
-	case value.Sign() < 0:
-		n = math.MinInt
 	}
 	if n < least {
 		return fallback
@@ -68,7 +66,7 @@ func Int(written string, fallback, least int) int {
 
 // Finite は書かれた有限の数。読めない値・inf・nan は false。
 func Finite(written string) (float64, bool) {
-	value, err := pyfmt.ParseFloat(ospath.Strip(written))
+	value, err := strconv.ParseFloat(ospath.Strip(written), 64)
 	if err != nil || math.IsInf(value, 0) || math.IsNaN(value) {
 		return 0, false
 	}

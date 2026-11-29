@@ -7,7 +7,7 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval"
@@ -61,14 +61,14 @@ func confirm(conf *config.Settings, root string, actor Actor, stamp, parentID st
 	// 2. 確定してよいか。手で動かした子の確定（SettleReady）は、未解決の指摘を解決せず、版つきで受け入れ台帳に足す。
 	//    それ以外は、レビューが残っていないことを求める。
 	settled := manual != nil && manual.State == phase.SettleReady
-	var ledger []*pyjson.Object
+	var ledger []*jsonobj.Object
 	if settled {
 		// 手で動かした子の確定。未解決の指摘は解決せず、版つきで受け入れ台帳に足す。
 		if stop := manualRefusal(conf, root, parent, number, result, *manual); stop != nil {
 			return *stop, nil
 		}
 		for _, t := range request.UnresolvedFor(conf, root, parent, number, result) {
-			ledger = append(ledger, pyjson.NewObject("key", host.ThreadKey(t), "version", host.ThreadVersion(t),
+			ledger = append(ledger, jsonobj.NewObject("key", host.ThreadKey(t), "version", host.ThreadVersion(t),
 				"last_comment_id", t.LastCommentID, "accepted_by", acceptedByManual, "phase", number))
 		}
 	} else if problems := request.ReviewProblems(conf, root, parent, number, result); len(problems) > 0 {

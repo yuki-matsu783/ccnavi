@@ -14,7 +14,7 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathmatch"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/ruleload"
@@ -380,9 +380,9 @@ func Matches(e *Entry, keywords []string) bool {
 	if e.Template != nil {
 		parts[1], parts[2] = e.Template.Description, e.Template.When
 	}
-	haystack := pyfmt.Casefold(strings.Join(parts, " "))
+	haystack := textutil.Casefold(strings.Join(parts, " "))
 	for _, k := range keywords {
-		if k != "" && strings.Contains(haystack, pyfmt.Casefold(k)) {
+		if k != "" && strings.Contains(haystack, textutil.Casefold(k)) {
 			return true
 		}
 	}

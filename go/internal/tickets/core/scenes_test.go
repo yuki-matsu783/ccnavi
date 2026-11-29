@@ -9,7 +9,7 @@ import (
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/model/via"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -74,11 +74,11 @@ func (s *sceneRun) yes(name string, ids []string, digest string, only ...string)
 
 func digestOf(t *testing.T, shown string) string {
 	t.Helper()
-	v, err := pyjson.Loads(shown)
+	v, err := jsonobj.Loads(shown)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return v.(*pyjson.Object).String("digest")
+	return v.(*jsonobj.Object).String("digest")
 }
 
 func (s *sceneRun) done(name string) scene {

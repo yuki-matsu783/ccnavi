@@ -9,9 +9,9 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/audit"
@@ -51,7 +51,7 @@ func loadExpectations(path, root string) ([]expectation, error) {
 	var out []expectation
 	for _, want := range rules.Sections() {
 		value := top.Get(string(want))
-		if !pyfmt.Truthy(value) {
+		if !untyped.Present(value) {
 			continue
 		}
 		// 列でない値は、要素が対応表でないときと同じ苦情にする。
@@ -74,8 +74,8 @@ func loadExpectations(path, root string) ([]expectation, error) {
 
 // text0 は m の key の値を文字列で返す。欄が無い・空・偽の値なら空。
 func text0(m *yaml.Map, key string) string {
-	if v := m.Get(key); pyfmt.Truthy(v) {
-		return pyfmt.Str(v)
+	if v := m.Get(key); untyped.Present(v) {
+		return untyped.Text(v)
 	}
 	return ""
 }
@@ -90,8 +90,8 @@ type expectationResult struct {
 }
 
 // object は `--test-expectations --json` の expectations の 1 件。
-func (r expectationResult) object() *pyjson.Object {
-	return pyjson.NewObject("expected", string(r.expected), "tool", r.expectation.tool,
+func (r expectationResult) object() *jsonobj.Object {
+	return jsonobj.NewObject("expected", string(r.expected), "tool", r.expectation.tool,
 		"subject", r.expectation.subject, "resolved_subject", r.resolvedSubject, "why", r.why,
 		"known", r.known, "verdict", r.verdict, "code", r.code, "reason", r.reason, "rules", hitObjects(r.Rules),
 		"ok", r.ok, "skipped", r.skipped)
@@ -165,18 +165,18 @@ func (b *expectations) tally() (mismatches, skipped int) {
 }
 
 // object は `--test-expectations --json` の本文。
-func (b *expectations) object() *pyjson.Object {
-	counts := pyjson.NewObject()
+func (b *expectations) object() *jsonobj.Object {
+	counts := jsonobj.NewObject()
 	for _, want := range rules.Sections() {
 		ok, total := b.count(want)
-		counts.Set(string(want), pyjson.NewObject("ok", ok, "total", total))
+		counts.Set(string(want), jsonobj.NewObject("ok", ok, "total", total))
 	}
 	mismatches, skipped := b.tally()
 	results := make([]any, len(b.results))
 	for i, r := range b.results {
 		results[i] = r.object()
 	}
-	return pyjson.NewObject("version", testVersion, "root", b.root, "rules_path", b.rulesPath,
+	return jsonobj.NewObject("version", testVersion, "root", b.root, "rules_path", b.rulesPath,
 		"expectations_path", b.path, "counts", counts, "mismatches", mismatches, "skipped", skipped,
 		"expectations", results)
 }

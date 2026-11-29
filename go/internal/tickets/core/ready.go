@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"ccnavi/internal/infra/config"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/infra/tree"
 	"ccnavi/internal/policy/texts"
 	"ccnavi/internal/tickets/approval/wap"
@@ -192,7 +192,7 @@ func dirtyParents(conf *config.Settings, root string, tickets []*ticket.Ticket) 
 func dirtyJSON(found []dirtyParent) []any {
 	out := []any{}
 	for _, d := range found {
-		out = append(out, pyjson.NewObject("ticket", d.ticket, "paths", d.paths))
+		out = append(out, jsonobj.NewObject("ticket", d.ticket, "paths", d.paths))
 	}
 	return out
 }

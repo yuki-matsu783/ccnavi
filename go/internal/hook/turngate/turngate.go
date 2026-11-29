@@ -12,11 +12,10 @@ import (
 
 	"ccnavi/internal/infra/digest"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
-	"ccnavi/internal/infra/pyre"
 	"ccnavi/internal/infra/shell"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/records/turn"
 )
@@ -154,8 +153,8 @@ var builtin = []*Gate{integrateGate, reviewConfirmGate}
 func Builtin() []*Gate { return slices.Clone(builtin) }
 
 type compiledCond struct {
-	pattern *pyre.Regexp
-	buts    []*pyre.Regexp
+	pattern *regexp.Regexp
+	buts    []*regexp.Regexp
 	keyed   bool
 }
 
@@ -168,7 +167,7 @@ func compile(c cond, label string) (compiledCond, error) {
 		return compiledCond{}, badGate("%s: %s", label, problem)
 	}
 	out := compiledCond{pattern: pattern}
-	_, out.keyed = pattern.Group(keyGroup)
+	out.keyed = pattern.SubexpIndex(keyGroup) >= 0
 	for _, text := range c.but {
 		got, problem := rules.CompileCondition("", text, label+" の but")
 		if got == nil {
@@ -206,7 +205,7 @@ type hit struct{ key, raw string }
 
 func normalKey(raw string) string {
 	if safeKey.MatchString(raw) {
-		return pyfmt.Casefold(raw)
+		return textutil.Casefold(raw)
 	}
 	return wildcard
 }
@@ -227,15 +226,15 @@ func hits(c cond, label string, commands []string) ([]hit, error) {
 	}
 	for _, text := range commands {
 		for _, command := range strings.Split(text, shell.Sep) {
-			if command == "" || slices.ContainsFunc(cc.buts, func(b *pyre.Regexp) bool { return b.Search(command) }) {
+			if command == "" || slices.ContainsFunc(cc.buts, func(b *regexp.Regexp) bool { return b.MatchString(command) }) {
 				continue
 			}
-			for _, m := range cc.pattern.FindAll(command) {
+			for _, m := range cc.pattern.FindAllStringSubmatch(command, -1) {
 				if !cc.keyed {
 					add(hit{})
 					continue
 				}
-				raw, _ := m.Named(keyGroup)
+				raw := m[cc.pattern.SubexpIndex(keyGroup)]
 				add(hit{normalKey(raw), raw})
 			}
 		}
@@ -293,11 +292,11 @@ func entries(state, session string) ([]entry, []string, string) {
 	for _, name := range names {
 		path := ospath.Join(state, name)
 		data, err := fsio.ReadJSON(path)
-		if obj, ok := data.(*pyjson.Object); err == nil && ok {
+		if obj, ok := data.(*jsonobj.Object); err == nil && ok {
 			if obj.Value("session") != session {
 				continue
 			}
-			at, isNumber := pyjson.Number(obj.Value("at"), pyjson.BoolsRejected)
+			at, isNumber := jsonobj.Number(obj.Value("at"), jsonobj.BoolsRejected)
 			gate, isGate := obj.Value("gate").(string)
 			key, isKey := obj.Value("key").(string)
 			if isNumber && isGate && isKey {
@@ -445,7 +444,7 @@ func Note(gates []*Gate, commands []string, state, session, call string, now tim
 			if err := fsio.MakeDirs(state); err != nil {
 				return &Stop{g, unwritable, shown(h.raw), fsio.ErrorText(err)}, nil
 			}
-			record := pyjson.NewObject("session", session, "gate", g.id, "key", h.key, "at", fsio.UnixSeconds(now), "call", call)
+			record := jsonobj.NewObject("session", session, "gate", g.id, "key", h.key, "at", fsio.UnixSeconds(now), "call", call)
 			if failed := fsio.WriteJSON(ospath.Join(state, entryName(session, g.id, h.key, token)), record); failed != "" {
 				return &Stop{g, unwritable, shown(h.raw), failed}, nil
 			}

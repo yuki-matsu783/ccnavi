@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
-func inboxIDs(o *pyjson.Object, key string) []string {
+func inboxIDs(o *jsonobj.Object, key string) []string {
 	ids, _ := o.Value(key).([]string)
 	return ids
 }
@@ -31,7 +31,7 @@ func TestInboxPutsEachTicketInTheFirstKindItMatches(t *testing.T) {
 		t.Errorf("approval = %v", got.Value("approval"))
 	}
 	review, _ := got.Value("review").([]any)
-	if len(review) != 1 || review[0].(*pyjson.Object).String("parent") != "i0001" || review[0].(*pyjson.Object).Value("phase") != 2 {
+	if len(review) != 1 || review[0].(*jsonobj.Object).String("parent") != "i0001" || review[0].(*jsonobj.Object).Value("phase") != 2 {
 		t.Errorf("review = %v", review)
 	}
 	if want := []string{"i0001-01-01"}; !slices.Equal(inboxIDs(got, "notice"), want) {

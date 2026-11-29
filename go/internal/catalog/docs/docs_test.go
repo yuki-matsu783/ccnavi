@@ -15,8 +15,8 @@ import (
 	"ccnavi/internal/catalog/docindex"
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/hookio"
-	"ccnavi/internal/infra/pyfmt"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
+	"ccnavi/internal/infra/textutil"
 	"ccnavi/internal/tickets/testkit"
 )
 
@@ -169,12 +169,12 @@ func TestLearningWikiOnlyWhenTyped(t *testing.T) {
 
 func TestProblemsNameBadValues(t *testing.T) {
 	eq(t, "4 つ", len(usageProblems(Query{Sort: "size", Format: "xml", Since: "yesterday", Until: "2026-8-5"})), 4)
-	for _, bad := range []string{"2026-13-45", "2026-02-30", "2026-08-05T25", "2026-08-05T10:61", "2026-08-05T10:00:60", "0000-01-01", "2026-08-05\n", "2024-02-１9", "2026-0８-05", "2026-08-05T2３"} {
+	for _, bad := range []string{"2026-13-45", "2026-02-30", "2026-08-05T25", "2026-08-05T10:61", "2026-08-05T10:00:60", "0000-01-01", "2026-08-05\n", "2024-02-１9", "2026-0８-05", "2026-08-05T2３", "２０２６-08-05", "2024-02-2９", "2026-08-05T1３:5９:0９"} {
 		if len(usageProblems(Query{Since: bad})) != 1 {
 			t.Errorf("%q を受けた", bad)
 		}
 	}
-	for _, good := range []string{"2024-02-29", "2026-08-05T10:59", "2026-08-05T23:59:59", "２０２６-08-05", "2024-02-2９", "2026-08-05T1３:5９:0９"} {
+	for _, good := range []string{"2024-02-29", "2026-08-05T10:59", "2026-08-05T23:59:59"} {
 		if p := usageProblems(Query{Until: good}); len(p) != 0 {
 			t.Errorf("%q を断った: %v", good, p)
 		}
@@ -193,7 +193,7 @@ func TestRender(t *testing.T) {
 	eq(t, "count で切ったとき", out(Query{Format: formatCount, Limit: 1}, rows), "matched=5 shown=1 total=5\n")
 	eq(t, "path", out(Query{Format: formatPath, Types: []string{"guide"}}, rows), "README\ndocs/claude/worktree\n")
 	var list []any
-	if v, err := pyjson.Loads(out(Query{Format: FormatJSON}, rows)); err == nil {
+	if v, err := jsonobj.Loads(out(Query{Format: FormatJSON}, rows)); err == nil {
 		list, _ = v.([]any)
 	}
 	eq(t, "json", len(list), 5)
@@ -217,7 +217,7 @@ func TestRender(t *testing.T) {
 
 // NFC にそろえて比べ、結合文字は幅 0。
 func TestNormalization(t *testing.T) {
-	nfd := pyfmt.NFD("が")
+	nfd := textutil.NFD("が")
 	w := newWorkspace(t)
 	w.put("docs/"+nfd+".md", doc("tags: ["+nfd+"]", "title: "+nfd), "")
 	rows := collect(w.conf(), w.root, collectOptions{refresh: true, parse: true}).rows
@@ -251,8 +251,8 @@ func TestProjectsAreSearchedWithPathsFromTheWorkspaceRoot(t *testing.T) {
 	eq(t, "code", code, 0)
 	var got [][2]string
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		v, _ := pyjson.Loads(line)
-		o := v.(*pyjson.Object)
+		v, _ := jsonobj.Loads(line)
+		o := v.(*jsonobj.Object)
 		got = append(got, [2]string{o.String("concept_id"), o.String("directory")})
 	}
 	eq(t, "rows", got, [][2]string{{"docs/w", "docs"}, {"projects/lib/docs/x", "projects/lib/docs"}})
@@ -300,7 +300,7 @@ func TestAPastDeadlineStopsBeforeAnyTree(t *testing.T) {
 func TestNFCDuplicatesAreFolded(t *testing.T) {
 	w := newWorkspace(t)
 	w.put("が.md", doc("type: a"), "")
-	w.put(pyfmt.NFD("が")+".md", doc("type: b"), "")
+	w.put(textutil.NFD("が")+".md", doc("type: b"), "")
 	names, _ := os.ReadDir(w.root)
 	if len(names) < 4 {
 		t.Skip("このファイルシステムは名前を正規化する")
@@ -435,7 +435,7 @@ func (w *workspace) hint(rel, text, tool, kind, base string) string {
 		testkit.Put(w.t, path, text)
 	}
 	in := hookio.Input{Event: hookio.PostToolUse, ToolName: tool, Cwd: base,
-		ToolInput: pyjson.NewObject("file_path", path), ToolResponse: pyjson.NewObject("type", kind, "filePath", path)}
+		ToolInput: jsonobj.NewObject("file_path", path), ToolResponse: jsonobj.NewObject("type", kind, "filePath", path)}
 	return MissingFrontmatter(w.conf(), w.root, in)
 }
 

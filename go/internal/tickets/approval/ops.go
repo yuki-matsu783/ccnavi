@@ -14,7 +14,7 @@ import (
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/pathcase"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/approval/marks"
@@ -348,11 +348,11 @@ func followupTicket(conf *config.Settings, root string, parent *ticket.Ticket, p
 func entryKey(raw any) string {
 	m, ok := raw.(*yaml.Map)
 	if !ok {
-		return "\x00" + pyfmt.Str(raw)
+		return "\x00" + untyped.Text(raw)
 	}
 	var pairs []string
 	for k, v := range m.All() {
-		pairs = append(pairs, pyfmt.Str(k)+"\x00"+pyfmt.Str(v))
+		pairs = append(pairs, untyped.Text(k)+"\x00"+untyped.Text(v))
 	}
 	sort.Strings(pairs)
 	return strings.Join(pairs, "\x01")

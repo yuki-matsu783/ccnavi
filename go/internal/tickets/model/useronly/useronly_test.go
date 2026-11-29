@@ -302,7 +302,7 @@ func TestPlanOrderIsNotStopped(t *testing.T) {
 		"ccnavi --plan-order i0001 --fill-phases",
 		".ccnavi/bin/ccnavi --plan-order i0001 --fill-phases",
 	} {
-		if rule.Compiled.Search(command) {
+		if rule.Compiled.MatchString(command) {
 			t.Errorf("%q に当たった", command)
 		}
 		if kind, found := HumanPathForm(command); kind != humanNone {
@@ -320,7 +320,7 @@ func TestRuleNamesTheScriptToType(t *testing.T) {
 		t.Fatal(err)
 	}
 	approve := config.ScriptCommand(root, "ccnavi-user-agree.sh")
-	if !rule.Compiled.Search(approve) {
+	if !rule.Compiled.MatchString(approve) {
 		t.Errorf("%q に当たらない", approve)
 	}
 	said := texts.Spoken(rule)

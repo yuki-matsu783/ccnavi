@@ -307,7 +307,7 @@ case " $* " in
   [ -z "$STUB_FAIL_YES" ] || { echo "置けない" >&2; exit 1; }
   done_plan=""; prev=""
   for a in "$@"; do [ "$prev" = --accept-done ] && done_plan="$a"; prev="$a"; done
-  op=$(sed -n 's/.*"op": "\([0-9a-f]*\)".*/\1/p' "$done_plan")
+  op=$(sed -n 's/.*"op": *"\([0-9a-f]*\)".*/\1/p' "$done_plan")
   if [ -n "$STUB_MISMATCH" ]; then
     "$STUB_EXE" --root "$root" ops applied "$op" accepted_on_host u1
     printf '{"version":2,"ok":false,"mismatch":true,"changed":["u1"]}\n'
@@ -326,8 +326,8 @@ func decideBegin(mrURL string) map[string]any {
 		"shown":   []any{map[string]any{"key": "u1", "id": "d1", "url": "u1", "path": "a.py", "line": 3, "version": "v1", "body": "指摘の本文\n```py\nx\n```"}},
 		"choices": map[string]any{"u1": "issue"},
 		"plan":    map[string]any{"digest": "d0"},
-		"stages":  [][]string{{"reply", "reply"}, {"issue", "issue"}, {"note", "comment"}},
-	}, planOf("d0", map[string]any{"id": "d1", "key": "u1", "reply": acceptMarker + "\nok\n"}))
+		"stages":  [][]string{{"issue", "issue"}, {"reply", "reply"}, {"note", "comment"}},
+	}, planOf("d0", map[string]any{"id": "d1", "key": "u1", "reply": acceptMarker + "\nissue: {issue_url}\n"}))
 }
 
 // 子の PATH に並べる標準コマンド。PATH は偽の道具の bin とシェル本体の置き場だけで組む。sh が使うコマンドはここに足す。
@@ -509,6 +509,12 @@ func answerOf(t testing.TB, out string) map[string]any {
 	ls := lines(strings.TrimSpace(out))
 	if len(ls) == 0 {
 		t.Fatal("標準出力が空")
+	}
+	// 一部だけ通ったときは、JSON の後ろに 通ったもの・残り・次 が続く。答えは最後の JSON の行。
+	for i := len(ls) - 1; i >= 0; i-- {
+		if strings.HasPrefix(ls[i], "{") {
+			return decode(t, ls[i])
+		}
 	}
 	return decode(t, ls[len(ls)-1])
 }

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/config/phases"
@@ -26,7 +26,7 @@ func phaseWith(number int, states []place.State, kinds ...marks.Kind) *Phase {
 		p.States[id] = s
 	}
 	for _, k := range kinds {
-		p.Marks[k] = pyjson.NewObject()
+		p.Marks[k] = jsonobj.NewObject()
 	}
 	p.owner = &ticket.Ticket{ID: "p"}
 	return p
@@ -98,7 +98,7 @@ func TestNextHintOffersAnEarlierBranchWithoutChildren(t *testing.T) {
 		if n == 1 || n == 3 {
 			c := &ticket.Ticket{ID: "c", Parent: "i0001", ReviewRequired: ticket.Unneeded}
 			p.Tickets, p.States = []*ticket.Ticket{c}, map[string]place.State{"c": place.Done}
-			p.Marks[marks.Skipped] = pyjson.NewObject()
+			p.Marks[marks.Skipped] = jsonobj.NewObject()
 		}
 		list = append(list, p)
 	}
@@ -161,7 +161,7 @@ func TestAssessManualWithoutGit(t *testing.T) {
 	yes := true
 	reviewPhase := func(children ...*ticket.Ticket) *Phase {
 		p := gateCase{Type: &yes}.phase()
-		p.Marks[marks.Requested] = pyjson.NewObject()
+		p.Marks[marks.Requested] = jsonobj.NewObject()
 		for _, c := range children {
 			p.Tickets = append(p.Tickets, c)
 			p.States[c.ID] = c.State
@@ -237,7 +237,7 @@ func TestUnsettledParentFolderIsNeitherReadNorMarked(t *testing.T) {
 	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "done", "i0001-01-01.md"),
 		childText("i0001-01-01", "i0001", "1", "false", []string{"wip/research/*"}, `completed_at: "2026-01-01T00:00:00+0900"`))
 	testkit.Git(t, home, "checkout", "-q", "-b", "other")
-	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "phases", "i0001", "1.reviewed"), `{"at": "2026-01-01"}`)
+	testkit.Put(t, filepath.Join(testkit.ApprovedDir(root, "i0001"), "phases", "i0001", "1.reviewed"), `{"at":"2026-01-01"}`)
 	conf := testkit.Settings(t, root)
 	list := Phases(conf, root, "i0001", nil)
 	if len(list) != 1 || len(list[0].Marks) != 0 {

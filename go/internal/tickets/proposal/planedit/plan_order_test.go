@@ -41,7 +41,7 @@ func TestAProposalChangedWhileSavingWritesNothing(t *testing.T) {
 	if s == nil {
 		t.Fatal(why)
 	}
-	order, why := ParseOrder(`{"plan": {"2": [3], "3": [1], "4": [2]}}`, s.Parent)
+	order, why := ParseOrder(`{"plan":{"2":[3],"3":[1],"4":[2]}}`, s.Parent)
 	if order == nil {
 		t.Fatal(why)
 	}

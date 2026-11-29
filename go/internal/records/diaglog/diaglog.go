@@ -10,7 +10,7 @@ import (
 	"ccnavi/internal/infra/env"
 	"ccnavi/internal/infra/fsio"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyfmt"
+	"ccnavi/internal/infra/untyped"
 	"ccnavi/internal/records/redact"
 )
 
@@ -87,7 +87,7 @@ func (l *Logger) log(level Level, msg string, kv []any) {
 	}
 	var tail strings.Builder
 	for i := 0; i < len(kv); i += 2 {
-		key := pyfmt.Str(kv[i])
+		key := untyped.Text(kv[i])
 		var value any
 		if i+1 < len(kv) {
 			value = kv[i+1]
@@ -113,7 +113,7 @@ func text(value any) string {
 		}
 		return "false"
 	}
-	return pyfmt.Str(value)
+	return untyped.Text(value)
 }
 
 func scrub(value string) string { return redact.Redact(maskUserinfo(value)) }

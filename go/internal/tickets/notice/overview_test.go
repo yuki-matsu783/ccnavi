@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"ccnavi/internal/infra/golden"
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/testkit"
 )
@@ -67,20 +67,20 @@ func TestOverviewMatchesGolden(t *testing.T) {
 			states = append(states, []any{c.Ident, c.State})
 		}
 		children = append(children, states)
-		dumped, err := pyjson.Dumps(RemoteInfo(r.path), pyjson.Options{})
+		dumped, err := jsonobj.Dumps(RemoteInfo(r.path), jsonobj.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
-		remote, _ := pyjson.Loads(dumped)
+		remote, _ := jsonobj.Loads(dumped)
 		remotes = append(remotes, plain(remote))
 	}
 	testkit.SameJSON(t, map[string]any{"rows": rows, "lines": lines, "children": children, "remote": remotes,
 		"text": Parents(conf, root)}, want)
 }
 
-// plain は pyjson の値を encoding/json で出せる形にする。
+// plain は jsonobj の値を encoding/json で出せる形にする。
 func plain(v any) any {
-	if o, ok := v.(*pyjson.Object); ok {
+	if o, ok := v.(*jsonobj.Object); ok {
 		out := map[string]any{}
 		for k, x := range o.All() {
 			out[k.(string)] = plain(x)

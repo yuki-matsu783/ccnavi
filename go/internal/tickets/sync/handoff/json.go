@@ -1,7 +1,7 @@
 package handoff
 
 import (
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 )
 
 // 拡張（handoffmodel.ts）が読む欄。キーの順も契約なので、変えない。
@@ -14,8 +14,8 @@ func strs(in []string) []any {
 	return out
 }
 
-func (e *Entry) json() *pyjson.Object {
-	return pyjson.NewObject(
+func (e *Entry) json() *jsonobj.Object {
+	return jsonobj.NewObject(
 		"path", e.Rel,
 		"draft", e.draftRel(),
 		"kind", string(e.Kind.ID),
@@ -30,16 +30,16 @@ func (e *Entry) json() *pyjson.Object {
 }
 
 // JSON は見るだけの形（user handoff --json）の答え。
-func (p *Plan) JSON() *pyjson.Object {
+func (p *Plan) JSON() *jsonobj.Object {
 	ignored := make([]any, len(p.Ignored))
 	for i, g := range p.Ignored {
-		ignored[i] = pyjson.NewObject("path", g.path, "why", string(g.why))
+		ignored[i] = jsonobj.NewObject("path", g.path, "why", string(g.why))
 	}
 	entries := make([]any, len(p.Entries))
 	for i, e := range p.Entries {
 		entries[i] = e.json()
 	}
-	out := pyjson.NewObject(
+	out := jsonobj.NewObject(
 		"version", JSONVersion,
 		"tree", p.Tree,
 		"ignored", len(p.Ignored),
@@ -55,24 +55,24 @@ func (p *Plan) JSON() *pyjson.Object {
 }
 
 // errorJSON は失敗だけを言う答え（取り込みの失敗と、入口が組み合わせの誤りで断るときの形）。
-func errorJSON(text string) *pyjson.Object {
-	return pyjson.NewObject("version", JSONVersion, "ok", false, "error", text)
+func errorJSON(text string) *jsonobj.Object {
+	return jsonobj.NewObject("version", JSONVersion, "ok", false, "error", text)
 }
 
 // JSON は取り込み（user handoff --yes --json）の答え。
-func (a *Applied) JSON() *pyjson.Object {
+func (a *Applied) JSON() *jsonobj.Object {
 	if !a.OK {
 		return errorJSON(a.Error)
 	}
 	applied := make([]any, len(a.Applied))
 	for i, e := range a.Applied {
-		applied[i] = pyjson.NewObject("path", e.Rel, "kind", string(e.Kind.ID))
+		applied[i] = jsonobj.NewObject("path", e.Rel, "kind", string(e.Kind.ID))
 	}
 	kept := make([]any, len(a.KeptDrafts))
 	for i, k := range a.KeptDrafts {
-		kept[i] = pyjson.NewObject("path", k.Path, "reason", k.Reason)
+		kept[i] = jsonobj.NewObject("path", k.Path, "reason", k.Reason)
 	}
-	return pyjson.NewObject(
+	return jsonobj.NewObject(
 		"version", JSONVersion,
 		"ok", true,
 		"applied", applied,

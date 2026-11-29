@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"ccnavi/internal/infra/pyjson"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/yaml"
 	"ccnavi/internal/policy/rules"
 	"ccnavi/internal/tickets/config/phases"
@@ -225,7 +225,7 @@ func graph(t *Template, types *phases.Types, sha string) []any {
 			}
 			return got
 		}
-		after := pyjson.NewObject()
+		after := jsonobj.NewObject()
 		rows := []any{}
 		for i, item := range p.items {
 			n := p.first + i
@@ -250,7 +250,7 @@ func graph(t *Template, types *phases.Types, sha string) []any {
 					reviewAt = at
 				}
 			}
-			rows = append(rows, pyjson.NewObject("number", n, "from", n, "type", item.Type, "title", title,
+			rows = append(rows, jsonobj.NewObject("number", n, "from", n, "type", item.Type, "title", title,
 				"review", needJSON(ticket.ChosenReview(item.Review, typeReview)), "deferred", item.Deferred,
 				"review_at", reviewAt, "locked", false))
 		}
@@ -267,7 +267,7 @@ func graph(t *Template, types *phases.Types, sha string) []any {
 				}
 			}
 		}
-		out = append(out, pyjson.NewObject("ticket", t.Name, "part", string(p.key), "source_sha", sha,
+		out = append(out, jsonobj.NewObject("ticket", t.Name, "part", string(p.key), "source_sha", sha,
 			"items", rows, "after", after, "proposed", after, "current", nil,
 			"loose", inPart(loose), "ready", inPart(ready), "problems", errs))
 	}

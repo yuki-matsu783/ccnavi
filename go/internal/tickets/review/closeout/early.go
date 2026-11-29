@@ -10,8 +10,8 @@ import (
 
 	"ccnavi/internal/infra/config"
 	"ccnavi/internal/infra/fsio"
+	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
-	"ccnavi/internal/infra/pyjson"
 	"ccnavi/internal/tickets/approval"
 	"ccnavi/internal/tickets/approval/marks"
 	"ccnavi/internal/tickets/lifecycle/ops"
@@ -189,7 +189,7 @@ func CloseEarly(stdin *bufio.Reader, stdout, stderr io.Writer, conf *config.Sett
 	if err != nil {
 		return config.ExitError, err
 	}
-	mark := pyjson.NewObject("reason", reason, "at", stamp, "mr", result.MR.Number, "cancelled", settled.cancelled,
+	mark := jsonobj.NewObject("reason", reason, "at", stamp, "mr", result.MR.Number, "cancelled", settled.cancelled,
 		"skipped", numbers(settled.skipped), "settled", numbers(settled.reviewed), "accepted", accepted)
 	if !request.ParentMark(stderr, home, parent.ID, marks.CloseEarly, mark) {
 		return config.ExitError, nil
@@ -285,7 +285,7 @@ func (l *leftovers) nothing() bool {
 	return len(l.todo) == 0 && len(l.notEnded) == 0 && len(l.unreviewed) == 0 && len(l.unresolved) == 0 && !l.unplanned
 }
 
-func leftoversOf(parent *ticket.Ticket, phases []*phase.Phase, result host.Result, ledger []*pyjson.Object) *leftovers {
+func leftoversOf(parent *ticket.Ticket, phases []*phase.Phase, result host.Result, ledger []*jsonobj.Object) *leftovers {
 	left := &leftovers{
 		unplanned: parent.HasPlan() && !parent.FeedbackPlanned,
 		// 未解決は依頼の投稿者を見ずに数える（ターミナルの判断で全部を受け入れるので、取りこぼさない側）。
@@ -383,7 +383,7 @@ func settle(stdout, stderr io.Writer, conf *config.Settings, root string, parent
 			if err != nil {
 				return out, false, err
 			}
-			if !request.Mark(stderr, home, parent.ID, p.Number, marks.Skipped, pyjson.NewObject("by", request.ByCloseEarly, "at", stamp)) {
+			if !request.Mark(stderr, home, parent.ID, p.Number, marks.Skipped, jsonobj.NewObject("by", request.ByCloseEarly, "at", stamp)) {
 				return out, false, nil
 			}
 			out.skipped = append(out.skipped, p.Number)
@@ -395,7 +395,7 @@ func settle(stdout, stderr io.Writer, conf *config.Settings, root string, parent
 			if err != nil {
 				return out, false, err
 			}
-			data := pyjson.NewObject("by", request.ByCloseEarly, "at", stamp, "mr", mr, "accepted", []any{})
+			data := jsonobj.NewObject("by", request.ByCloseEarly, "at", stamp, "mr", mr, "accepted", []any{})
 			if !request.Mark(stderr, home, parent.ID, p.Number, marks.Reviewed, data) {
 				return out, false, nil
 			}
