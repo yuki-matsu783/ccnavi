@@ -83,7 +83,7 @@ func atStop(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 	}
 	if nudge == "" {
 		// ほかの促しが無いときだけ見る。この促しで続けた回は stop_hook_active が真になり、ほかの促しが黙るため。
-		nudge = englishNudge(conf, root, in, record)
+		nudge = englishNudge(conf, root, asked, record)
 	}
 	// 計画は促しの連鎖の後で確定する（回数を進める副作用で判断が食い違わないように）。
 	planStopReview(stderr, conf, root, in, mode, nudge != "", cont, raw)
@@ -244,7 +244,6 @@ func englishNudge(conf *config.Settings, root string, in hookio.Input, record *a
 	if len(hits) == 0 {
 		return ""
 	}
-	overReport(record)
 	record.Decision, record.Code = audit.Nudge, codeEnglishNudge
 	record.Enforced = true
 	return codeEnglishNudge + ": " + texts.Say(root, codeEnglishNudge, texts.Values{"quoted": langguard.Quoted(hits)}, nil)

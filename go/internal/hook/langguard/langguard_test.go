@@ -82,6 +82,13 @@ func TestHits(t *testing.T) {
 		{"1 行の前置きは見ない", hookio.Input{}, []string{userLine, text("Let me check the file."), toolUse, toolRes, text("直しました。")}, 0},
 		{"前のターンの英語は見ない", hookio.Input{}, []string{text(english), userLine, text("直しました。")}, 0},
 		{"入力と記録で同じ箇所は 1 件", hookio.Input{LastAssistantMessage: english}, []string{userLine, text(english)}, 1},
+		// JSON の最終回答は見ないが、途中の英語の報告は見る。
+		{"JSON の最終回答でも途中の英語は見る", hookio.Input{LastAssistantMessage: `{"ok": true}`},
+			[]string{userLine, text(multi), toolUse, toolRes, text(`{"ok": true}`)}, 1},
+		{"サブエージェントの英語は見ない", hookio.Input{},
+			[]string{userLine, `{"type":"assistant","isSidechain":true,"message":{"content":[{"type":"text","text":` + quote(english) + `}]}}`}, 0},
+		{"パスと識別子の多い日本語は見ない", hookio.Input{LastAssistantMessage: "go/internal/hook/langguard/langguard.go と stop.go を直した。"}, nil, 0},
+		{"長音符の多い日本語は見ない", hookio.Input{LastAssistantMessage: "サーバーのユーザー設定をコンピューターに反映するための確認です。configure server"}, nil, 0},
 	}
 	for _, c := range cases {
 		if len(c.rows) > 0 {
@@ -90,6 +97,14 @@ func TestHits(t *testing.T) {
 		if got := Hits(c.in); len(got) != c.want {
 			t.Errorf("%s: Hits = %q, want %d 件", c.name, got, c.want)
 		}
+	}
+}
+
+// 引用するのは、英語主体の行。日本語の前置きの行を英語の箇所として挙げない。
+func TestHitsQuoteTheEnglishLine(t *testing.T) {
+	got := Hits(hookio.Input{LastAssistantMessage: "まず確認します。\n" + english})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "The build failed") {
+		t.Errorf("Hits = %q", got)
 	}
 }
 

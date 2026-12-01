@@ -10,6 +10,7 @@ import (
 	"ccnavi/internal/infra/jsonobj"
 	"ccnavi/internal/infra/ospath"
 	"ccnavi/internal/infra/textutil"
+	"ccnavi/internal/infra/untyped"
 )
 
 const (
@@ -38,12 +39,15 @@ var ignores = []*regexp.Regexp{
 	regexp.MustCompile(`\[[^\]]*\]\([^)]*\)`),
 	regexp.MustCompile(`https?://\S+`),
 	regexp.MustCompile(`[\w.+-]+@[\w-]+\.[\w.-]+`),
+	// パス（/ \ _ を含む語）とファイル名・識別子（stop.go のような、字の間に . を持つ語）。日本語の報告に混ざる分は英語として数えない。
+	regexp.MustCompile(`\S*[/\\_]\S*|\w+\.\w+\S*`),
 }
 
 var fence = regexp.MustCompile("(?s)^```(?:json)?\\s*|\\s*```$")
 
+// isJapanese は日本語の字か。長音符（サーバーの「ー」）と「々」は文字の種類が共通なので、別に足す。
 func isJapanese(r rune) bool {
-	return ('ぁ' <= r && r <= 'ん') || ('ァ' <= r && r <= 'ヶ') || ('一' <= r && r <= '龥')
+	return unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Han, r) || r == 'ー' || r == '々'
 }
 
 func isLatin(r rune) bool { return r < unicode.MaxASCII && unicode.IsLetter(r) }
@@ -89,12 +93,25 @@ func isMidEnglish(text string) bool {
 	return IsEnglish(text, minLatinMidLong)
 }
 
+// head は挙げる箇所の頭を返す。本文の最初に英語主体だった行を選び、無ければ最初の行にする。
 func head(text, label string) string {
+	lines := ospath.Splitlines(ospath.Strip(text))
 	first := ""
-	if lines := ospath.Splitlines(ospath.Strip(text)); len(lines) > 0 {
+	if len(lines) > 0 {
 		first = lines[0]
 	}
-	return label + textutil.Head(first, headRunes)
+	for _, l := range lines {
+		if IsEnglish(l, 1) {
+			first = l
+			break
+		}
+	}
+	return label + textutil.Head(ospath.Strip(first), headRunes)
+}
+
+// isFinalEnglish は最終回答が英語主体か。JSON の値そのものの回答（スクリプトが読む出力）は見ない。
+func isFinalEnglish(text string) bool {
+	return IsEnglish(text, minLatin) && !looksLikeJSON(text)
 }
 
 func object(v any) *jsonobj.Object {
@@ -104,7 +121,7 @@ func object(v any) *jsonobj.Object {
 
 // isUserTurn はユーザが入力した発言か（ツール結果やメタ情報の user の行を除く）。
 func isUserTurn(entry *jsonobj.Object) bool {
-	if entry.String("type") != "user" || entry.Value("isMeta") == true {
+	if entry.String("type") != "user" {
 		return false
 	}
 	switch content := object(entry.Value("message")).Value("content").(type) {
@@ -125,15 +142,24 @@ func isUserTurn(entry *jsonobj.Object) bool {
 func entries(path string) []*jsonobj.Object {
 	var rows []*jsonobj.Object
 	_ = fsio.ScanTail(path, tailFirst, tailLimit, tailGrow, func(tail []byte, whole bool) bool {
-		raw, _ := fsio.Decode(tail, fsio.Replace)
+		raw, _ := fsio.DecodeBytes(tail, fsio.Replace)
 		rows = rows[:0]
 		started := whole
-		for _, line := range ospath.Splitlines(raw) {
+		// 区切りは改行だけ（Splitlines は U+2028 などでも割り、JSON の行を壊す）。
+		for _, line := range strings.Split(raw, "\n") {
 			v, err := jsonobj.Loads(ospath.Strip(line))
 			if err != nil || object(v) == nil {
 				continue
 			}
 			e := object(v)
+			// サブエージェントの行・メタ情報・圧縮の要約は、このターンの本文ではない。
+			if untyped.Present(e.Value("isSidechain")) || untyped.Present(e.Value("isMeta")) || untyped.Present(e.Value("isCompactSummary")) {
+				continue
+			}
+			if e.Value("type") == "system" && e.Value("subtype") == "compact_boundary" {
+				rows, started = rows[:0], true
+				continue
+			}
 			if isUserTurn(e) {
 				rows, started = rows[:0], true
 				continue
@@ -166,16 +192,11 @@ func passages(rows []*jsonobj.Object) []string {
 				final = nil
 			case "text":
 				final = append(final, block.String("text"))
-			case "thinking":
-				// thinkingDisplay が updates のときは、中身のある thinking が途中の報告として画面に出る。
-				if t := block.String("thinking"); entry.String("thinkingDisplay") == "updates" && ospath.Strip(t) != "" && isMidEnglish(t) {
-					hits = append(hits, head(t, labelMid))
-				}
 			}
 		}
 	}
 	for _, t := range final {
-		if IsEnglish(t, minLatin) {
+		if isFinalEnglish(t) {
 			hits = append(hits, head(t, ""))
 		}
 	}
@@ -185,14 +206,11 @@ func passages(rows []*jsonobj.Object) []string {
 // Hits は Stop の入力から、このターンで英語主体だった箇所を頭の 1 行ずつ返す。該当がなければ空を返す。
 func Hits(in hookio.Input) []string {
 	msg := in.LastAssistantMessage
-	if looksLikeJSON(msg) {
-		return nil
-	}
 	var hits []string
 	if in.TranscriptPath != "" {
 		hits = passages(entries(in.TranscriptPath))
 	}
-	if msg != "" && IsEnglish(msg, minLatin) {
+	if isFinalEnglish(msg) {
 		if first := head(msg, ""); !contains(hits, first) {
 			hits = append(hits, first)
 		}
