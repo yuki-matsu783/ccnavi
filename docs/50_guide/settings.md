@@ -187,6 +187,7 @@ ccnavi の動作に依存する決まりと考え方なので、ワークスペ�
 | `CCNAVI_GUARD_TICKET_APPROVAL` | `enable`（既定）、`disable`。チケットの承認の経路を守るか。enable なら、承認などユーザだけが行う操作を、エージェントがシェルから打つ形を止める。ユーザ専用の sh（`ccnavi-user-*.sh`）の一部は、標準入力がターミナルであることも求める。テストやターミナルの無い実行環境（CI など）で切る。`dry-run` は取らず、書かれていたら `enable` として扱い、`--lint` が error にする |
 | `GITHUB_TOKEN` / `GITLAB_TOKEN` | レビューの依頼と確認がリモートを読み書きするときの認証。どちらが要るかは origin の URL で決まる |
 | `CCNAVI_LEARNING` | 学びの蓄積を使うか。`enable` / `disable`、既定 `enable`。子チケットをクローズするときに気づきの記録（`wip/handoff/learnings/<子>.md`）を求め、親をクローズするときに気づきの処理の証跡を確かめる（[記録](records.md)の「学びの蓄積」） |
+| `CCNAVI_JAPANESE_GUARD` | `enable`（既定）、`disable`。ターンの終わりに本文が英語主体なら、日本語で書き直すよう促すか（[フック](hooks.md)の `NUDGE_ENGLISH_REPLY`）。`claude -p` で人が読まない出力を作るときなどに切る |
 | `CCNAVI_LEARNING_SOURCES` | パターンの観測元の数が何以上なら提案に足りるか。既定 3 |
 | `CCNAVI_LEARNING_NOTICE_COUNT` | 提案の候補が何件溜まったら SessionStart で知らせるか。既定 5 |
 | `CCNAVI_SCRATCHPAD_WARN_MB` | ワークスペースルート直下の `scratchpad/` の中身がこの大きさ（MB）を超えたとき、セッションの起動（SessionStart の `startup`）で消してよいものをユーザに尋ねる文を渡す（再開・compact・clear では出さない）。既定は `500`。`0` なら知らせない。読めない値と負の値は既定に戻る |
