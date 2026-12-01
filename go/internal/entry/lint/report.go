@@ -28,6 +28,7 @@ const (
 	whereUnwatched  = "(unwatched)"
 	whereTicket     = "(ticket)"
 	whereLearning   = "(learning)"
+	whereJapanese   = "(japanese-guard)"
 	whereProject    = "(project)"
 	whereProjects   = "(projects)"
 	whereVersion    = "(version)"
@@ -244,6 +245,11 @@ func switchProblems(conf *config.Settings, guardUnwatched config.Mode) []rules.P
 	if v := conf.LearningDeclared; v != "" && v != string(config.Enable) && v != string(config.Disable) {
 		out = append(out, rules.Problem{Severity: rules.Warn, Rule: whereLearning, Detail: fmt.Sprintf(
 			"%s=%s。enable か disable しか受け付けない。今は enable として動いている", env.Learning, v)})
+	}
+	// 日本語の促しの書き誤りも enable として動く。判定に関わらないので warn。
+	if v := conf.JapaneseGuard; v != "" && v != string(config.Enable) && v != string(config.Disable) {
+		out = append(out, rules.Problem{Severity: rules.Warn, Rule: whereJapanese, Detail: fmt.Sprintf(
+			"%s=%s。enable か disable しか受け付けない。今は enable として動いている", env.JapaneseGuard, v)})
 	}
 	// 切ってあるのは設定として正しいが、外から見て「ルールが揃っている状態」と区別が付かないので言う。
 	if guardUnwatched == config.Disable {

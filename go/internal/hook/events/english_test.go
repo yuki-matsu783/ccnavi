@@ -18,7 +18,7 @@ func runEnglish(t *testing.T, conf *config.Settings, root string, in hookio.Inpu
 	return englishNudge(conf, root, in, record), record
 }
 
-// 英語主体の最終回答は、挙げた箇所つきで日本語への書き直しを促し、促しとして記録する。
+// 英語主体の最終回答には、挙げた箇所つきで日本語への書き直しを促し、その促しを記録する。
 func TestEnglishNudgeTextAndRecord(t *testing.T) {
 	root := stopWorkspace(t, nil, nil, nil, nil)
 	conf := testkit.Settings(t, root)
@@ -33,7 +33,7 @@ func TestEnglishNudgeTextAndRecord(t *testing.T) {
 	}
 }
 
-// 止めない回: 日本語、stop_hook_active（1 ターンに 1 回）、サブエージェント、disable。
+// 日本語の回、stop_hook_active の回（1 ターンに 1 回）、サブエージェントの回、disable のときは止めない。
 func TestEnglishNudgeGates(t *testing.T) {
 	root := stopWorkspace(t, nil, nil, nil, nil)
 	conf := testkit.Settings(t, root)

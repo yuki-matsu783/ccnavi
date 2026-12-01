@@ -73,7 +73,7 @@ undo: rm -- .ccnavi/config/common/probe.json
 - 終わったサブエージェントが、範囲外の変更を残したか範囲を確かめられないまま終わったとき（`NUDGE_SUBAGENT_OUTCOME`）
 - チケットに結び付かない直接作業のワークツリーに、取り込み先に入っていないコミットがあるのに`integrate`を打っていないとき（`NUDGE_INTEGRATE`）。差分を確かめてもらい、了承を得てから取り込む。直接作業のコミットは`integrate`の直前にまとめて打つので、未コミットの変更だけのときと、`integrate`のあとで確定を待っているときは促さない
 - `match: Stop`のルールが渡す回（`NUDGE_STOP_RULE`。[rules.md](rules.md)）
-- そのターンの本文が英語主体だったとき（`NUDGE_ENGLISH_REPLY`）。英字が日本語の文字数の3倍を超える箇所だけを、日本語に書き直してもらう。ほかの促しが無い回にだけ出し、書き直しがまた英語でもそこで止める。コードブロック・インラインコード・URL・Markdownのリンクは数えず、JSONだけの回答は見ない。`CCNAVI_JAPANESE_GUARD=disable`で切る（[設定](settings.md)）
+- 本文が英語主体だったとき（`NUDGE_ENGLISH_REPLY`）に、英語で書いた箇所を日本語に書き直すよう促す。英字が日本語の文字数の3倍を超えるときに当たる。ほかの促しが無い回にだけ出し、書き直しがまた英語でもそこで止める。コードブロック・インラインコード・URL・Markdownのリンクは数えず、JSONだけの回答は見ない。`CCNAVI_JAPANESE_GUARD=disable`で切る（[設定](settings.md)）
 
 1 回の`Stop`で止める理由は 1 つで、どの促しも、同じ状態では 1 回だけである。`dry-run`でも止める（止めないと文がモデルに届かないため）。
 

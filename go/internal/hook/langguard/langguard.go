@@ -13,14 +13,14 @@ import (
 )
 
 const (
-	// minLatin は、英字がこれ未満の本文は見ない（「OK」「Done」程度の短い返事）。
+	// minLatin は、英字がこの数に届かない本文は見ない（「OK」「Done」程度の短い返事）。
 	minLatin = 25
-	// minLatinMid は複数行の途中報告、minLatinMidLong は 1 行の途中報告を見る最小の英字数。
+	// minLatinMid は複数行の途中の報告を、minLatinMidLong は 1 行の途中の報告を見るのに要る英字の最小数。
 	minLatinMid     = 60
 	minLatinMidLong = 250
 	// ratio は、英字の数が日本語の文字数のこの倍を超えたら英語主体とみなす。
 	ratio = 3
-	// headRunes は挙げる箇所の先頭の長さ（字）。
+	// headRunes は、挙げる箇所の頭から残す長さ（字数）。
 	headRunes = 80
 	// labelMid は途中の報告に付ける目印。
 	labelMid = "（途中の報告）"
@@ -48,7 +48,7 @@ func isJapanese(r rune) bool {
 
 func isLatin(r rune) bool { return r < unicode.MaxASCII && unicode.IsLetter(r) }
 
-// IsEnglish は、数えないものを除いた本文が英語主体か。英字が min 以上で、日本語の文字数の ratio 倍を超えるとき真。
+// IsEnglish は、数えないものを除いた本文が英語主体かを判定する。英字が min 以上で、かつ日本語の文字数の ratio 倍を超えるとき真を返す。
 func IsEnglish(text string, min int) bool {
 	for _, p := range ignores {
 		text = p.ReplaceAllString(text, "")
@@ -75,7 +75,7 @@ func looksLikeJSON(text string) bool {
 	return err == nil
 }
 
-// isMidEnglish は途中報告の判定。1 行の前置きは見逃し、複数行か長い段落だけを見る。
+// isMidEnglish は途中の報告を判定する。1 行の前置きは見ず、複数行か長い段落だけを見る。
 func isMidEnglish(text string) bool {
 	lines := 0
 	for _, l := range ospath.Splitlines(ospath.Strip(text)) {
@@ -145,7 +145,7 @@ func entries(path string) []*jsonobj.Object {
 	return rows
 }
 
-// passages は、ターンの記録から英語主体の箇所を、頭の 1 行ずつで返す。最終回答は、最後のツール呼び出しより後の本文。
+// passages は、ターンの記録から英語主体の箇所を頭の 1 行ずつ返す。最終回答は、最後のツール呼び出しより後の本文とする。
 func passages(rows []*jsonobj.Object) []string {
 	var final, hits []string
 	for _, entry := range rows {
@@ -157,7 +157,7 @@ func passages(rows []*jsonobj.Object) []string {
 			block := object(b)
 			switch block.String("type") {
 			case "tool_use":
-				// 最終回答にならなかった本文は途中報告。長いものだけ見る。
+				// 最終回答にならなかった本文は途中の報告として扱い、長いものだけ見る。
 				for _, t := range final {
 					if isMidEnglish(t) {
 						hits = append(hits, head(t, labelMid))
@@ -167,7 +167,7 @@ func passages(rows []*jsonobj.Object) []string {
 			case "text":
 				final = append(final, block.String("text"))
 			case "thinking":
-				// thinkingDisplay が updates のとき、中身のある thinking は画面に途中報告として出る。
+				// thinkingDisplay が updates のときは、中身のある thinking が途中の報告として画面に出る。
 				if t := block.String("thinking"); entry.String("thinkingDisplay") == "updates" && ospath.Strip(t) != "" && isMidEnglish(t) {
 					hits = append(hits, head(t, labelMid))
 				}
@@ -182,7 +182,7 @@ func passages(rows []*jsonobj.Object) []string {
 	return hits
 }
 
-// Hits は Stop の入力から、このターンで英語主体だった箇所を、頭の 1 行ずつで返す。なければ空。
+// Hits は Stop の入力から、このターンで英語主体だった箇所を頭の 1 行ずつ返す。該当がなければ空を返す。
 func Hits(in hookio.Input) []string {
 	msg := in.LastAssistantMessage
 	if looksLikeJSON(msg) {
@@ -209,7 +209,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// Quoted は挙げる箇所を、文面に差し込む 1 つの文字列にする（最大 5 件。「」で囲んで並べる）。
+// Quoted は、挙げる箇所を文面に差し込む 1 つの文字列にまとめる。最大 5 件まで、「」で囲んで並べる。
 func Quoted(hits []string) string {
 	var b strings.Builder
 	for _, h := range hits[:min(len(hits), 5)] {

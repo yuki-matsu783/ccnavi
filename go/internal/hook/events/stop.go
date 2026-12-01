@@ -82,7 +82,7 @@ func atStop(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 		nudge = stopRulesNudge(stderr, conf, root, asked, record)
 	}
 	if nudge == "" {
-		// ほかの促しが無いときだけ見る（この促しで続けた回は stop_hook_active が真になり、ほかの促しが黙るため）。
+		// ほかの促しが無いときだけ見る。この促しで続けた回は stop_hook_active が真になり、ほかの促しが黙るため。
 		nudge = englishNudge(conf, root, in, record)
 	}
 	// 計画は促しの連鎖の後で確定する（回数を進める副作用で判断が食い違わないように）。
@@ -234,8 +234,8 @@ func subagentNudge(conf *config.Settings, root string, in hookio.Input, record *
 	return strings.Join(append(out, said[1:]...), "\n")
 }
 
-// englishNudge は、このターンの本文が英語主体だったときの、日本語での書き直しの促し。stop_hook_active の回とサブエージェントでは見ない
-// （1 ターンに 1 回だけ。書き直しがまた英語でも、そこで止める）。disable で切る。
+// englishNudge は、このターンの本文が英語主体だったときに、日本語での書き直しを促す。stop_hook_active の回とサブエージェントでは見ない。
+// 1 ターンに 1 回だけで、書き直しがまた英語でも、そこで止める。disable で切れる。
 func englishNudge(conf *config.Settings, root string, in hookio.Input, record *audit.Record) string {
 	if !conf.JapaneseGuardEnabled() || in.StopHookActive || in.AgentID != "" {
 		return ""
