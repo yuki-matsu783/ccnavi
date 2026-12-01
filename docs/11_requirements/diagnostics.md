@@ -69,6 +69,7 @@ REQ-DIA-03 が無いと、報告するだけのモードや試験の結果が、
 | warn | 上書き設定ファイル `ccnavi.settings.local.json` が読めない。このファイルを読むのは ccnavi 自身のソースツリーだけ |
 | warn | `CCNAVI_TICKET_CONTROL=disable`（チケットの範囲も HITL ポイントも適用されない） |
 | warn | `CCNAVI_LEARNING` が `enable` / `disable` 以外の値（空白つきも）。`enable` として動く |
+| warn | `CCNAVI_JAPANESE_GUARD` が `enable` / `disable` 以外の値。`enable` として動く |
 
 `CCNAVI_ENTRY_PATH` が実行できるかは POSIX でだけ見る。Windows は実行ビットを持たないため。パスは `env` に書いたとおりに見て、`.exe` は補わない。
 

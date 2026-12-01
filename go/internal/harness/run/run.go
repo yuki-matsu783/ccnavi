@@ -113,6 +113,7 @@ func first(opts []Opts) Opts {
 func Environment(o Opts) []string {
 	defaults := base.GitEnv()
 	defaults[env.Learning] = "disable"
+	defaults[env.JapaneseGuard] = "disable"
 	return compose(os.Environ(), defaults, o.Unset, o.Env, ospath.Windows)
 }
 

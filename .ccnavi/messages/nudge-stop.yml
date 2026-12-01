@@ -94,3 +94,13 @@ messages:
         同じ名前 {name} の親のワークツリーが複数のリポジトリにある。片方の親子のチケットを片付けるか、識別子を変えて、1 つのリポジトリに絞る
       absent: |-
         親のワークツリーを切り直す（`{script:ccnavi-git.sh} fetch origin {branch}` のあと `{script:ccnavi-git.sh} worktree add .claude/worktrees/{name} {branch}`。ブランチ名の `/` を `-` に置き換えたものがフォルダ名になる）。破棄した親子のチケットなら、親のワークツリーを片付ければよい（push のゲートの対象から外れる）
+
+  NUDGE_ENGLISH_REPLY:
+    kind: nudge
+    values: [quoted]
+    what: |-
+      このターンの本文には英語で書いた箇所があります。{quoted}
+    next: |-
+      上に挙げた英語の箇所だけを、日本語に書き直して出す。日本語で書けていた部分はユーザにすでに届いているので、再掲しない。言い訳や原因の説明は書かず、以降の応答もすべて日本語で書く
+    note: |-
+      この案内は 1 ターンに 1 回だけです。書き直しがまた英語でも、そこで止めます。

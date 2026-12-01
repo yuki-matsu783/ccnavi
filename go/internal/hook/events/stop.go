@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode"
 
+	"ccnavi/internal/hook/langguard"
 	"ccnavi/internal/hook/outcome"
 	"ccnavi/internal/hook/subagent"
 	"ccnavi/internal/infra/config"
@@ -30,6 +31,8 @@ const (
 	codeRuleNudge = "NUDGE_STOP_RULE"
 	// codeSubagentNudge は終わったサブエージェントの結果で止めた回の理由コード（文面ファイルの識別子も同じ）。
 	codeSubagentNudge = "NUDGE_SUBAGENT_OUTCOME"
+	// codeEnglishNudge は本文が英語主体だった回の理由コード。
+	codeEnglishNudge = "NUDGE_ENGLISH_REPLY"
 	// subagentNudgeHead は終わったサブエージェントの結果の促しの頭の行。
 	subagentNudgeHead = hookio.Head + "SUBAGENT_OUTCOME"
 )
@@ -77,6 +80,10 @@ func atStop(stdout, stderr io.Writer, mode config.Mode, conf *config.Settings, r
 	if nudge == "" {
 		// 上で止める回はルールの促しを数えない（数えを進めて届かない回を作らない）。
 		nudge = stopRulesNudge(stderr, conf, root, asked, record)
+	}
+	if nudge == "" {
+		// ほかの促しが無いときだけ見る。この促しで続けた回は stop_hook_active が真になり、ほかの促しが黙るため。
+		nudge = englishNudge(conf, root, asked, record)
 	}
 	// 計画は促しの連鎖の後で確定する（回数を進める副作用で判断が食い違わないように）。
 	planStopReview(stderr, conf, root, in, mode, nudge != "", cont, raw)
@@ -225,6 +232,21 @@ func subagentNudge(conf *config.Settings, root string, in hookio.Input, record *
 	said := strings.Split(texts.Say(root, codeSubagentNudge, nil, nil), "\n")
 	out := append([]string{subagentNudgeHead, said[0]}, lines...)
 	return strings.Join(append(out, said[1:]...), "\n")
+}
+
+// englishNudge は、このターンの本文が英語主体だったときに、日本語での書き直しを促す。stop_hook_active の回とサブエージェントでは見ない。
+// 1 ターンに 1 回だけで、書き直しがまた英語でも、そこで止める。disable で切れる。
+func englishNudge(conf *config.Settings, root string, in hookio.Input, record *audit.Record) string {
+	if !conf.JapaneseGuardEnabled() || in.StopHookActive || in.AgentID != "" {
+		return ""
+	}
+	hits := langguard.Hits(in)
+	if len(hits) == 0 {
+		return ""
+	}
+	record.Decision, record.Code = audit.Nudge, codeEnglishNudge
+	record.Enforced = true
+	return codeEnglishNudge + ": " + texts.Say(root, codeEnglishNudge, texts.Values{"quoted": langguard.Quoted(hits)}, nil)
 }
 
 // stopRulesNudge は、`match: Stop` の allow のルールが、このターンの終わりで止めて渡す文を返す。何を言うか・何回に 1 度かは

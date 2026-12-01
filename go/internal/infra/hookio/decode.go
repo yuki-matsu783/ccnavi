@@ -31,6 +31,7 @@ const (
 	keySource          = "source"
 	keyPrompt          = "prompt"
 	keyTranscriptPath  = "transcript_path"
+	keyLastMessage     = "last_assistant_message"
 	keyBackgroundTasks = "background_tasks"
 	keySessionCrons    = "session_crons"
 )
@@ -87,6 +88,8 @@ type Input struct {
 	Prompt string
 	// TranscriptPath は会話の記録（JSONL）の場所。記録にも診断ログにも書かない。
 	TranscriptPath string
+	// LastAssistantMessage は Stop にだけ来る、最後の応答 1 件の本文。記録にも診断ログにも書かない。
+	LastAssistantMessage string
 	// Busy は Stop で、バックグラウンド作業か予約した繰り返しが残っているとき真。
 	// そのターンの終わりのあとにも、エージェントの手がワークツリーに届きうる。
 	Busy bool
@@ -189,24 +192,25 @@ func Decode(r io.Reader) (Input, error) {
 		toolResponse = &jsonobj.Object{}
 	}
 	return Input{
-		Event:          event,
-		ToolName:       obj.String(keyToolName),
-		ToolInput:      toolInput,
-		SessionID:      obj.String(keySessionID),
-		Cwd:            obj.String(keyCwd),
-		PermissionMode: obj.String(keyPermissionMode),
-		ToolUseID:      obj.String(keyToolUseID),
-		AgentID:        text(obj.Value(keyAgentID)),
-		AgentType:      text(obj.Value(keyAgentType)),
-		Tools:          textList(obj.Value(keyTools)),
-		ToolResponse:   toolResponse,
-		error:          obj.String(keyError),
-		IsInterrupt:    obj.Value(keyIsInterrupt) == true,
-		StopHookActive: obj.Value(keyStopHookActive) == true,
-		Source:         StartSource(text(obj.Value(keySource))),
-		Prompt:         obj.String(keyPrompt),
-		TranscriptPath: obj.String(keyTranscriptPath),
-		Busy:           hasItems(obj.Value(keyBackgroundTasks)) || hasItems(obj.Value(keySessionCrons)),
+		Event:                event,
+		ToolName:             obj.String(keyToolName),
+		ToolInput:            toolInput,
+		SessionID:            obj.String(keySessionID),
+		Cwd:                  obj.String(keyCwd),
+		PermissionMode:       obj.String(keyPermissionMode),
+		ToolUseID:            obj.String(keyToolUseID),
+		AgentID:              text(obj.Value(keyAgentID)),
+		AgentType:            text(obj.Value(keyAgentType)),
+		Tools:                textList(obj.Value(keyTools)),
+		ToolResponse:         toolResponse,
+		error:                obj.String(keyError),
+		IsInterrupt:          obj.Value(keyIsInterrupt) == true,
+		StopHookActive:       obj.Value(keyStopHookActive) == true,
+		Source:               StartSource(text(obj.Value(keySource))),
+		Prompt:               obj.String(keyPrompt),
+		TranscriptPath:       obj.String(keyTranscriptPath),
+		LastAssistantMessage: obj.String(keyLastMessage),
+		Busy:                 hasItems(obj.Value(keyBackgroundTasks)) || hasItems(obj.Value(keySessionCrons)),
 	}, nil
 }
 
