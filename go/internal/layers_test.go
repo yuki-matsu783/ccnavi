@@ -179,6 +179,8 @@ var subTiers = map[string]map[string]int{
 		"hint": 1,
 		// 作業の決まり（CCNAVI.md）・Stop の判定役の見分け・実行後チェック・判定の文と理由コード
 		"ccnavimd": 0, "stopjudge": 0, "post": 0, "reasons": 0,
+		// Stop の本文が英語主体かの判定
+		"langguard": 0,
 		// PreToolUse の判定の本体（上の部品を順に当てる）
 		"judge": 2,
 		// サブエージェントの始まりと終わり（子の案内・終わり方の記録・実行後チェックの定数を読む）

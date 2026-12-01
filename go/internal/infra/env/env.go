@@ -47,6 +47,7 @@ const (
 	HandoffSuggestTokens = "CCNAVI_HANDOFF_SUGGEST_TOKENS"
 	HandoffWaitSeconds   = "CCNAVI_HANDOFF_WAIT_SECONDS"
 	Learning             = "CCNAVI_LEARNING"
+	JapaneseGuard        = "CCNAVI_JAPANESE_GUARD"
 	LearningNoticeCount  = "CCNAVI_LEARNING_NOTICE_COUNT"
 	LearningSources      = "CCNAVI_LEARNING_SOURCES"
 	ScratchpadWarnMB     = "CCNAVI_SCRATCHPAD_WARN_MB"

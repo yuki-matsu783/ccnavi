@@ -108,6 +108,8 @@ type Settings struct {
 	TicketControlDeclared string
 	Learning              string
 	LearningDeclared      string
+	// JapaneseGuard はターンの終わりに本文が英語主体かを見るか（disable で切る）。
+	JapaneseGuard string
 
 	Tickets     string
 	Approved    string
@@ -131,6 +133,9 @@ type Settings struct {
 
 // TicketsEnabled はチケット制御が有効か。偽になるのは disable と書かれたときだけ。
 func (s *Settings) TicketsEnabled() bool { return s.TicketControl != string(Disable) }
+
+// JapaneseGuardEnabled は、本文が英語主体のときに日本語での書き直しを促すか。偽になるのは disable と書かれたときだけ。
+func (s *Settings) JapaneseGuardEnabled() bool { return s.JapaneseGuard != string(Disable) }
 
 // LearningEnabled は学びの蓄積を使うか。偽になるのは disable と書かれたときだけ。
 func (s *Settings) LearningEnabled() bool { return s.Learning != string(Disable) }
@@ -162,6 +167,7 @@ func Load(root string) (*Settings, []string) {
 		TicketControlDeclared:       os.Getenv(env.TicketControl),
 		Learning:                    os.Getenv(env.Learning),
 		LearningDeclared:            os.Getenv(env.Learning),
+		JapaneseGuard:               os.Getenv(env.JapaneseGuard),
 		Tickets:                     DefaultTickets,
 		Approved:                    DefaultApproved,
 		Phases:                      ospath.Join(root, defaultPhases),
